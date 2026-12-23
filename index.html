@@ -15,38 +15,66 @@ button:focus-visible{border-color:var(--accent)}
 button.ok{background:var(--ok);color:#fff}
 button.no{background:var(--no);color:#fff}
 .word{font-size:48px;font-weight:700;text-align:center;margin:40px 0}
+select{width:100%;padding:12px;font:inherit;color:inherit;background:var(--card);border:0;border-radius:12px}
 </style>
 </head>
 <body>
 <main id="app"></main>
 <script>
+const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
 const topics={
-"Приветствия":"hello:привет,goodbye:до свидания,please:пожалуйста,thank you:спасибо,yes:да,no:нет,sorry:извините,good morning:доброе утро,good night:спокойной ночи,friend:друг",
-"Еда":"bread:хлеб,water:вода,milk:молоко,apple:яблоко,egg:яйцо,meat:мясо,fish:рыба,cheese:сыр,tea:чай,soup:суп",
-"Семья":"mother:мама,father:папа,sister:сестра,brother:брат,son:сын,daughter:дочь,grandmother:бабушка,grandfather:дедушка,wife:жена,husband:муж",
-"Числа":"one:один,two:два,three:три,four:четыре,five:пять,six:шесть,seven:семь,eight:восемь,nine:девять,ten:десять"};
+"👋":"hello,привет,salom,merhaba;goodbye,до свидания,xayr,hoşça kal;please,пожалуйста,iltimos,lütfen;thank you,спасибо,rahmat,teşekkürler;yes,да,ha,evet;no,нет,yo‘q,hayır;sorry,извините,kechirasiz,özür dilerim;good morning,доброе утро,xayrli tong,günaydın;good night,спокойной ночи,xayrli tun,iyi geceler;friend,друг,do‘st,arkadaş",
+"🍞":"bread,хлеб,non,ekmek;water,вода,suv,su;milk,молоко,sut,süt;apple,яблоко,olma,elma;egg,яйцо,tuxum,yumurta;meat,мясо,go‘sht,et;fish,рыба,baliq,balık;cheese,сыр,pishloq,peynir;tea,чай,choy,çay;soup,суп,sho‘rva,çorba",
+"👪":"mother,мама,ona,anne;father,папа,ota,baba;older sister,старшая сестра,opa,abla;older brother,старший брат,aka,abi;son,сын,o‘g‘il,oğul;daughter,дочь,qiz,kız;grandmother,бабушка,buvi,büyükanne;grandfather,дедушка,bobo,büyükbaba;wife,жена,xotin,karı;husband,муж,er,koca",
+"🔢":"one,один,bir,bir;two,два,ikki,iki;three,три,uch,üç;four,четыре,to‘rt,dört;five,пять,besh,beş;six,шесть,olti,altı;seven,семь,yetti,yedi;eight,восемь,sakkiz,sekiz;nine,девять,to‘qqiz,dokuz;ten,десять,o‘n,on",
+"🏃":"go,идти,bormoq,gitmek;come,приходить,kelmoq,gelmek;eat,есть (кушать),yemoq,yemek;drink,пить,ichmoq,içmek;sleep,спать,uxlamoq,uyumak;read,читать,o‘qimoq,okumak;write,писать,yozmoq,yazmak;see,видеть,ko‘rmoq,görmek;speak,говорить,gapirmoq,konuşmak;know,знать,bilmoq,bilmek",
+"🏠":"house,дом,uy,ev;door,дверь,eshik,kapı;window,окно,deraza,pencere;table,стол,stol,masa;chair,стул,stul,sandalye;book,книга,kitob,kitap;school,школа,maktab,okul;city,город,shahar,şehir;street,улица,ko‘cha,sokak;car,машина,mashina,araba",
+"🎨":"red,красный,qizil,kırmızı;blue,синий,ko‘k,mavi;green,зелёный,yashil,yeşil;yellow,жёлтый,sariq,sarı;white,белый,oq,beyaz;black,чёрный,qora,siyah;brown,коричневый,jigarrang,kahverengi;pink,розовый,pushti,pembe;gray,серый,kulrang,gri;color,цвет,rang,renk",
+"🕒":"day,день,kun,gün;night,ночь,tun,gece;week,неделя,hafta,hafta;month,месяц,oy,ay;year,год,yil,yıl;today,сегодня,bugun,bugün;tomorrow,завтра,ertaga,yarın;yesterday,вчера,kecha,dün;hour,час,soat,saat;morning,утро,tong,sabah",
+"🧍":"head,голова,bosh,baş;hand,рука,qo‘l,el;foot,ступня,oyoq,ayak;eye,глаз,ko‘z,göz;ear,ухо,quloq,kulak;nose,нос,burun,burun;mouth,рот,og‘iz,ağız;tooth,зуб,tish,diş;hair,волосы,soch,saç;heart,сердце,yurak,kalp",
+"🐾":"dog,собака,it,köpek;cat,кошка,mushuk,kedi;horse,лошадь,ot,at;cow,корова,sigir,inek;sheep,овца,qo‘y,koyun;bird,птица,qush,kuş;lion,лев,sher,aslan;wolf,волк,bo‘ri,kurt;mouse,мышь,sichqon,fare;rabbit,кролик,quyon,tavşan",
+"🌳":"sun,солнце,quyosh,güneş;sky,небо,osmon,gökyüzü;rain,дождь,yomg‘ir,yağmur;snow,снег,qor,kar;wind,ветер,shamol,rüzgar;tree,дерево,daraxt,ağaç;flower,цветок,gul,çiçek;river,река,daryo,nehir;mountain,гора,tog‘,dağ;sea,море,dengiz,deniz",
+"📐":"big,большой,katta,büyük;small,маленький,kichik,küçük;new,новый,yangi,yeni;old (thing),старый (о вещи),eski,eski;good,хороший,yaxshi,iyi;bad,плохой,yomon,kötü;hot,горячий,issiq,sıcak;cold,холодный,sovuq,soğuk;long,длинный,uzun,uzun;short,короткий,qisqa,kısa",
+"🙋":"I,я,men,ben;you (one person),ты,sen,sen;we,мы,biz,biz;they,они,ular,onlar;who,кто,kim,kim;what,что,nima,ne;where,где,qayerda,nerede;when,когда,qachon,ne zaman;why,почему,nega,neden;how,как,qanday,nasıl",
+"💼":"work,работа,ish,iş;money,деньги,pul,para;shop,магазин,do‘kon,dükkan;price,цена,narx,fiyat;doctor,врач,shifokor,doktor;teacher,учитель,o‘qituvchi,öğretmen;student,студент,talaba,öğrenci;hospital,больница,kasalxona,hastane;market,рынок,bozor,pazar;letter,письмо,xat,mektup",
+"👕":"shirt,рубашка,ko‘ylak,gömlek;trousers,брюки,shim,pantolon;shoes,туфли,tufli,ayakkabı;hat,шапка,shapka,şapka;socks,носки,paypoq,çorap;coat,пальто,palto,palto;bag,сумка,sumka,çanta;key,ключ,kalit,anahtar;phone,телефон,telefon,telefon;clock,настенные часы,devor soati,duvar saati",
+"🤲":"give,давать,bermoq,vermek;take,брать,olmoq,almak;open,открывать,ochmoq,açmak;close,закрывать,yopmoq,kapatmak;buy,покупать,sotib olmoq,satın almak;sell,продавать,sotmoq,satmak;sit,сидеть,o‘tirmoq,oturmak;run,бежать,yugurmoq,koşmak;love,любить,sevmoq,sevmek;want,хотеть,xohlamoq,istemek",
+"✈️":"road,дорога,yo‘l,yol;train,поезд,poyezd,tren;plane,самолёт,samolyot,uçak;bus,автобус,avtobus,otobüs;station,вокзал,vokzal,gar;airport,аэропорт,aeroport,havalimanı;ticket,билет,chipta,bilet;hotel,гостиница,mehmonxona,otel;country,страна,mamlakat,ülke;map,карта,xarita,harita",
+"🍇":"grape,виноград,uzum,üzüm;melon,дыня,qovun,kavun;watermelon,арбуз,tarvuz,karpuz;onion,лук,piyoz,soğan;carrot,морковь,sabzi,havuç;potato,картофель,kartoshka,patates;rice,рис,guruch,pirinç;salt,соль,tuz,tuz;sugar,сахар,shakar,şeker;oil,растительное масло,o‘simlik yog‘i,bitkisel yağ",
+"🙂":"happy,счастливый,baxtli,mutlu;sad,грустный,g‘amgin,üzgün;tired,усталый,charchagan,yorgun;hungry,голодный,och,aç;beautiful,красивый,chiroyli,güzel;fast,быстрый,tez,hızlı;slow,медленный,sekin,yavaş;easy,лёгкий (простой),oson,kolay;difficult,трудный,qiyin,zor;clean,чистый,toza,temiz",
+"🧭":"here,здесь,bu yerda,burada;there,там,u yerda,orada;up,вверх,yuqoriga,yukarı;down,вниз,pastga,aşağı;left,налево,chapga,sola;right,направо,o‘ngga,sağa;near,близко,yaqin,yakın;far,далеко,uzoq,uzak;now,сейчас,hozir,şimdi;later,позже,keyinroq,sonra"};
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;app.append(e);return e}
+let native='ru',target='en';
+try{native=localStorage.native||native;target=localStorage.target||target}catch(e){}
+function picker(label,value,set){
+  el('p',label);const s=el('select','');
+  for(const k in langs)s.add(new Option(langs[k],k,false,k===value));
+  s.onchange=()=>set(s.value);
+}
 function menu(){
   app.textContent='';
-  el('h1','Первые слова');
-  el('p','Выберите тему');
-  for(const name in topics) el('button',name).onclick=()=>{
-    const words=topics[name].split(',').map(p=>p.split(':'));
+  el('h1','🌍 Words');
+  picker('Мой язык / O‘zbek tili / My language',native,v=>{if(v===target)target=native;native=v;menu()});
+  picker('Учу / O‘rganaman / Learning',target,v=>{if(v===native)native=target;target=v;menu()});
+  try{localStorage.native=native;localStorage.target=target}catch(e){}
+  const ids=Object.keys(langs);
+  for(const name in topics)el('button',name+' '+topics[name].split(';')[0].split(',')[ids.indexOf(target)]).onclick=()=>{
+    const words=topics[name].split(';').map(p=>{const w=p.split(',');return[w[ids.indexOf(target)],w[ids.indexOf(native)]]});
     play(words,mix([...words]),0,0);
   };
 }
 function play(all,queue,score,mistakes){
   app.textContent='';
   if(!queue.length){
-    el('h1','Тема пройдена');
-    el('p',`С первой попытки: ${score} из ${all.length}. Ошибок: ${mistakes}.`);
-    el('button','К темам').onclick=menu;
+    el('h1','🎉');
+    el('p',`✅ ${score}/${all.length}   ❌ ${mistakes}`);
+    el('button','⬅️').onclick=menu;
     return;
   }
   const [word,right,repeat]=queue[0];
-  el('p',`Осталось слов: ${queue.length}`);
+  el('p',`📚 ${queue.length}`);
   el('div',word,'word');
   const others=mix(all.map(w=>w[1]).filter(t=>t!==right)).slice(0,3);
   const buttons=mix([right,...others]).map(t=>{const b=el('button',t);b.onclick=()=>answer(b,t);return b});
