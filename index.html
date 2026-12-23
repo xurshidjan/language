@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Первые слова</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#eaf2ff;--ink:#14264d;--card:#fff;--ok:#1f9d63;--no:#d64550;--accent:#2f5fe0}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101a33;--ink:#eaf0ff;--card:#1c2a4d;--accent:#7d9fff}}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px system-ui,sans-serif}
+main{max-width:420px;margin:auto;padding:24px 16px}
+button{display:block;width:100%;margin:10px 0;padding:16px;font:inherit;color:inherit;background:var(--card);border:2px solid transparent;border-radius:14px;cursor:pointer}
+button:focus-visible{border-color:var(--accent)}
+button.ok{background:var(--ok);color:#fff}
+button.no{background:var(--no);color:#fff}
+.word{font-size:48px;font-weight:700;text-align:center;margin:40px 0}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const topics={
+"Приветствия":"hello:привет,goodbye:до свидания,please:пожалуйста,thank you:спасибо,yes:да,no:нет,sorry:извините,good morning:доброе утро,good night:спокойной ночи,friend:друг",
+"Еда":"bread:хлеб,water:вода,milk:молоко,apple:яблоко,egg:яйцо,meat:мясо,fish:рыба,cheese:сыр,tea:чай,soup:суп",
+"Семья":"mother:мама,father:папа,sister:сестра,brother:брат,son:сын,daughter:дочь,grandmother:бабушка,grandfather:дедушка,wife:жена,husband:муж",
+"Числа":"one:один,two:два,three:три,four:четыре,five:пять,six:шесть,seven:семь,eight:восемь,nine:девять,ten:десять"};
+const app=document.getElementById('app');
+const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;app.append(e);return e}
+function menu(){
+  app.textContent='';
+  el('h1','Первые слова');
+  el('p','Выберите тему');
+  for(const name in topics) el('button',name).onclick=()=>{
+    const words=topics[name].split(',').map(p=>p.split(':'));
+    play(words,mix([...words]),0,0);
+  };
+}
+function play(all,queue,score,mistakes){
+  app.textContent='';
+  if(!queue.length){
+    el('h1','Тема пройдена');
+    el('p',`С первой попытки: ${score} из ${all.length}. Ошибок: ${mistakes}.`);
+    el('button','К темам').onclick=menu;
+    return;
+  }
+  const [word,right,repeat]=queue[0];
+  el('p',`Осталось слов: ${queue.length}`);
+  el('div',word,'word');
+  const others=mix(all.map(w=>w[1]).filter(t=>t!==right)).slice(0,3);
+  const buttons=mix([right,...others]).map(t=>{const b=el('button',t);b.onclick=()=>answer(b,t);return b});
+  function answer(b,t){
+    const good=t===right;
+    buttons.forEach(x=>{x.disabled=true;if(x.textContent===right)x.className='ok'});
+    if(!good)b.className='no';
+    const rest=queue.slice(1);
+    if(!good)rest.push([word,right,true]);
+    setTimeout(()=>play(all,rest,score+(good&&!repeat?1:0),mistakes+(good?0:1)),good?600:1500);
+  }
+}
+window.Telegram?.WebApp?.ready();
+window.Telegram?.WebApp?.expand();
+menu();
+</script>
+</body>
+</html>
