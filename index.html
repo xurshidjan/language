@@ -7,7 +7,8 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{--bg:#eaf2ff;--ink:#14264d;--card:#fff;--ok:#1f9d63;--no:#d64550;--accent:#2f5fe0}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101a33;--ink:#eaf0ff;--card:#1c2a4d;--accent:#7d9fff}}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101a33;--ink:#eaf0ff;--card:#1c2a4d;--accent:#7d9fff}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101a33;--ink:#eaf0ff;--card:#1c2a4d;--accent:#7d9fff}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px system-ui,sans-serif}
 main{max-width:420px;margin:auto;padding:24px 16px}
 button{display:block;width:100%;margin:10px 0;padding:16px;font:inherit;color:inherit;background:var(--card);border:2px solid transparent;border-radius:14px;cursor:pointer}
@@ -53,14 +54,47 @@ const ipa="həˈləʊ ɡʊdˈbaɪ pliːz ˈθæŋk_juː jes nəʊ ˈsɒri ɡʊd_
 const en=Object.values(topics).join(";").split(";").map(p=>p.split(",")[0]);
 function say(word){
   const text=word.replace(/ \(.*\)/,'');
-  new Audio(`audio/${target}/${encodeURIComponent(text)}.mp3`).play().catch(()=>speak(text));
+  const a=new Audio(`audio/${target}/${encodeURIComponent(text)}.mp3`);
+  a.playbackRate=settings.speed;
+  a.play().catch(()=>speak(text));
 }
 function speak(text){
   if(!window.speechSynthesis){alert("🔇");return}
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(text);
   u.lang={en:"en-GB",ru:"ru-RU",uz:"uz-UZ",tr:"tr-TR"}[target];
-  u.rate=.85;speechSynthesis.speak(u);
+  u.rate=.85*settings.speed;speechSynthesis.speak(u);
+}
+// Новый пункт настроек: добавьте строку в options (values: варианты по кругу)
+const options=[
+  {key:'auto',values:[false,true],label:{ru:'Автовоспроизведение',en:'Autoplay audio',uz:'Avtomatik ovoz',tr:'Otomatik ses'}},
+  {key:'speed',values:[1,1.25,0.75],label:{ru:'Скорость озвучки',en:'Audio speed',uz:'Ovoz tezligi',tr:'Ses hızı'}},
+  {key:'ipa',values:[true,false],label:{ru:'Транскрипция',en:'Transcription',uz:'Transkripsiya',tr:'Transkripsiyon'}},
+  {key:'theme',values:['auto','light','dark'],label:{ru:'Тема',en:'Theme',uz:'Mavzu',tr:'Tema'}}
+];
+const titles={ru:'Настройки',en:'Settings',uz:'Sozlamalar',tr:'Ayarlar'};
+const resetText={ru:'Сбросить прогресс',en:'Reset progress',uz:'Natijalarni o‘chirish',tr:'İlerlemeyi sıfırla'};
+const sure={ru:'Нажмите ещё раз',en:'Tap again',uz:'Yana bosing',tr:'Tekrar dokunun'};
+function load(k){try{return JSON.parse(localStorage[k]||'{}')}catch(e){return{}}}
+function store(k,v){try{localStorage[k]=JSON.stringify(v)}catch(e){}}
+let settings=load('settings'),progress=load('progress'),topic='';
+for(const o of options)if(!o.values.includes(settings[o.key]))settings[o.key]=o.values[0];
+function applyTheme(){document.documentElement.dataset.theme=settings.theme}
+function show(v){return v===true?'✅':v===false?'⬜':v==='auto'?'📱':v==='light'?'☀️':v==='dark'?'🌙':v+'×'}
+function settingsScreen(){
+  app.textContent='';
+  el('h1','⚙️ '+titles[native]);
+  for(const o of options)el('button',o.label[native]+': '+show(settings[o.key])).onclick=()=>{
+    settings[o.key]=o.values[(o.values.indexOf(settings[o.key])+1)%o.values.length];
+    store('settings',settings);applyTheme();settingsScreen();
+  };
+  const r=el('button','🗑 '+resetText[native]);
+  let armed=false;
+  r.onclick=()=>{
+    if(!armed){armed=true;r.textContent='❗ '+sure[native];return}
+    progress={};store('progress',progress);r.textContent='✅';
+  };
+  el('button','⬅️').onclick=menu;
 }
 function picker(label,value,set){
   el('p',label);const s=el('select','');
@@ -73,8 +107,10 @@ function menu(){
   picker('Мой язык / O‘zbek tili / My language',native,v=>{if(v===target)target=native;native=v;menu()});
   picker('Учу / O‘rganaman / Learning',target,v=>{if(v===native)native=target;target=v;menu()});
   try{localStorage.native=native;localStorage.target=target}catch(e){}
+  el('button','⚙️ '+titles[native]).onclick=settingsScreen;
   const ids=Object.keys(langs);
-  for(const name in topics)el('button',name+' '+topics[name].split(';')[0].split(',')[ids.indexOf(target)]).onclick=()=>{
+  for(const name in topics)el('button',name+' '+topics[name].split(';')[0].split(',')[ids.indexOf(target)]+(progress[target+name]?` · ${progress[target+name]}/10`:'')).onclick=()=>{
+    topic=target+name;
     const words=topics[name].split(';').map(p=>{const w=p.split(',');return[w[ids.indexOf(target)],w[ids.indexOf(native)]]});
     play(words,mix([...words]),0,0);
   };
@@ -83,6 +119,7 @@ function play(all,queue,score,mistakes){
   app.textContent='';
   if(!queue.length){
     el('h1','🎉');
+    progress[topic]=Math.max(score,progress[topic]||0);store('progress',progress);
     el('p',`✅ ${score}/${all.length}   ❌ ${mistakes}`);
     el('button','⬅️').onclick=menu;
     return;
@@ -90,8 +127,9 @@ function play(all,queue,score,mistakes){
   const [word,right,repeat]=queue[0];
   el('p',`📚 ${queue.length}`);
   el('div',word,'word');
-  if(target==='en'){const i=en.indexOf(word);el('p','['+ipa[i].replace('_',' ')+']','ipa')}
+  if(target==='en'&&settings.ipa){const i=en.indexOf(word);el('p','['+ipa[i].replace('_',' ')+']','ipa')}
   el('button','🔊').onclick=()=>say(word);
+  if(settings.auto)say(word);
   const others=mix(all.map(w=>w[1]).filter(t=>t!==right)).slice(0,3);
   const buttons=mix([right,...others]).map(t=>{const b=el('button',t);b.onclick=()=>answer(b,t);return b});
   function answer(b,t){
@@ -105,6 +143,7 @@ function play(all,queue,score,mistakes){
 }
 window.Telegram?.WebApp?.ready();
 window.Telegram?.WebApp?.expand();
+applyTheme();
 menu();
 </script>
 </body>
