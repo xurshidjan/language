@@ -1,0 +1,47 @@
+# Запуск: положите рядом с index.html и выполните  python make_audio.py
+import os, re, time, urllib.request, urllib.error
+from getpass import getpass
+from xml.sax.saxutils import escape
+
+VOICES = {"en": "en-GB-RyanNeural", "ru": "ru-RU-DmitryNeural",
+          "uz": "uz-UZ-SardorNeural", "tr": "tr-TR-AhmetNeural"}
+
+region = input("Регион ресурса (например, westeurope): ").strip()
+key = getpass("Ключ Azure Speech (при вводе не виден): ").strip()
+url = f"https://{region}.tts.speech.microsoft.com/cognitiveservices/v1"
+
+html = open("index.html", encoding="utf-8").read()
+block = re.search(r"const topics=\{\n(.*?)\};\n", html, re.S).group(1)
+words = [w.split(",") for t in re.findall(r'"[^"]+":"([^"]+)"', block) for w in t.split(";")]
+
+for col, (lang, voice) in enumerate(VOICES.items()):
+    os.makedirs(f"audio/{lang}", exist_ok=True)
+    for i, row in enumerate(words):
+        text = re.sub(r" \(.*\)", "", row[col])
+        path = f"audio/{lang}/{text}.mp3"
+        old = f"audio/{lang}/{i}.mp3"  # файл со старым именем-номером
+        if os.path.exists(old):
+            os.replace(old, path)
+        if os.path.exists(path):
+            continue
+        ssml = (f"<speak version='1.0' xml:lang='{voice[:5]}'><voice name='{voice}'>"
+                f"<prosody rate='-15%'>{escape(text)}</prosody></voice></speak>")
+        req = urllib.request.Request(url, data=ssml.encode("utf-8"), headers={
+            "Ocp-Apim-Subscription-Key": key,
+            "Content-Type": "application/ssml+xml",
+            "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3",
+            "User-Agent": "words-game"})
+        for attempt in range(5):
+            try:
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    sound = r.read()
+                break
+            except urllib.error.HTTPError as e:
+                if e.code != 429 or attempt == 4:
+                    raise SystemExit(f"Ошибка Azure {e.code}. Проверьте ключ и регион.")
+                time.sleep(60)
+        with open(path, "wb") as f:
+            f.write(sound)
+        print(path, text)
+        time.sleep(3.1)  # бесплатный тариф: 20 запросов в минуту
+print("Готово")

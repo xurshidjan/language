@@ -16,6 +16,7 @@ button.ok{background:var(--ok);color:#fff}
 button.no{background:var(--no);color:#fff}
 .word{font-size:48px;font-weight:700;text-align:center;margin:40px 0}
 select{width:100%;padding:12px;font:inherit;color:inherit;background:var(--card);border:0;border-radius:12px}
+.ipa{text-align:center;margin-top:-28px;opacity:.75}
 </style>
 </head>
 <body>
@@ -48,6 +49,19 @@ const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+
 function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;app.append(e);return e}
 let native='ru',target='en';
 try{native=localStorage.native||native;target=localStorage.target||target}catch(e){}
+const ipa="həˈləʊ ɡʊdˈbaɪ pliːz ˈθæŋk_juː jes nəʊ ˈsɒri ɡʊd_ˈmɔːnɪŋ ɡʊd_ˈnaɪt frend bred ˈwɔːtə mɪlk ˈæpl eɡ miːt fɪʃ tʃiːz tiː suːp ˈmʌðə ˈfɑːðə ˈəʊldə_ˈsɪstə ˈəʊldə_ˈbrʌðə sʌn ˈdɔːtə ˈɡrænmʌðə ˈɡrænfɑːðə waɪf ˈhʌzbənd wʌn tuː θriː fɔː faɪv sɪks ˈsevn eɪt naɪn ten ɡəʊ kʌm iːt drɪŋk sliːp riːd raɪt siː spiːk nəʊ haʊs dɔː ˈwɪndəʊ ˈteɪbl tʃeə bʊk skuːl ˈsɪti striːt kɑː red bluː ɡriːn ˈjeləʊ waɪt blæk braʊn pɪŋk ɡreɪ ˈkʌlə deɪ naɪt wiːk mʌnθ jɪə təˈdeɪ təˈmɒrəʊ ˈjestədeɪ ˈaʊə ˈmɔːnɪŋ hed hænd fʊt aɪ ɪə nəʊz maʊθ tuːθ heə hɑːt dɒɡ kæt hɔːs kaʊ ʃiːp bɜːd ˈlaɪən wʊlf maʊs ˈræbɪt sʌn skaɪ reɪn snəʊ wɪnd triː ˈflaʊə ˈrɪvə ˈmaʊntən siː bɪɡ smɔːl njuː əʊld ɡʊd bæd hɒt kəʊld lɒŋ ʃɔːt aɪ juː wiː ðeɪ huː wɒt weə wen waɪ haʊ wɜːk ˈmʌni ʃɒp praɪs ˈdɒktə ˈtiːtʃə ˈstjuːdnt ˈhɒspɪtl ˈmɑːkɪt ˈletə ʃɜːt ˈtraʊzəz ʃuːz hæt sɒks kəʊt bæɡ kiː fəʊn klɒk ɡɪv teɪk ˈəʊpən kləʊz baɪ sel sɪt rʌn lʌv wɒnt rəʊd treɪn pleɪn bʌs ˈsteɪʃn ˈeəpɔːt ˈtɪkɪt həʊˈtel ˈkʌntri mæp ɡreɪp ˈmelən ˈwɔːtəmelən ˈʌnjən ˈkærət pəˈteɪtəʊ raɪs sɔːlt ˈʃʊɡə ɔɪl ˈhæpi sæd ˈtaɪəd ˈhʌŋɡri ˈbjuːtɪfl fɑːst sləʊ ˈiːzi ˈdɪfɪkəlt kliːn hɪə ðeə ʌp daʊn left raɪt nɪə fɑː naʊ ˈleɪtə".split(" ");
+const en=Object.values(topics).join(";").split(";").map(p=>p.split(",")[0]);
+function say(word){
+  const text=word.replace(/ \(.*\)/,'');
+  new Audio(`audio/${target}/${encodeURIComponent(text)}.mp3`).play().catch(()=>speak(text));
+}
+function speak(text){
+  if(!window.speechSynthesis){alert("🔇");return}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang={en:"en-GB",ru:"ru-RU",uz:"uz-UZ",tr:"tr-TR"}[target];
+  u.rate=.85;speechSynthesis.speak(u);
+}
 function picker(label,value,set){
   el('p',label);const s=el('select','');
   for(const k in langs)s.add(new Option(langs[k],k,false,k===value));
@@ -76,6 +90,8 @@ function play(all,queue,score,mistakes){
   const [word,right,repeat]=queue[0];
   el('p',`📚 ${queue.length}`);
   el('div',word,'word');
+  if(target==='en'){const i=en.indexOf(word);el('p','['+ipa[i].replace('_',' ')+']','ipa')}
+  el('button','🔊').onclick=()=>say(word);
   const others=mix(all.map(w=>w[1]).filter(t=>t!==right)).slice(0,3);
   const buttons=mix([right,...others]).map(t=>{const b=el('button',t);b.onclick=()=>answer(b,t);return b});
   function answer(b,t){
