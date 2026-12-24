@@ -24,7 +24,7 @@ select{width:100%;padding:12px;font:inherit;color:inherit;background:var(--card)
 <main id="app"></main>
 <script>
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-let topics={},names={},ipa=[],en=[];
+let levels={},syn={},total=0,topics={},names={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;app.append(e);return e}
@@ -87,18 +87,30 @@ function menu(){
   try{localStorage.native=native;localStorage.target=target}catch(e){}
   el('button','⚙️ '+titles[native]).onclick=settingsScreen;
   const ids=Object.keys(langs);
-  for(const name in topics)el('button',name+' '+names[name].split(',')[ids.indexOf(native)]+(progress[target+name]?` · ${progress[target+name]}/10`:'')).onclick=()=>{
-    topic=target+name;
-    const words=topics[name].split(';').map(p=>{const w=p.split(',');return[w[ids.indexOf(target)],w[ids.indexOf(native)]]});
-    play(words,mix([...words]),0,0);
-  };
+  for(const name in topics)el('button',name+' '+names[name].split(',')[ids.indexOf(native)]).onclick=()=>levelsScreen(name);
+}
+function levelsScreen(name){
+  app.textContent='';
+  const ids=Object.keys(langs);
+  el('h1',name+' '+names[name].split(',')[ids.indexOf(native)]);
+  const rows=topics[name].split(';').map(p=>p.split(','));
+  const pair=w=>[w[ids.indexOf(target)],w[ids.indexOf(native)]];
+  for(const level of [...new Set(levels[name])].sort()){
+    const words=rows.filter((w,i)=>levels[name][i]===level).map(pair);
+    const key=target+name+(level==='A1'?'':level);
+    el('button',level+(progress[key]?` · ${progress[key]}/${words.length}`:` · ${words.length}`)).onclick=()=>{
+      topic=key;total=words.length;
+      play(rows.map(pair),mix([...words]),0,0);
+    };
+  }
+  el('button','⬅️').onclick=menu;
 }
 function play(all,queue,score,mistakes){
   app.textContent='';
   if(!queue.length){
     el('h1','🎉');
     progress[topic]=Math.max(score,progress[topic]||0);store('progress',progress);
-    el('p',`✅ ${score}/${all.length}   ❌ ${mistakes}`);
+    el('p',`✅ ${score}/${total}   ❌ ${mistakes}`);
     el('button','⬅️').onclick=menu;
     return;
   }
@@ -106,6 +118,7 @@ function play(all,queue,score,mistakes){
   el('p',`📚 ${queue.length}`);
   el('div',word,'word');
   if(target==='en'&&settings.ipa){const i=en.indexOf(word);el('p','['+ipa[i]+']','ipa')}
+  if(syn[target+word])el('p','≈ '+syn[target+word]).style.textAlign='center';
   el('button','🔊').onclick=()=>say(word);
   if(settings.auto)say(word);
   const others=mix(all.map(w=>w[1]).filter(t=>t!==right)).slice(0,3);
@@ -126,7 +139,8 @@ fetch('words.json',{cache:'no-cache'}).then(r=>r.json()).then(data=>{
   for(const t of data){
     topics[t.icon]=t.words.map(w=>Object.keys(langs).map(k=>w[k]).join(',')).join(';');
     names[t.icon]=Object.keys(langs).map(k=>t.name[k]).join(',');
-    for(const w of t.words){en.push(w.en);ipa.push(w.ipa)}
+    levels[t.icon]=t.words.map(w=>w.level);
+    for(const w of t.words){en.push(w.en);ipa.push(w.ipa);for(const k in w.syn||{})syn[k+w[k]]=w.syn[k]}
   }
   menu();
 }).catch(()=>{app.textContent='⚠️ words.json'});
