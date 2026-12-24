@@ -1,5 +1,5 @@
-# Запуск: положите рядом с index.html и выполните  python make_audio.py
-import os, re, time, urllib.request, urllib.error
+# Запуск: положите рядом с words.json и выполните  python make_audio.py
+import json, os, re, time, urllib.request, urllib.error
 from getpass import getpass
 from xml.sax.saxutils import escape
 
@@ -10,9 +10,8 @@ region = input("Регион ресурса (например, westeurope): ").s
 key = getpass("Ключ Azure Speech (при вводе не виден): ").strip()
 url = f"https://{region}.tts.speech.microsoft.com/cognitiveservices/v1"
 
-html = open("index.html", encoding="utf-8").read()
-block = re.search(r"const topics=\{\n(.*?)\};\n", html, re.S).group(1)
-words = [w.split(",") for t in re.findall(r'"[^"]+":"([^"]+)"', block) for w in t.split(";")]
+data = json.load(open("words.json", encoding="utf-8"))
+words = [[w[lang] for lang in VOICES] for t in data for w in t["words"]]
 
 for col, (lang, voice) in enumerate(VOICES.items()):
     os.makedirs(f"audio/{lang}", exist_ok=True)
