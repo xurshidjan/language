@@ -24,7 +24,8 @@ select{width:100%;padding:12px;font:inherit;color:inherit;background:var(--card)
 <main id="app"></main>
 <script>
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-let levels={},syn={},total=0,topics={},names={},ipa=[],en=[];
+const VERSION='1.1';  // увеличивайте при каждом обновлении
+let timer,levels={},syn={},total=0,topics={},names={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;app.append(e);return e}
@@ -80,6 +81,7 @@ function picker(label,value,set){
   s.onchange=()=>set(s.value);
 }
 function menu(){
+  clearTimeout(timer);
   app.textContent='';
   el('h1','🌍 Words');
   picker('Мой язык / O‘zbek tili / My language',native,v=>{if(v===target)target=native;native=v;menu()});
@@ -88,6 +90,7 @@ function menu(){
   el('button','⚙️ '+titles[native]).onclick=settingsScreen;
   const ids=Object.keys(langs);
   for(const name in topics)el('button',name+' '+names[name].split(',')[ids.indexOf(native)]).onclick=()=>levelsScreen(name);
+  el('p',`v${VERSION} · ${en.length} 📚`).style.textAlign='center';
 }
 function levelsScreen(name){
   app.textContent='';
@@ -104,6 +107,7 @@ function levelsScreen(name){
     };
   }
   el('button','⬅️').onclick=menu;
+  
 }
 function play(all,queue,score,mistakes){
   app.textContent='';
@@ -115,6 +119,8 @@ function play(all,queue,score,mistakes){
     return;
   }
   const [word,right,repeat]=queue[0];
+  const name=topic.slice(target.length).replace(/[A-C][12]$/,'');
+  el('button','⬅️').onclick=()=>{clearTimeout(timer);levelsScreen(name)};
   el('p',`📚 ${queue.length}`);
   el('div',word,'word');
   if(target==='en'&&settings.ipa){const i=en.indexOf(word);el('p','['+ipa[i]+']','ipa')}
@@ -129,7 +135,7 @@ function play(all,queue,score,mistakes){
     if(!good)b.className='no';
     const rest=queue.slice(1);
     if(!good)rest.push([word,right,true]);
-    setTimeout(()=>play(all,rest,score+(good&&!repeat?1:0),mistakes+(good?0:1)),good?600:1500);
+    timer=setTimeout(()=>play(all,rest,score+(good&&!repeat?1:0),mistakes+(good?0:1)),good?600:1500);
   }
 }
 window.Telegram?.WebApp?.ready();
