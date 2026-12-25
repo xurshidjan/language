@@ -24,7 +24,7 @@ select{width:100%;padding:12px;font:inherit;color:inherit;background:var(--card)
 <main id="app"></main>
 <script>
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='3.1';  // увеличивайте при каждом обновлении
+const VERSION='3.3';  // увеличивайте при каждом обновлении
 let timer,levels={},syn={},total=0,topics={},names={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -46,6 +46,7 @@ function speak(text){
 }
 // Новый пункт настроек: добавьте строку в options (values: варианты по кругу)
 const options=[
+  {key:'size',values:[20,30,40,50,10],label:{ru:'Карточек за раз',en:'Cards per set',uz:'Bir martada kartalar',tr:'Set başına kart'}},
   {key:'auto',values:[false,true],label:{ru:'Автовоспроизведение',en:'Autoplay audio',uz:'Avtomatik ovoz',tr:'Otomatik ses'}},
   {key:'speed',values:[1,1.25,0.75],label:{ru:'Скорость озвучки',en:'Audio speed',uz:'Ovoz tezligi',tr:'Ses hızı'}},
   {key:'ipa',values:[true,false],label:{ru:'Транскрипция',en:'Transcription',uz:'Transkripsiya',tr:'Transkripsiyon'}},
@@ -59,7 +60,7 @@ function store(k,v){try{localStorage[k]=JSON.stringify(v)}catch(e){}}
 let settings=load('settings'),progress=load('progress'),topic='';
 for(const o of options)if(!o.values.includes(settings[o.key]))settings[o.key]=o.values[0];
 function applyTheme(){document.documentElement.dataset.theme=settings.theme}
-function show(v){return v===true?'✅':v===false?'⬜':v==='auto'?'📱':v==='light'?'☀️':v==='dark'?'🌙':v+'×'}
+function show(v){return v===true?'✅':v===false?'⬜':v==='auto'?'📱':v==='light'?'☀️':v==='dark'?'🌙':v>=10?v:v+'×'}
 function settingsScreen(){
   app.textContent='';
   el('h1','⚙️ '+titles[native]);
@@ -101,10 +102,11 @@ function levelsScreen(name){
   const pair=w=>[w[ids.indexOf(target)],w[ids.indexOf(native)]];
   for(const level of [...new Set(levels[name])].sort()){
     const all=rows.filter((w,i)=>levels[name][i]===level).map(pair);
-    for(let i=0;i*20<all.length;i++){  // части по 20 слов
-      const words=all.slice(i*20,i*20+20);
-      const key=target+name+(level==='A1'?'':level)+(i?'#'+i:'');
-      const label=level+(all.length>20?` · ${i+1}`:'');
+    const n=settings.size;
+    for(let i=0;i*n<all.length;i++){  // части по n слов
+      const words=all.slice(i*n,i*n+n);
+      const key=target+name+(level==='A1'?'':level)+(i?'#'+i:'')+(n===20?'':':'+n);
+      const label=level+(all.length>n?` · ${i+1}`:'');
       el('button',label+(progress[key]?` · ${progress[key]}/${words.length}`:` · ${words.length}`)).onclick=()=>{
         topic=key;total=words.length;
         play(rows.map(pair),mix([...words]),0,0);
@@ -124,7 +126,7 @@ function play(all,queue,score,mistakes){
     return;
   }
   const [word,right,repeat]=queue[0];
-  const name=topic.slice(target.length).replace(/([A-C][12])?(#\d+)?$/,'');
+  const name=topic.slice(target.length).replace(/([A-C][12])?(#\d+)?(:\d+)?$/,'');
   el('button','⬅️').onclick=()=>{clearTimeout(timer);levelsScreen(name)};
   el('p',`📚 ${queue.length}`);
   el('div',word,'word');
