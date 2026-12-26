@@ -24,7 +24,7 @@ select{width:100%;padding:12px;font:inherit;color:inherit;background:var(--card)
 <main id="app"></main>
 <script>
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='3.7';  // увеличивайте при каждом обновлении
+const VERSION='3.9';  // увеличивайте при каждом обновлении
 let timer,levels={},syn={},total=0,topics={},names={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -81,6 +81,9 @@ function picker(label,value,set){
   for(const k in langs)s.add(new Option(langs[k],k,false,k===value));
   s.onchange=()=>set(s.value);
 }
+// разделы названы как списки на newgeneralservicelist.com
+const order=['📘','🗣','🎓','📅'];
+const sections={'📘':'NGSL','🗣':'NGSL-Spoken','🎓':'TSL (TOEIC)','📅':'NGSL Supplemental'};
 function menu(){
   clearTimeout(timer);
   app.textContent='';
@@ -90,9 +93,9 @@ function menu(){
   try{localStorage.native=native;localStorage.target=target}catch(e){}
   el('button','⚙️ '+titles[native]).onclick=settingsScreen;
   const ids=Object.keys(langs);
-  for(const name in topics)el('button',name+' '+names[name].split(',')[ids.indexOf(native)]).onclick=()=>levelsScreen(name);
+  for(const name of Object.keys(topics).sort((a,b)=>order.indexOf(a)-order.indexOf(b)))el('button',name+' '+names[name].split(',')[ids.indexOf(native)]).onclick=()=>levelsScreen(name);
   el('p',`v${VERSION} · ${en.length} 📚`).style.textAlign='center';
-  el('p','NGSL © Browne, Culligan & Phillips. NGSL-Spoken © Browne & Culligan. newgeneralservicelist.com. CC BY-SA 4.0').style.cssText='font-size:12px;text-align:center;opacity:.7';
+  el('p','NGSL © Browne, Culligan & Phillips. NGSL-Spoken, TSL © Browne & Culligan. newgeneralservicelist.com. CC BY-SA 4.0').style.cssText='font-size:12px;text-align:center;opacity:.7';
 }
 function levelsScreen(name){
   app.textContent='';
@@ -162,6 +165,7 @@ Promise.all([get('words.json'),get('spoken.json')]).then(([data,spoken])=>{
   topics['🗣']=talk.map(w=>Object.keys(langs).map(k=>w[k]).join(',')).join(';');
   levels['🗣']=talk.map(()=>'A1');
   names['🗣']='Spoken English,Разговорный английский,Og‘zaki ingliz tili,Konuşma İngilizcesi';
+  for(const k in sections)names[k]=Array(4).fill(sections[k]).join(',');
   menu();
 }).catch(()=>{app.textContent='⚠️ words.json'});
 </script>
