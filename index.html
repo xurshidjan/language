@@ -24,7 +24,7 @@ select{width:100%;padding:12px;font:inherit;color:inherit;background:var(--card)
 <main id="app"></main>
 <script>
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='5.7';  // увеличивайте при каждом обновлении
+const VERSION='5.9';  // увеличивайте при каждом обновлении
 let timer,levels={},syn={},total=0,topics={},names={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -91,33 +91,55 @@ function menu(){
   picker({ru:"Мой язык",en:"My language",uz:"Mening tilim",tr:"Dilim"}[native],native,v=>{if(v===target)target=native;native=v;menu()});
   picker({ru:"Учу",en:"Learning",uz:"O‘rganaman",tr:"Öğreniyorum"}[native],target,v=>{if(v===native)native=target;target=v;menu()});
   try{localStorage.native=native;localStorage.target=target}catch(e){}
+  const next=nextPart();
+  if(next)el('button',`▶️ ${go[native]}: ${sections[next.name]} · ${next.label}`).onclick=()=>start(next);
   el('button','⚙️ '+titles[native]).onclick=settingsScreen;
   const ids=Object.keys(langs);
   for(const name of Object.keys(topics).sort((a,b)=>order.indexOf(a)-order.indexOf(b)))el('button',name+' '+names[name].split(',')[ids.indexOf(native)]).onclick=()=>levelsScreen(name);
   el('p',`v${VERSION} · ${en.length} 📚`).style.textAlign='center';
   el('p','NGSL © Browne, Culligan & Phillips. NGSL-Spoken, TSL © Browne & Culligan. NAWL © Browne, Culligan & Phillips. BSL © Browne & Culligan. newgeneralservicelist.com. CC BY-SA 4.0').style.cssText='font-size:12px;text-align:center;opacity:.7';
 }
-function levelsScreen(name){
-  app.textContent='';
-  const ids=Object.keys(langs);
-  el('h1',name+' '+names[name].split(',')[ids.indexOf(native)]);
+const go={ru:'Продолжить',en:'Continue',uz:'Davom etish',tr:'Devam et'};
+let current='';  // открытый раздел
+function partsOf(name){
+  const i=Object.keys(langs);
   const rows=topics[name].split(';').map(p=>p.split(','));
-  const pair=w=>[w[ids.indexOf(target)],w[ids.indexOf(native)]];
+  const pair=w=>[w[i.indexOf(target)],w[i.indexOf(native)]];
+  const pool=rows.map(pair), n=settings.size, out=[];
   for(const level of [...new Set(levels[name])].sort()){
-    const all=rows.filter((w,i)=>levels[name][i]===level).map(pair);
-    const n=settings.size;
-    for(let i=0;i*n<all.length;i++){  // части по n слов
-      const words=all.slice(i*n,i*n+n);
-      const key=target+name+(level==='A1'?'':level)+(i?'#'+i:'')+(n===20?'':':'+n);
-      const label=level+(all.length>n?` · ${i+1}`:'');
-      el('button',label+(progress[key]?` · ${progress[key]}/${words.length}`:` · ${words.length}`)).onclick=()=>{
-        topic=key;total=words.length;
-        play(rows.map(pair),mix([...words]),0,0);
-      };
+    const all=rows.filter((w,k)=>levels[name][k]===level).map(pair);
+    for(let p=0;p*n<all.length;p++){
+      out.push({name,pool,words:all.slice(p*n,p*n+n),
+        key:target+name+(level==='A1'?'':level)+(p?'#'+p:'')+(n===20?'':':'+n),
+        label:level+(all.length>n?` · ${p+1}`:'')});
     }
   }
+  return out;
+}
+function start(part){
+  current=part.name;topic=part.key;total=part.words.length;
+  try{localStorage.last=part.name}catch(e){}
+  play(part.pool,mix([...part.words]),0,0);
+}
+// первая непройденная часть, начиная с последнего открытого раздела
+function nextPart(){
+  let last;
+  try{last=localStorage.last}catch(e){}
+  const names_=[...order].filter(n=>topics[n]);
+  if(names_.includes(last))names_.unshift(last);
+  for(const n of names_){
+    const part=partsOf(n).find(p=>progress[p.key]===undefined);
+    if(part)return part;
+  }
+}
+function levelsScreen(name){
+  app.textContent='';
+  el('h1',name+' '+names[name].split(',')[Object.keys(langs).indexOf(native)]);
+  for(const part of partsOf(name)){
+    const done=progress[part.key];
+    el('button',part.label+(done===undefined?` · ${part.words.length}`:` · ${done}/${part.words.length}`)).onclick=()=>start(part);
+  }
   el('button','⬅️').onclick=menu;
-  
 }
 function play(all,queue,score,mistakes){
   app.textContent='';
@@ -130,7 +152,7 @@ function play(all,queue,score,mistakes){
   }
   const [word,right,repeat]=queue[0];
   const name=topic.slice(target.length).replace(/([A-C][12])?(#\d+)?(:\d+)?$/,'');
-  el('button','⬅️').onclick=()=>{clearTimeout(timer);levelsScreen(name)};
+  el('button','⬅️').onclick=()=>{clearTimeout(timer);levelsScreen(current)};
   el('p',`📚 ${queue.length}`);
   el('div',word,'word');
   if(target==='en'&&settings.ipa){const i=en.indexOf(word);el('p','['+ipa[i]+']','ipa')}

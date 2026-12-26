@@ -8,9 +8,10 @@ print("Слов всего:", len(words))
 for lang in ("en", "ru", "uz", "tr"):
     need = {(re.sub(r" \(.*\)", "", w[lang]) + ".mp3").lower() for w in words}
     folder = f"audio/{lang}"
-    have = {f.lower() for f in os.listdir(folder)} if os.path.isdir(folder) else set()
+    names = {f.lower(): f for f in os.listdir(folder)} if os.path.isdir(folder) else {}
+    have = set(names)
     missing = sorted(need - have)
-    empty = sorted(f for f in have if os.path.getsize(f"{folder}/{f}") < 500)
+    empty = sorted(f for f in have if os.path.getsize(f"{folder}/{names[f]}") < 500)
     print(f"\n{lang}: нужно {len(need)}, есть {len(have)}, не хватает {len(missing)}, "
           f"лишних {len(have - need)}, пустых {len(empty)}")
     if missing:
