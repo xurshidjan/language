@@ -1,7 +1,7 @@
 # Удаляет аудиофайлы, которых нет в файлах разделов. Запуск:  python clean_audio.py
 import json, os, re
 
-FILES = ["ngsl.json", "ngsl-spoken.json", "tsl.json", "nawl.json", "ngsl-supplemental.json"]
+FILES = ["ngsl.json", "ngsl-spoken.json", "tsl.json", "nawl.json", "ngsl-supplemental.json", "bsl.json"]
 unique = {w["id"]: w for f in FILES for w in json.load(open(f, encoding="utf-8"))}
 words = list(unique.values())
 extra = []

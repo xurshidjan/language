@@ -1,7 +1,7 @@
 # Запуск в папке репозитория:  python check_audio.py
 import json, os, re
 
-FILES = ["ngsl.json", "ngsl-spoken.json", "tsl.json", "nawl.json", "ngsl-supplemental.json"]
+FILES = ["ngsl.json", "ngsl-spoken.json", "tsl.json", "nawl.json", "ngsl-supplemental.json", "bsl.json"]
 unique = {w["id"]: w for f in FILES for w in json.load(open(f, encoding="utf-8"))}
 words = list(unique.values())
 print("Слов всего:", len(words))
@@ -17,3 +17,4 @@ for lang in ("en", "ru", "uz", "tr"):
         print("  не хватает:", ", ".join(missing[:15]))
     if empty:
         print("  пустые:", ", ".join(empty[:15]))
+input("\nНажмите Enter, чтобы закрыть")
