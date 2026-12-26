@@ -1,4 +1,4 @@
-# Запуск: положите рядом с words.json и выполните  python make_audio.py
+# Запуск: положите рядом с json-файлами и выполните  python make_audio.py
 import json, os, re, time, urllib.request, urllib.error
 from getpass import getpass
 from xml.sax.saxutils import escape
@@ -10,8 +10,9 @@ region = input("Регион ресурса (например, westeurope): ").s
 key = getpass("Ключ Azure Speech (при вводе не виден): ").strip()
 url = f"https://{region}.tts.speech.microsoft.com/cognitiveservices/v1"
 
-data = json.load(open("words.json", encoding="utf-8"))
-words = [[w[lang] for lang in VOICES] for t in data for w in t["words"]]
+FILES = ["ngsl.json", "ngsl-spoken.json", "tsl.json", "nawl.json", "ngsl-supplemental.json"]
+unique = {w["id"]: w for f in FILES for w in json.load(open(f, encoding="utf-8"))}
+words = [[w[lang] for lang in VOICES] for w in unique.values()]
 
 for col, (lang, voice) in enumerate(VOICES.items()):
     os.makedirs(f"audio/{lang}", exist_ok=True)

@@ -1,7 +1,9 @@
-# Удаляет аудиофайлы, которых нет в words.json. Запуск:  python clean_audio.py
+# Удаляет аудиофайлы, которых нет в файлах разделов. Запуск:  python clean_audio.py
 import json, os, re
 
-words = [w for t in json.load(open("words.json", encoding="utf-8")) for w in t["words"]]
+FILES = ["ngsl.json", "ngsl-spoken.json", "tsl.json", "nawl.json", "ngsl-supplemental.json"]
+unique = {w["id"]: w for f in FILES for w in json.load(open(f, encoding="utf-8"))}
+words = list(unique.values())
 extra = []
 for lang in ("en", "ru", "uz", "tr"):
     need = {(re.sub(r" \(.*\)", "", w[lang]) + ".mp3").lower() for w in words}

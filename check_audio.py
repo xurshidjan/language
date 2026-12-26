@@ -1,8 +1,10 @@
 # Запуск в папке репозитория:  python check_audio.py
 import json, os, re
 
-words = [w for t in json.load(open("words.json", encoding="utf-8")) for w in t["words"]]
-print("Слов в words.json:", len(words))
+FILES = ["ngsl.json", "ngsl-spoken.json", "tsl.json", "nawl.json", "ngsl-supplemental.json"]
+unique = {w["id"]: w for f in FILES for w in json.load(open(f, encoding="utf-8"))}
+words = list(unique.values())
+print("Слов всего:", len(words))
 for lang in ("en", "ru", "uz", "tr"):
     need = {(re.sub(r" \(.*\)", "", w[lang]) + ".mp3").lower() for w in words}
     folder = f"audio/{lang}"
@@ -15,4 +17,3 @@ for lang in ("en", "ru", "uz", "tr"):
         print("  не хватает:", ", ".join(missing[:15]))
     if empty:
         print("  пустые:", ", ".join(empty[:15]))
-input("\nНажмите Enter, чтобы закрыть")

@@ -24,7 +24,7 @@ select{width:100%;padding:12px;font:inherit;color:inherit;background:var(--card)
 <main id="app"></main>
 <script>
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='4.6';  // увеличивайте при каждом обновлении
+const VERSION='5.2';  // увеличивайте при каждом обновлении
 let timer,levels={},syn={},total=0,topics={},names={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -82,8 +82,8 @@ function picker(label,value,set){
   s.onchange=()=>set(s.value);
 }
 // разделы названы как списки на newgeneralservicelist.com
-const order=['📘','🗣','🎓','📅'];
-const sections={'📘':'NGSL','🗣':'NGSL-Spoken','🎓':'TSL (TOEIC)','📅':'NGSL Supplemental'};
+const order=['📘','🗣','🎓','🔬','📅'];
+const sections={'📘':'NGSL','🗣':'NGSL-Spoken','🎓':'TSL (TOEIC)','📅':'NGSL Supplemental','🔬':'NAWL'};
 function menu(){
   clearTimeout(timer);
   app.textContent='';
@@ -95,7 +95,7 @@ function menu(){
   const ids=Object.keys(langs);
   for(const name of Object.keys(topics).sort((a,b)=>order.indexOf(a)-order.indexOf(b)))el('button',name+' '+names[name].split(',')[ids.indexOf(native)]).onclick=()=>levelsScreen(name);
   el('p',`v${VERSION} · ${en.length} 📚`).style.textAlign='center';
-  el('p','NGSL © Browne, Culligan & Phillips. NGSL-Spoken, TSL © Browne & Culligan. newgeneralservicelist.com. CC BY-SA 4.0').style.cssText='font-size:12px;text-align:center;opacity:.7';
+  el('p','NGSL © Browne, Culligan & Phillips. NGSL-Spoken, TSL © Browne & Culligan. NAWL © Browne, Culligan & Phillips. newgeneralservicelist.com. CC BY-SA 4.0').style.cssText='font-size:12px;text-align:center;opacity:.7';
 }
 function levelsScreen(name){
   app.textContent='';
@@ -151,23 +151,24 @@ function play(all,queue,score,mistakes){
 window.Telegram?.WebApp?.ready();
 window.Telegram?.WebApp?.expand();
 applyTheme();
+// новый раздел: добавьте файл сюда, а значок в order и sections
+const FILES={'📘':'ngsl.json','🗣':'ngsl-spoken.json','🎓':'tsl.json','🔬':'nawl.json','📅':'ngsl-supplemental.json'};
 const get=f=>fetch(f,{cache:'no-cache'}).then(r=>r.json());
-Promise.all([get('words.json'),get('spoken.json')]).then(([data,spoken])=>{
-  for(const t of data){
-    topics[t.icon]=t.words.map(w=>Object.keys(langs).map(k=>w[k]).join(',')).join(';');
-    names[t.icon]=Object.keys(langs).map(k=>t.name[k]).join(',');
-    levels[t.icon]=t.words.map(w=>w.level);
-    for(const w of t.words){en.push(w.en);ipa.push(w.ipa);for(const k in w.syn||{})syn[k+w[k]]=w.syn[k]}
-  }
-  // разговорный раздел: те же слова в порядке NGSL-Spoken
-  const byId=new Map(data.flatMap(t=>t.words).map(w=>[w.id,w]));
-  const talk=spoken.map(id=>byId.get(id)).filter(Boolean);
-  topics['🗣']=talk.map(w=>Object.keys(langs).map(k=>w[k]).join(',')).join(';');
-  levels['🗣']=talk.map(()=>'A1');
-  names['🗣']='Spoken English,Разговорный английский,Og‘zaki ingliz tili,Konuşma İngilizcesi';
-  for(const k in sections)names[k]=Array(4).fill(sections[k]).join(',');
+Promise.all(Object.values(FILES).map(get)).then(lists=>{
+  const seen=new Set();
+  Object.keys(FILES).forEach((icon,n)=>{
+    const ws=lists[n];
+    topics[icon]=ws.map(w=>Object.keys(langs).map(k=>w[k]).join(',')).join(';');
+    levels[icon]=ws.map(w=>icon==='🗣'?'A1':icon==='🔬'?'B2':w.level);
+    names[icon]=Array(4).fill(sections[icon]).join(',');
+    for(const w of ws){
+      if(seen.has(w.id))continue;
+      seen.add(w.id);en.push(w.en);ipa.push(w.ipa);
+      for(const k in w.syn||{})syn[k+w[k]]=w.syn[k];
+    }
+  });
   menu();
-}).catch(()=>{app.textContent='⚠️ words.json'});
+}).catch(()=>{app.textContent='⚠️ json'});
 </script>
 </body>
 </html>
