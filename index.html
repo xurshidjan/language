@@ -24,7 +24,7 @@ select{width:100%;padding:12px;font:inherit;color:inherit;background:var(--card)
 <main id="app"></main>
 <script>
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='3.5';  // увеличивайте при каждом обновлении
+const VERSION='3.6';  // увеличивайте при каждом обновлении
 let timer,levels={},syn={},total=0,topics={},names={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -32,7 +32,7 @@ function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text
 let native='ru',target='en';
 try{native=localStorage.native||native;target=localStorage.target||target}catch(e){}
 function say(word){
-  const text=word.replace(/ \(.*\)/,'');
+  const text=word.replace(/ \(.*\)/,'').replace(/^(March|May)$/,m=>m.toLowerCase());
   const a=new Audio(`audio/${target}/${encodeURIComponent(text)}.mp3`);
   a.playbackRate=settings.speed;
   a.play().catch(()=>speak(text));
