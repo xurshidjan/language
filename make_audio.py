@@ -17,7 +17,7 @@ region = input("Регион ресурса (например, westeurope): ").s
 key = getpass("Ключ Azure Speech (при вводе не виден): ").strip()
 url = f"https://{region}.tts.speech.microsoft.com/cognitiveservices/v1"
 
-FILES = ["ngsl.json", "ngsl-spoken.json", "tsl.json", "nawl.json", "ngsl-supplemental.json", "bsl.json", "fel.json", "moel.json"]
+FILES = ["ngsl.json", "ngsl-spoken.json", "tsl.json", "nawl.json", "ngsl-supplemental.json", "bsl.json", "fel.json"]
 unique = {w["id"]: w for f in FILES for w in json.load(open(f, encoding="utf-8"))}
 words = [[w[lang] for lang in VOICES] for w in unique.values()]
 

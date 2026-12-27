@@ -8,7 +8,7 @@ def filename(word):
         name += "_"  # зарезервированные имена Windows
     return name + ".mp3"
 
-FILES = ["ngsl.json", "ngsl-spoken.json", "tsl.json", "nawl.json", "ngsl-supplemental.json", "bsl.json", "fel.json", "moel.json"]
+FILES = ["ngsl.json", "ngsl-spoken.json", "tsl.json", "nawl.json", "ngsl-supplemental.json", "bsl.json", "fel.json"]
 unique = {w["id"]: w for f in FILES for w in json.load(open(f, encoding="utf-8"))}
 words = list(unique.values())
 print("Слов всего:", len(words))

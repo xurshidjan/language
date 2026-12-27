@@ -24,7 +24,7 @@ select{width:100%;padding:12px;font:inherit;color:inherit;background:var(--card)
 <main id="app"></main>
 <script>
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='6.7';  // увеличивайте при каждом обновлении
+const VERSION='6.8';  // увеличивайте при каждом обновлении
 let timer,levels={},syn={},total=0,topics={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -99,9 +99,9 @@ function picker(label,value,set){
   s.onchange=()=>set(s.value);
 }
 // короткие названия (для кнопки «Продолжить») и полные (для списка)
-const order=['📘','🗣','🔬','🎓','💼','🏋','🩺','📅'];
-const sections={'📘':'NGSL','🗣':'NGSL-Spoken','🔬':'NAWL','🎓':'TSL','💼':'BSL','🏋':'FEL','🩺':'MOEL','📅':'NGSL Supplemental'};
-const fullNames={'📘':'New General Service List (NGSL)','🗣':'NGSL-Spoken (NGSL-S)','🔬':'New Academic Word List (NAWL)','🎓':'TOEIC Service List (TSL)','💼':'Business Service List (BSL)','🏋':'Fitness English List (FEL)','🩺':'Medical Oral English List (MOEL)','📅':'NGSL Supplemental'};
+const order=['📘','🗣','🔬','🎓','💼','🏋','📅'];
+const sections={'📘':'NGSL','🗣':'NGSL-Spoken','🔬':'NAWL','🎓':'TSL','💼':'BSL','🏋':'FEL','📅':'NGSL Supplemental'};
+const fullNames={'📘':'New General Service List (NGSL)','🗣':'NGSL-Spoken (NGSL-S)','🔬':'New Academic Word List (NAWL)','🎓':'TOEIC Service List (TSL)','💼':'Business Service List (BSL)','🏋':'Fitness English List (FEL)','📅':'NGSL Supplemental'};
 const wordsTitle={ru:'Слова',en:'Words',uz:'So‘zlar',tr:'Kelimeler'};
 // Экран «Слова»: новый источник слов добавляйте кнопкой сюда
 function wordsScreen(){
@@ -115,7 +115,7 @@ function projectScreen(){
   el('h1','New General Service List Project');
   for(const name of order)if(topics[name])el('button',name+' '+fullNames[name]).onclick=()=>levelsScreen(name);
   el('button','⬅️').onclick=wordsScreen;
-  el('p','NGSL, NAWL © Browne, Culligan & Phillips. NGSL-Spoken, TSL, BSL, FEL © Browne & Culligan. MOEL © Chartrand & Dilenschneider. newgeneralservicelist.com. CC BY-SA 4.0').style.cssText='font-size:12px;text-align:center;opacity:.7';
+  el('p','NGSL, NAWL © Browne, Culligan & Phillips. NGSL-Spoken, TSL, BSL, FEL © Browne & Culligan. newgeneralservicelist.com. CC BY-SA 4.0').style.cssText='font-size:12px;text-align:center;opacity:.7';
 }
 // Главный экран: новые разделы бота добавляйте рядом с кнопкой «Слова»
 function menu(){
@@ -255,7 +255,7 @@ window.Telegram?.WebApp?.ready();
 window.Telegram?.WebApp?.expand();
 applyTheme();
 // новый раздел: добавьте файл сюда, а значок в order и sections
-const FILES={'📘':'ngsl.json','🗣':'ngsl-spoken.json','🎓':'tsl.json','🔬':'nawl.json','📅':'ngsl-supplemental.json','💼':'bsl.json','🏋':'fel.json','🩺':'moel.json'};
+const FILES={'📘':'ngsl.json','🗣':'ngsl-spoken.json','🎓':'tsl.json','🔬':'nawl.json','📅':'ngsl-supplemental.json','💼':'bsl.json','🏋':'fel.json'};
 const get=f=>fetch(f,{cache:'no-cache'}).then(r=>r.json());
 Promise.all(Object.values(FILES).map(get)).then(lists=>{
   const seen=new Set();
