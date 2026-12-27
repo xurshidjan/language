@@ -1,12 +1,19 @@
 # Запуск в папке репозитория:  python check_audio.py
 import json, os, re
 
+def filename(word):
+    name = re.sub(r" \(.*\)", "", word)
+    name = re.sub(r'[<>:"/\\|?*]', "", name)  # эти знаки Windows не разрешает
+    if re.match(r"(?i)^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)", name):
+        name += "_"  # зарезервированные имена Windows
+    return name + ".mp3"
+
 FILES = ["ngsl.json", "ngsl-spoken.json", "tsl.json", "nawl.json", "ngsl-supplemental.json", "bsl.json", "fel.json"]
 unique = {w["id"]: w for f in FILES for w in json.load(open(f, encoding="utf-8"))}
 words = list(unique.values())
 print("Слов всего:", len(words))
 for lang in ("en", "ru", "uz", "tr"):
-    need = {(re.sub(r'[<>:"/\\|?*]', "", re.sub(r" \(.*\)", "", w[lang])) + ".mp3").lower() for w in words}
+    need = {filename(w[lang]).lower() for w in words}
     folder = f"audio/{lang}"
     names = {f.lower(): f for f in os.listdir(folder)} if os.path.isdir(folder) else {}
     have = set(names)

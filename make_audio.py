@@ -3,6 +3,13 @@ import json, os, re, time, urllib.request, urllib.error
 from getpass import getpass
 from xml.sax.saxutils import escape
 
+def filename(word):
+    name = re.sub(r" \(.*\)", "", word)
+    name = re.sub(r'[<>:"/\\|?*]', "", name)  # эти знаки Windows не разрешает
+    if re.match(r"(?i)^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)", name):
+        name += "_"  # зарезервированные имена Windows
+    return name + ".mp3"
+
 VOICES = {"en": "en-GB-RyanNeural", "ru": "ru-RU-DmitryNeural",
           "uz": "uz-UZ-SardorNeural", "tr": "tr-TR-AhmetNeural"}
 
@@ -18,8 +25,7 @@ for col, (lang, voice) in enumerate(VOICES.items()):
     os.makedirs(f"audio/{lang}", exist_ok=True)
     for i, row in enumerate(words):
         text = re.sub(r" \(.*\)", "", row[col])
-        name = re.sub(r'[<>:"/\\|?*]', '', text)  # эти знаки Windows не разрешает в именах
-        path = f"audio/{lang}/{name}.mp3"
+        path = f"audio/{lang}/{filename(row[col])}"
         old = f"audio/{lang}/{i}.mp3"  # файл со старым именем-номером
         if os.path.exists(old):
             os.replace(old, path)
