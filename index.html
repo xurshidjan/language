@@ -24,8 +24,8 @@ select{width:100%;padding:12px;font:inherit;color:inherit;background:var(--card)
 <main id="app"></main>
 <script>
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='6.4';  // увеличивайте при каждом обновлении
-let timer,levels={},syn={},total=0,topics={},names={},ipa=[],en=[];
+const VERSION='6.6';  // увеличивайте при каждом обновлении
+let timer,levels={},syn={},total=0,topics={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;app.append(e);return e}
@@ -35,23 +35,35 @@ try{native=localStorage.native||native;target=localStorage.target||target}catch(
 function fileName(text){
   return text.replace(/[<>:"\/\\|?*]/g,'').replace(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?=\.|$)/i,'$1_');
 }
-function say(word){
-  const text=word.replace(/ \(.*\)/,'').replace(/^(March|May)$/,m=>m.toLowerCase());
-  const a=new Audio(`audio/${target}/${encodeURIComponent(fileName(text))}.mp3`);
-  a.playbackRate=settings.speed;
-  a.play().catch(()=>speak(text));
+let player=null;
+function stopAll(){  // остановить звук и переход к следующей карточке
+  clearTimeout(timer);
+  const a=player;player=null;
+  if(a)a.pause();
+  if(window.speechSynthesis)speechSynthesis.cancel();
 }
-function speak(text){
-  if(!window.speechSynthesis){alert("🔇");return}
+// done вызывается, когда слово дозвучало
+function say(word,lang=target,done){
+  if(player){const old=player;player=null;old.pause()}
+  const text=word.replace(/ \(.*\)/,'').replace(/^(March|May)$/,m=>m.toLowerCase());
+  const a=player=new Audio(`audio/${lang}/${encodeURIComponent(fileName(text))}.mp3`);
+  a.playbackRate=settings.speed;
+  a.onended=()=>{if(player===a&&done)done()};
+  a.play().catch(()=>{if(player===a)speak(text,lang,done)});
+}
+function speak(text,lang,done){
+  if(!window.speechSynthesis){if(done)done();else alert("🔇");return}
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(text);
-  u.lang={en:"en-GB",ru:"ru-RU",uz:"uz-UZ",tr:"tr-TR"}[target];
+  u.lang={en:"en-GB",ru:"ru-RU",uz:"uz-UZ",tr:"tr-TR"}[lang];
+  if(done)u.onend=u.onerror=done;
   u.rate=.85*settings.speed;speechSynthesis.speak(u);
 }
 // Новый пункт настроек: добавьте строку в options (values: варианты по кругу)
 const options=[
   {key:'size',values:[20,30,40,50,10],label:{ru:'Карточек за раз',en:'Cards per set',uz:'Bir martada kartalar',tr:'Set başına kart'}},
   {key:'auto',values:[false,true],label:{ru:'Автовоспроизведение',en:'Autoplay audio',uz:'Avtomatik ovoz',tr:'Otomatik ses'}},
+  {key:'sayRight',values:[false,true],label:{ru:'Озвучивать правильный ответ',en:'Read the correct answer aloud',uz:'To‘g‘ri javobni ovozli aytish',tr:'Doğru cevabı seslendir'}},
   {key:'speed',values:[1,1.25,0.75],label:{ru:'Скорость озвучки',en:'Audio speed',uz:'Ovoz tezligi',tr:'Ses hızı'}},
   {key:'ipa',values:[true,false],label:{ru:'Транскрипция',en:'Transcription',uz:'Transkripsiya',tr:'Transkripsiyon'}},
   {key:'theme',values:['auto','light','dark'],label:{ru:'Тема',en:'Theme',uz:'Mavzu',tr:'Tema'}}
@@ -85,11 +97,28 @@ function picker(label,value,set){
   for(const k in langs)s.add(new Option(langs[k],k,false,k===value));
   s.onchange=()=>set(s.value);
 }
-// разделы названы как списки на newgeneralservicelist.com
-const order=['📘','🗣','🎓','🔬','💼','🏋','📅'];
-const sections={'📘':'NGSL','🗣':'NGSL-Spoken','🎓':'TSL (TOEIC)','📅':'NGSL Supplemental','🔬':'NAWL','💼':'BSL','🏋':'FEL'};
+// короткие названия (для кнопки «Продолжить») и полные (для списка)
+const order=['📘','🗣','🔬','🎓','💼','🏋','🩺','📅'];
+const sections={'📘':'NGSL','🗣':'NGSL-Spoken','🔬':'NAWL','🎓':'TSL','💼':'BSL','🏋':'FEL','🩺':'MOEL','📅':'NGSL Supplemental'};
+const fullNames={'📘':'New General Service List (NGSL)','🗣':'NGSL-Spoken (NGSL-S)','🔬':'New Academic Word List (NAWL)','🎓':'TOEIC Service List (TSL)','💼':'Business Service List (BSL)','🏋':'Fitness English List (FEL)','🩺':'Medical Oral English List (MOEL)','📅':'NGSL Supplemental'};
+const wordsTitle={ru:'Слова',en:'Words',uz:'So‘zlar',tr:'Kelimeler'};
+// Экран «Слова»: новый источник слов добавляйте кнопкой сюда
+function wordsScreen(){
+  app.textContent='';
+  el('h1','📚 '+wordsTitle[native]);
+  el('button','New General Service List Project').onclick=projectScreen;
+  el('button','⬅️').onclick=menu;
+}
+function projectScreen(){
+  app.textContent='';
+  el('h1','New General Service List Project');
+  for(const name of order)if(topics[name])el('button',name+' '+fullNames[name]).onclick=()=>levelsScreen(name);
+  el('button','⬅️').onclick=wordsScreen;
+  el('p','NGSL, NAWL © Browne, Culligan & Phillips. NGSL-Spoken, TSL, BSL, FEL © Browne & Culligan. MOEL © Chartrand & Dilenschneider. newgeneralservicelist.com. CC BY-SA 4.0').style.cssText='font-size:12px;text-align:center;opacity:.7';
+}
+// Главный экран: новые разделы бота добавляйте рядом с кнопкой «Слова»
 function menu(){
-  clearTimeout(timer);
+  stopAll();
   app.textContent='';
   el('h1','🌍 Words');
   picker({ru:"Мой язык",en:"My language",uz:"Mening tilim",tr:"Dilim"}[native],native,v=>{if(v===target)target=native;native=v;menu()});
@@ -97,11 +126,9 @@ function menu(){
   try{localStorage.native=native;localStorage.target=target}catch(e){}
   const next=nextPart();
   if(next)el('button',`▶️ ${go[native]}: ${sections[next.name]} · ${next.label}`).onclick=()=>start(next);
+  el('button','📚 '+wordsTitle[native]).onclick=wordsScreen;
   el('button','⚙️ '+titles[native]).onclick=settingsScreen;
-  const ids=Object.keys(langs);
-  for(const name of Object.keys(topics).sort((a,b)=>order.indexOf(a)-order.indexOf(b)))el('button',name+' '+names[name].split(',')[ids.indexOf(native)]).onclick=()=>levelsScreen(name);
   el('p',`v${VERSION} · ${en.length} 📚`).style.textAlign='center';
-  el('p','NGSL © Browne, Culligan & Phillips. NGSL-Spoken, TSL © Browne & Culligan. NAWL © Browne, Culligan & Phillips. BSL, FEL © Browne & Culligan. newgeneralservicelist.com. CC BY-SA 4.0').style.cssText='font-size:12px;text-align:center;opacity:.7';
 }
 const go={ru:'Продолжить',en:'Continue',uz:'Davom etish',tr:'Devam et'};
 let current='';  // открытый раздел
@@ -138,12 +165,12 @@ function nextPart(){
 }
 function levelsScreen(name){
   app.textContent='';
-  el('h1',name+' '+names[name].split(',')[Object.keys(langs).indexOf(native)]);
+  el('h1',name+' '+fullNames[name]);
   for(const part of partsOf(name)){
     const done=progress[part.key];
     el('button',part.label+(done===undefined?` · ${part.words.length}`:` · ${done}/${part.words.length}`)).onclick=()=>start(part);
   }
-  el('button','⬅️').onclick=menu;
+  el('button','⬅️').onclick=projectScreen;
 }
 function play(all,queue,score,mistakes){
   app.textContent='';
@@ -155,8 +182,7 @@ function play(all,queue,score,mistakes){
     return;
   }
   const [word,right,repeat]=queue[0];
-  const name=topic.slice(target.length).replace(/([A-C][12])?(#\d+)?(:\d+)?$/,'');
-  el('button','⬅️').onclick=()=>{clearTimeout(timer);levelsScreen(current)};
+  el('button','⬅️').onclick=()=>{stopAll();levelsScreen(current)};
   el('p',`📚 ${queue.length}`);
   el('div',word,'word');
   if(target==='en'&&settings.ipa){const i=en.indexOf(word);el('p','['+ipa[i]+']','ipa')}
@@ -171,14 +197,23 @@ function play(all,queue,score,mistakes){
     if(!good)b.className='no';
     const rest=queue.slice(1);
     if(!good)rest.push([word,right,true]);
-    timer=setTimeout(()=>play(all,rest,score+(good&&!repeat?1:0),mistakes+(good?0:1)),good?600:1500);
+    const next=()=>play(all,rest,score+(good&&!repeat?1:0),mistakes+(good?0:1));
+    const pause=good?600:1500;
+    if(!settings.sayRight){timer=setTimeout(next,pause);return}
+    // ждём, пока ответ дозвучит; если звук завис, идём дальше через 6 секунд
+    const began=Date.now();
+    timer=setTimeout(()=>{stopAll();next()},6000);
+    say(right,native,()=>{
+      clearTimeout(timer);
+      timer=setTimeout(next,Math.max(300,pause-(Date.now()-began)));
+    });
   }
 }
 window.Telegram?.WebApp?.ready();
 window.Telegram?.WebApp?.expand();
 applyTheme();
 // новый раздел: добавьте файл сюда, а значок в order и sections
-const FILES={'📘':'ngsl.json','🗣':'ngsl-spoken.json','🎓':'tsl.json','🔬':'nawl.json','📅':'ngsl-supplemental.json','💼':'bsl.json','🏋':'fel.json'};
+const FILES={'📘':'ngsl.json','🗣':'ngsl-spoken.json','🎓':'tsl.json','🔬':'nawl.json','📅':'ngsl-supplemental.json','💼':'bsl.json','🏋':'fel.json','🩺':'moel.json'};
 const get=f=>fetch(f,{cache:'no-cache'}).then(r=>r.json());
 Promise.all(Object.values(FILES).map(get)).then(lists=>{
   const seen=new Set();
@@ -186,7 +221,6 @@ Promise.all(Object.values(FILES).map(get)).then(lists=>{
     const ws=lists[n];
     topics[icon]=ws.map(w=>Object.keys(langs).map(k=>w[k]).join(',')).join(';');
     levels[icon]=ws.map(w=>icon==='🗣'?'A1':icon==='🔬'?'B2':w.level);
-    names[icon]=Array(4).fill(sections[icon]).join(',');
     for(const w of ws){
       if(seen.has(w.id))continue;
       seen.add(w.id);en.push(w.en);ipa.push(w.ipa);
