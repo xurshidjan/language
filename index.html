@@ -24,7 +24,7 @@ select{width:100%;padding:12px;font:inherit;color:inherit;background:var(--card)
 <main id="app"></main>
 <script>
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='6.6';  // увеличивайте при каждом обновлении
+const VERSION='6.7';  // увеличивайте при каждом обновлении
 let timer,levels={},syn={},total=0,topics={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -45,7 +45,8 @@ function stopAll(){  // остановить звук и переход к сл�
 // done вызывается, когда слово дозвучало
 function say(word,lang=target,done){
   if(player){const old=player;player=null;old.pause()}
-  const text=word.replace(/ \(.*\)/,'').replace(/^(March|May)$/,m=>m.toLowerCase());
+  // эти файлы названы с маленькой буквы, а GitHub различает регистр
+  const text=word.replace(/ \(.*\)/,'').replace(/^(March|May|Земля|Yer|Dünya)$/,m=>m.toLowerCase());
   const a=player=new Audio(`audio/${lang}/${encodeURIComponent(fileName(text))}.mp3`);
   a.playbackRate=settings.speed;
   a.onended=()=>{if(player===a&&done)done()};
@@ -73,7 +74,7 @@ const resetText={ru:'Сбросить прогресс',en:'Reset progress',uz:'
 const sure={ru:'Нажмите ещё раз',en:'Tap again',uz:'Yana bosing',tr:'Tekrar dokunun'};
 function load(k){try{return JSON.parse(localStorage[k]||'{}')}catch(e){return{}}}
 function store(k,v){try{localStorage[k]=JSON.stringify(v)}catch(e){}}
-let settings=load('settings'),progress=load('progress'),topic='';
+let settings=load('settings'),progress=load('progress'),errors=load('errors'),topic='';
 for(const o of options)if(!o.values.includes(settings[o.key]))settings[o.key]=o.values[0];
 function applyTheme(){document.documentElement.dataset.theme=settings.theme}
 function show(v){return v===true?'✅':v===false?'⬜':v==='auto'?'📱':v==='light'?'☀️':v==='dark'?'🌙':v>=10?v:v+'×'}
@@ -88,7 +89,7 @@ function settingsScreen(){
   let armed=false;
   r.onclick=()=>{
     if(!armed){armed=true;r.textContent='❗ '+sure[native];return}
-    progress={};store('progress',progress);r.textContent='✅';
+    progress={};store('progress',progress);errors={};store('errors',errors);r.textContent='✅';
   };
   el('button','⬅️').onclick=menu;
 }
@@ -126,16 +127,53 @@ function menu(){
   try{localStorage.native=native;localStorage.target=target}catch(e){}
   const next=nextPart();
   if(next)el('button',`▶️ ${go[native]}: ${sections[next.name]} · ${next.label}`).onclick=()=>start(next);
+  const due=dueWords();
+  if(due.length)el('button',`🔁 ${reviewText[native]} · ${due.length}`).onclick=()=>review(due);
   el('button','📚 '+wordsTitle[native]).onclick=wordsScreen;
   el('button','⚙️ '+titles[native]).onclick=settingsScreen;
   el('p',`v${VERSION} · ${en.length} 📚`).style.textAlign='center';
 }
 const go={ru:'Продолжить',en:'Continue',uz:'Davom etish',tr:'Devam et'};
-let current='';  // открытый раздел
+const reviewText={ru:'Повторить ошибки',en:'Review mistakes',uz:'Xatolarni takrorlash',tr:'Hataları tekrarla'};
+// Ошибки: errors[язык][id слова]={n:сколько раз подряд вспомнили, t:когда повторить}
+const DAYS=[1,3,7];  // через сколько дней повторять; после последнего раза слово считается выученным
+function remember(id,good){
+  const list=errors[target]=errors[target]||{};
+  const n=good?list[id].n+1:0;
+  if(n>DAYS.length)delete list[id];
+  else{
+    const d=new Date();
+    if(n){d.setHours(0,0,0,0);d.setDate(d.getDate()+DAYS[n-1])}
+    list[id]={n,t:+d};
+  }
+  store('errors',errors);
+}
+// все слова всех разделов без повторов: [слово, перевод, id]
+function allPairs(){
+  const i=Object.keys(langs),byId=new Map();
+  for(const name of order)for(const p of (topics[name]||'').split(';')){
+    const w=p.split(',');
+    if(w.length>i.length)byId.set(w[i.length],[w[i.indexOf(target)],w[i.indexOf(native)],w[i.length]]);
+  }
+  return byId;
+}
+function dueWords(){
+  const list=errors[target]||{},now=Date.now();
+  const ids=Object.keys(list).filter(id=>list[id].t<=now).sort((a,b)=>list[a].t-list[b].t);
+  if(!ids.length)return[];
+  const byId=allPairs();
+  return ids.filter(id=>byId.has(id)).map(id=>byId.get(id));
+}
+function review(due){
+  current=topic='';
+  const words=due.slice(0,settings.size);total=words.length;
+  play([...allPairs().values()],mix(words),0,0);
+}
+let current='';  // открытый раздел; пусто во время повторения ошибок
 function partsOf(name){
   const i=Object.keys(langs);
   const rows=topics[name].split(';').map(p=>p.split(','));
-  const pair=w=>[w[i.indexOf(target)],w[i.indexOf(native)]];
+  const pair=w=>[w[i.indexOf(target)],w[i.indexOf(native)],w[i.length]];
   const pool=rows.map(pair), n=settings.size, out=[];
   for(const level of [...new Set(levels[name])].sort()){
     const all=rows.filter((w,k)=>levels[name][k]===level).map(pair);
@@ -176,27 +214,31 @@ function play(all,queue,score,mistakes){
   app.textContent='';
   if(!queue.length){
     el('h1','🎉');
-    progress[topic]=Math.max(score,progress[topic]||0);store('progress',progress);
+    if(topic){progress[topic]=Math.max(score,progress[topic]||0);store('progress',progress)}
     el('p',`✅ ${score}/${total}   ❌ ${mistakes}`);
     el('button','⬅️').onclick=menu;
     return;
   }
-  const [word,right,repeat]=queue[0];
-  el('button','⬅️').onclick=()=>{stopAll();levelsScreen(current)};
+  const [word,right,id,repeat]=queue[0];
+  el('button','⬅️').onclick=()=>{stopAll();if(current)levelsScreen(current);else menu()};
   el('p',`📚 ${queue.length}`);
   el('div',word,'word');
   if(target==='en'&&settings.ipa){const i=en.indexOf(word);el('p','['+ipa[i]+']','ipa')}
   if(syn[target+word])el('p','≈ '+syn[target+word]).style.textAlign='center';
   el('button','🔊').onclick=()=>say(word);
   if(settings.auto)say(word);
-  const others=mix(all.map(w=>w[1]).filter(t=>t!==right)).slice(0,3);
+  // другие верные переводы этого же слова в варианты не попадают
+  const valid=new Set(all.filter(w=>w[0]===word).map(w=>w[1]));
+  const others=mix([...new Set(all.map(w=>w[1]))].filter(t=>t!==right&&!valid.has(t))).slice(0,3);
   const buttons=mix([right,...others]).map(t=>{const b=el('button',t);b.onclick=()=>answer(b,t);return b});
   function answer(b,t){
     const good=t===right;
+    // при повторении верный ответ с первого раза отодвигает слово дальше
+    if(!good)remember(id,false);else if(!current&&!repeat)remember(id,true);
     buttons.forEach(x=>{x.disabled=true;if(x.textContent===right)x.className='ok'});
     if(!good)b.className='no';
     const rest=queue.slice(1);
-    if(!good)rest.push([word,right,true]);
+    if(!good)rest.push([word,right,id,true]);
     const next=()=>play(all,rest,score+(good&&!repeat?1:0),mistakes+(good?0:1));
     const pause=good?600:1500;
     if(!settings.sayRight){timer=setTimeout(next,pause);return}
@@ -219,7 +261,7 @@ Promise.all(Object.values(FILES).map(get)).then(lists=>{
   const seen=new Set();
   Object.keys(FILES).forEach((icon,n)=>{
     const ws=lists[n];
-    topics[icon]=ws.map(w=>Object.keys(langs).map(k=>w[k]).join(',')).join(';');
+    topics[icon]=ws.map(w=>[...Object.keys(langs).map(k=>w[k]),w.id].join(',')).join(';');
     levels[icon]=ws.map(w=>icon==='🗣'?'A1':icon==='🔬'?'B2':w.level);
     for(const w of ws){
       if(seen.has(w.id))continue;
