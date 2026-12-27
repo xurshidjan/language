@@ -24,7 +24,7 @@ select{width:100%;padding:12px;font:inherit;color:inherit;background:var(--card)
 <main id="app"></main>
 <script>
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='5.9';  // увеличивайте при каждом обновлении
+const VERSION='6.3';  // увеличивайте при каждом обновлении
 let timer,levels={},syn={},total=0,topics={},names={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -33,7 +33,7 @@ let native='ru',target='en';
 try{native=localStorage.native||native;target=localStorage.target||target}catch(e){}
 function say(word){
   const text=word.replace(/ \(.*\)/,'').replace(/^(March|May)$/,m=>m.toLowerCase());
-  const a=new Audio(`audio/${target}/${encodeURIComponent(text)}.mp3`);
+  const a=new Audio(`audio/${target}/${encodeURIComponent(text.replace(/[<>:"\/\\|?*]/g,''))}.mp3`);
   a.playbackRate=settings.speed;
   a.play().catch(()=>speak(text));
 }
@@ -82,8 +82,8 @@ function picker(label,value,set){
   s.onchange=()=>set(s.value);
 }
 // разделы названы как списки на newgeneralservicelist.com
-const order=['📘','🗣','🎓','🔬','💼','📅'];
-const sections={'📘':'NGSL','🗣':'NGSL-Spoken','🎓':'TSL (TOEIC)','📅':'NGSL Supplemental','🔬':'NAWL','💼':'BSL'};
+const order=['📘','🗣','🎓','🔬','💼','🏋','📅'];
+const sections={'📘':'NGSL','🗣':'NGSL-Spoken','🎓':'TSL (TOEIC)','📅':'NGSL Supplemental','🔬':'NAWL','💼':'BSL','🏋':'FEL'};
 function menu(){
   clearTimeout(timer);
   app.textContent='';
@@ -97,7 +97,7 @@ function menu(){
   const ids=Object.keys(langs);
   for(const name of Object.keys(topics).sort((a,b)=>order.indexOf(a)-order.indexOf(b)))el('button',name+' '+names[name].split(',')[ids.indexOf(native)]).onclick=()=>levelsScreen(name);
   el('p',`v${VERSION} · ${en.length} 📚`).style.textAlign='center';
-  el('p','NGSL © Browne, Culligan & Phillips. NGSL-Spoken, TSL © Browne & Culligan. NAWL © Browne, Culligan & Phillips. BSL © Browne & Culligan. newgeneralservicelist.com. CC BY-SA 4.0').style.cssText='font-size:12px;text-align:center;opacity:.7';
+  el('p','NGSL © Browne, Culligan & Phillips. NGSL-Spoken, TSL © Browne & Culligan. NAWL © Browne, Culligan & Phillips. BSL, FEL © Browne & Culligan. newgeneralservicelist.com. CC BY-SA 4.0').style.cssText='font-size:12px;text-align:center;opacity:.7';
 }
 const go={ru:'Продолжить',en:'Continue',uz:'Davom etish',tr:'Devam et'};
 let current='';  // открытый раздел
@@ -174,7 +174,7 @@ window.Telegram?.WebApp?.ready();
 window.Telegram?.WebApp?.expand();
 applyTheme();
 // новый раздел: добавьте файл сюда, а значок в order и sections
-const FILES={'📘':'ngsl.json','🗣':'ngsl-spoken.json','🎓':'tsl.json','🔬':'nawl.json','📅':'ngsl-supplemental.json','💼':'bsl.json'};
+const FILES={'📘':'ngsl.json','🗣':'ngsl-spoken.json','🎓':'tsl.json','🔬':'nawl.json','📅':'ngsl-supplemental.json','💼':'bsl.json','🏋':'fel.json'};
 const get=f=>fetch(f,{cache:'no-cache'}).then(r=>r.json());
 Promise.all(Object.values(FILES).map(get)).then(lists=>{
   const seen=new Set();

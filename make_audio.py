@@ -10,7 +10,7 @@ region = input("Регион ресурса (например, westeurope): ").s
 key = getpass("Ключ Azure Speech (при вводе не виден): ").strip()
 url = f"https://{region}.tts.speech.microsoft.com/cognitiveservices/v1"
 
-FILES = ["ngsl.json", "ngsl-spoken.json", "tsl.json", "nawl.json", "ngsl-supplemental.json", "bsl.json"]
+FILES = ["ngsl.json", "ngsl-spoken.json", "tsl.json", "nawl.json", "ngsl-supplemental.json", "bsl.json", "fel.json"]
 unique = {w["id"]: w for f in FILES for w in json.load(open(f, encoding="utf-8"))}
 words = [[w[lang] for lang in VOICES] for w in unique.values()]
 
@@ -18,7 +18,8 @@ for col, (lang, voice) in enumerate(VOICES.items()):
     os.makedirs(f"audio/{lang}", exist_ok=True)
     for i, row in enumerate(words):
         text = re.sub(r" \(.*\)", "", row[col])
-        path = f"audio/{lang}/{text}.mp3"
+        name = re.sub(r'[<>:"/\\|?*]', '', text)  # эти знаки Windows не разрешает в именах
+        path = f"audio/{lang}/{name}.mp3"
         old = f"audio/{lang}/{i}.mp3"  # файл со старым именем-номером
         if os.path.exists(old):
             os.replace(old, path)
