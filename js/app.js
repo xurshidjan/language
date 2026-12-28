@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='8.7';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='8.8';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 let timer,levels={},syn={},total=0,topics={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -66,7 +66,7 @@ const resetText={ru:'Сбросить прогресс',en:'Reset progress',uz:'
 const sure={ru:'Нажмите ещё раз',en:'Tap again',uz:'Yana bosing',tr:'Tekrar dokunun'};
 function load(k){try{return JSON.parse(localStorage[k]||'{}')}catch(e){return{}}}
 function store(k,v){try{localStorage[k]=JSON.stringify(v)}catch(e){}}
-let settings=load('settings'),progress=load('progress'),stats=load('stats'),errors=load('errors'),topic='';
+let settings=load('settings'),progress=load('progress'),stats=load('stats'),wordStats=load('wordStats'),errors=load('errors'),topic='';
 for(const o of options)if(!o.values.includes(settings[o.key]))settings[o.key]=o.values[0];
 function applyTheme(){document.documentElement.dataset.theme=settings.theme}
 function show(v){
@@ -96,7 +96,7 @@ function settingsScreen(){
   let armed=false;
   r.onclick=()=>{
     if(!armed){armed=true;r.textContent=sure[native];withIcon(r,'triangle-alert');return}
-    progress={};store('progress',progress);errors={};store('errors',errors);stats={};store('stats',stats);r.textContent='';withIcon(r,'check');
+    progress={};store('progress',progress);errors={};store('errors',errors);stats={};store('stats',stats);wordStats={};store('wordStats',wordStats);r.textContent='';withIcon(r,'check');
   };
   backTo(menu);
 }
@@ -254,6 +254,19 @@ function count(what){
   const s=stats[topic]=statOf(topic,total);
   s[what]++;store('stats',stats);
 }
+// Счётчики слова: wordStats[язык][id]=[верных ответов, ошибок], общие для всех разделов и размеров набора
+function wordStat(id){const [ok,no]=wordStats[target]?.[id]||[0,0];return{n:ok+no,ok,no}}
+function countWord(id,good){
+  const list=wordStats[target]=wordStats[target]||{},s=list[id]=list[id]||[0,0];
+  s[good?0:1]++;store('wordStats',wordStats);
+}
+function showStats(row,s){
+  row.textContent='';row.classList.add('stats');
+  [['n','rotate-ccw'],['ok','check'],['no','x']].forEach(([k,name],i)=>{
+    const x=document.createElement('span');x.className=k;x.textContent=`${statText[native][i]} ${s[k]}`;
+    row.append(withIcon(x,name));
+  });
+}
 let listY=0;  // место в списке частей, чтобы вернуться к нему после карточек
 function levelsScreen(name,y=0){
   app.textContent='';
@@ -261,12 +274,8 @@ function levelsScreen(name,y=0){
   for(const part of partsOf(name)){
     const done=progress[part.key];
     const b=el('button',part.label+(done===undefined?` · ${part.words.length}`:` · ${done}/${part.words.length}`));
-    const s=statOf(part.key,part.words.length),row=document.createElement('small');row.className='stats';
-    [['n','rotate-ccw'],['ok','check'],['no','x']].forEach(([k,name],i)=>{
-      const x=document.createElement('span');x.className=k;x.textContent=`${statText[native][i]} ${s[k]}`;
-      row.append(withIcon(x,name));
-    });
-    b.append(row);b.onclick=()=>start(part);
+    const row=document.createElement('small');
+    showStats(row,statOf(part.key,part.words.length));b.append(row);b.onclick=()=>start(part);
   }
   backTo(projectScreen);
   scrollTo(0,y);
@@ -292,6 +301,7 @@ function play(all,queue,score,mistakes){
   if(target==='en'&&settings.ipa){const i=en.indexOf(word);hints.push(el('p','['+ipa[i]+']','ipa'))}
   if(syn[target+word]){const s=el('p','≈ '+syn[target+word]);s.style.textAlign='center';hints.push(s)}
   if(listen)for(const h of hints)h.style.visibility='hidden';
+  const counter=el('div','','center');showStats(counter,wordStat(id));
   // объяснение и пример появляются только после ответа; *слово* в тексте выделяется
   const box=el('div','','def');box.hidden=true;
   let info=null;explain(id).then(x=>{info=x});
@@ -323,6 +333,7 @@ function play(all,queue,score,mistakes){
     const good=t===right;
     // при повторении верный ответ с первого раза отодвигает слово дальше
     if(!good)remember(id,false);else if(!current&&!repeat)remember(id,true);
+    countWord(id,good);showStats(counter,wordStat(id));
     buttons.forEach(x=>{x.disabled=true;if(x.textContent===right)x.className='ok'});
     if(!good)b.className='no';
     if(!good)count('no');else if(!repeat)count('ok');
