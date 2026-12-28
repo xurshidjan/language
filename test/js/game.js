@@ -23,7 +23,7 @@ const sizeText={ru:'Слов в игре',en:'Words per game',uz:'O‘yindagi so
 const rowsText={ru:'Слов в столбце',en:'Words per column',uz:'Ustundagi so‘zlar',tr:'Sütundaki kelime'};
 const allText={ru:'Все слова',en:'All words',uz:'Barcha so‘zlar',tr:'Tüm kelimeler'};
 const timeText={ru:'Время',en:'Time',uz:'Vaqt',tr:'Süre'};
-const bestText={ru:'Лучшее время',en:'Best time',uz:'Eng yaxshi vaqt',tr:'En iyi süre'};
+const bestText={ru:'Лучшее время',en:'Best times',uz:'Eng yaxshi vaqtlar',tr:'En iyi süreler'};
 const recordText={ru:'Новый рекорд!',en:'New record!',uz:'Yangi rekord!',tr:'Yeni rekor!'};
 const ROWS=6;  // столько изученных слов нужно, чтобы игра открылась
 const GAME_SIZES=Array.from({length:19},(_,i)=>20+i*10);  // 20, 30 ... 200, ещё есть «Все слова»
@@ -55,8 +55,22 @@ function gamesScreen(){
   }
   backTo(wordsScreen);
 }
-// Лучшее время: best['родной>изучаемый'][сколько слов было в игре]=миллисекунды
-const bestOf=n=>best[native+'>'+target]?.[n];
+// Лучшие результаты: best['родной>изучаемый'][сколько слов было в игре]=[миллисекунды], от лучшего к худшему
+const TOP=5;
+const bestTimes=n=>[best[native+'>'+target]?.[n]??[]].flat();  // до версии 10.7 хранилось одно число
+const bestOf=n=>bestTimes(n)[0];
+// список лучших результатов; mark: номер строки, которую выделить
+function showBest(n,mark){
+  const list=bestTimes(n);
+  withIcon(el('p',bestText[native]+(list.length?'':': –'),'best'),'trophy');
+  if(!list.length)return;
+  const ol=el('ol','','top');
+  list.forEach((ms,i)=>{
+    const li=document.createElement('li');li.textContent=clock(ms,true);
+    if(i===mark)li.className='mine';
+    ol.append(li);
+  });
+}
 function clock(ms,exact){
   const s=Math.floor(ms/1000),t=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
   return exact?t+(native==='en'?'.':',')+Math.floor(ms%1000/100):t;
@@ -82,8 +96,8 @@ function gameSetup(){
   option(sizeText[native],fixed?size:all,
     [...GAME_SIZES.filter(k=>k<=n).map(k=>({value:k,text:withBest(String(k),k)})),{value:'all',text:withBest(all,n)}],fixed?size:'all','gameSize');
   option(rowsText[native],rows,GAME_ROWS.map(k=>({value:k,text:String(k)})),rows,'gameRows');
-  withIcon(el('p',`${bestText[native]}: ${bestOf(size)?clock(bestOf(size),true):'–'}`,'best'),'trophy');
   const b=withIcon(el('button',startText[native],'start'),'play');b.onclick=game;
+  showBest(size);
   backTo(gamesScreen);
 }
 function game(){
@@ -126,6 +140,7 @@ function game(){
       const [word]=queue.splice(i,1);
       for(const side of [0,1]){
         const c=places[side].pop();c.word=word;c.b.textContent=word[side?0:1];c.b.className='new';
+        c.b.style.fontSize=c.b.textContent.length>16?'16px':'';  // длинные переводы чуть мельче, чтобы строка не росла
       }
     }
   }
@@ -154,17 +169,19 @@ function game(){
     },good?150:600);
   }
   function finish(ms){
-    const list=best[native+'>'+target]=best[native+'>'+target]||{},old=list[size],record=old===undefined||ms<old;
-    if(record){list[size]=Math.round(ms);store('best',best)}
+    const pair=native+'>'+target,old=bestTimes(size),place=old.filter(x=>x<=ms).length;
+    old.splice(place,0,Math.round(ms));
+    (best[pair]=best[pair]||{})[size]=old.slice(0,TOP);store('best',best);
     app.textContent='';
     withIcon(el('h1','','win'),'award').setAttribute('aria-label','OK');
     withIcon(el('p',`${foundText[native]}: ${size}`),'check');
     withIcon(el('p',`${statText[native][2]}: ${mistakes}`),'x');
     withIcon(el('p',`${timeText[native]}: ${clock(ms,true)}`),'timer');
-    withIcon(el('p',record&&old!==undefined?recordText[native]:`${bestText[native]}: ${clock(list[size],true)}`),'trophy');
+    if(!place&&old.length>1)withIcon(el('p',recordText[native],'record'),'award');
     // «Повторить» сразу начинает игру с теми же настройками, «Назад» ведёт к настройкам
     if(learnedWords().length>=ROWS)withIcon(el('button',againText[native]),'rotate-ccw').onclick=game;
     reviewButton();
+    showBest(size,place);
   }
   showStatus();fill();
   backTo(gameSetup);
