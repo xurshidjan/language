@@ -1,0 +1,65 @@
+:root{--bg:#eaf2ff;--ink:#14264d;--card:#fff;--ok:#1f9d63;--no:#d64550;--accent:#2f5fe0}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101a33;--ink:#eaf0ff;--card:#1c2a4d;--accent:#7d9fff}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101a33;--ink:#eaf0ff;--card:#1c2a4d;--accent:#7d9fff}
+/* на полном экране отступаем от чёлки и кнопок Telegram */
+:root{--top:calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px));--bottom:max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px))}
+body{margin:0;padding-top:var(--top);background:var(--bg);color:var(--ink);font:18px system-ui,sans-serif}
+main{max-width:420px;margin:auto;padding:24px 16px calc(100px + var(--bottom))}
+/* полоса под часами и кнопками Telegram, чтобы при прокрутке текст не заезжал под них */
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--top);background:var(--bg);z-index:1}
+nav{position:fixed;left:0;right:0;bottom:calc(12px + var(--bottom));display:flex;gap:10px;max-width:420px;margin:auto;padding:0 16px;pointer-events:none}
+nav[hidden]{display:none}
+nav button{flex:1;margin:0;padding:14px 8px;text-align:center;white-space:nowrap;font-weight:600;background:var(--accent);color:var(--bg);box-shadow:0 4px 14px #0005;pointer-events:auto}
+nav button:focus-visible{border-color:var(--ink)}
+button{display:block;width:100%;text-align:left;margin:10px 0;padding:16px;font:inherit;color:inherit;background:var(--card);border:2px solid transparent;border-radius:14px;cursor:pointer}
+button:focus-visible{border-color:var(--accent)}
+.word~button{text-align:center}
+h1:has(button){margin:24px 0 10px}
+h1 button{margin:0;font-size:32px;font-weight:700}
+.named{display:flex;align-items:center;gap:10px}
+h1.named{font-size:30px}
+.group small,.named small{display:block;margin-top:3px;font-size:13px;font-weight:400;opacity:.7}
+button.ok{background:var(--ok);color:#fff}
+button.no{background:var(--no);color:#fff}
+.word{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;font-size:48px;font-weight:700;text-align:center;margin:40px 0}
+.info{width:48px;height:48px;margin:0;padding:0;font-size:22px;line-height:1;text-align:center}
+.def{padding:4px 16px;border-left:4px solid var(--accent);background:var(--card);border-radius:14px}
+[hidden]{display:none!important}
+mark{background:none;color:var(--accent);font-weight:700}
+.def p{margin:12px 0}
+.def .ex{font-weight:600}
+.def .tr{margin-top:-8px;opacity:.75}
+.def .note{font-size:13px;opacity:.75}
+.def button{border-color:var(--accent);text-align:center}
+/* окно выбора: языки, размер набора */
+.pick{display:flex;align-items:center;gap:12px}
+.pick .icon:last-child{margin-left:auto;opacity:.6}
+.flag{width:32px;height:24px;flex:none;border-radius:4px;box-shadow:0 0 0 1px #0003}
+dialog{box-sizing:border-box;width:min(388px,calc(100% - 32px));max-height:calc(100% - var(--top) - var(--bottom) - 32px);margin:auto;padding:16px;overflow:auto;color:var(--ink);background:var(--bg);border:0;border-radius:20px;box-shadow:0 12px 40px #0006}
+dialog::backdrop{background:#0008}
+dialog h2{margin:4px 4px 14px;font-size:20px}
+dialog button[aria-pressed=true]{border-color:var(--accent);font-weight:600}
+dialog button[aria-pressed=true] .icon{color:var(--accent);opacity:1}
+.sorts{display:flex;gap:8px;margin:0 0 16px}
+.sorts button{flex:1;margin:0;padding:10px 4px;font-size:14px;text-align:center}
+.sorts .icon{display:block;margin:0 auto 4px;width:1.5em;height:1.5em}
+.sorts button[aria-pressed=true]{border-color:var(--accent);font-weight:600}
+.sorts button[aria-pressed=true] .icon{color:var(--accent)}
+/* главный экран занимает всю высоту, подпись прижата к низу */
+main:has(footer){box-sizing:border-box;min-height:calc(100vh - var(--top));min-height:calc(100dvh - var(--top));display:flex;flex-direction:column;padding-bottom:calc(12px + var(--bottom))}
+main:has(footer)>*{flex:none}
+footer{margin-top:auto;padding-top:24px;font-size:13px;text-align:center}
+footer p{margin:4px 0;opacity:.75}
+.online::before{content:'';display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--ok)}
+.ipa{text-align:center;margin-top:-28px;opacity:.75}
+.icon{width:1.2em;height:1.2em;flex:none;vertical-align:-.24em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+main>button>.icon:first-child,h1 .icon{color:var(--accent)}
+.option{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.option .icon{width:1.7em;height:1.7em;opacity:.6}
+.option .on{color:var(--accent);opacity:1}
+.stats{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:13px}
+.stats .ok .icon{color:var(--ok)}
+.stats .no .icon{color:var(--no)}
+.stats .left{color:var(--accent);font-weight:600}
+.win{text-align:center;font-size:64px}
+.stats.center{justify-content:center;margin:0 0 18px}
