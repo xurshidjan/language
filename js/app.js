@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='9.4';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='9.5';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 let timer,levels={},syn={},total=0,topics={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -460,7 +460,16 @@ function play(all,queue,score,mistakes){
 }
 const tg=window.Telegram?.WebApp;
 tg?.ready();
-// размер окна код не меняет: режим запуска (Compact, Fullsize, Fullscreen) задаётся в BotFather
+tg?.expand();
+// полный экран на телефоне; в старых версиях Telegram остаётся обычное окно
+if(tg?.isVersionAtLeast('8.0')){
+  if(/^(android|ios)/.test(tg.platform))tg.requestFullscreen();
+  else{  // на компьютере нужно обычное окно, даже если в BotFather включён запуск на полный экран
+    const leave=()=>{if(tg.isFullscreen)tg.exitFullscreen()};
+    leave();
+    tg.onEvent('fullscreenChanged',leave);
+  }
+}
 applyTheme();
 // новый раздел: добавьте файл сюда, а значок в order, sections, fullNames, localNames и topicIcons
 const FILES={'📘':'ngsl.json','🗣':'ngsl-spoken.json','🎓':'tsl.json','🔬':'nawl.json','📅':'ngsl-supplemental.json','💼':'bsl.json','🏋':'fel.json','🧸':'ndl.json'};
