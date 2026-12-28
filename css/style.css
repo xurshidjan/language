@@ -60,5 +60,6 @@ main>button>.icon:first-child,h1 .icon{color:var(--accent)}
 .stats{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:13px}
 .stats .ok .icon{color:var(--ok)}
 .stats .no .icon{color:var(--no)}
+.stats .left{color:var(--accent);font-weight:600}
 .win{text-align:center;font-size:64px}
 .stats.center{justify-content:center;margin:0 0 18px}

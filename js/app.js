@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='9.7';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='9.8';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 let timer,levels={},syn={},total=0,topics={},groups={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -68,7 +68,7 @@ const resetText={ru:'Сбросить прогресс',en:'Reset progress',uz:'
 const sure={ru:'Нажмите ещё раз',en:'Tap again',uz:'Yana bosing',tr:'Tekrar dokunun'};
 function load(k){try{return JSON.parse(localStorage[k]||'{}')}catch(e){return{}}}
 function store(k,v){try{localStorage[k]=JSON.stringify(v)}catch(e){}}
-let settings=load('settings'),progress=load('progress'),stats=load('stats'),wordStats=load('wordStats'),errors=load('errors'),topic='';
+let settings=load('settings'),progress=load('progress'),stats=load('stats'),wordStats=load('wordStats'),errors=load('errors'),paused=load('paused'),topic='';
 for(const o of options)if(!o.values.includes(settings[o.key]))settings[o.key]=o.values[0];
 function applyTheme(){document.documentElement.dataset.theme=settings.theme}
 function show(v){
@@ -99,7 +99,7 @@ function settingsScreen(){
   let armed=false;
   r.onclick=()=>{
     if(!armed){armed=true;r.textContent=sure[native];withIcon(r,'triangle-alert');return}
-    progress={};store('progress',progress);errors={};store('errors',errors);stats={};store('stats',stats);wordStats={};store('wordStats',wordStats);r.textContent='';withIcon(r,'check');
+    progress={};store('progress',progress);errors={};store('errors',errors);stats={};store('stats',stats);wordStats={};store('wordStats',wordStats);paused={};store('paused',paused);r.textContent='';withIcon(r,'check');
   };
   backTo(menu);
 }
@@ -169,7 +169,7 @@ function wordsScreen(){
   app.textContent='';
   withIcon(el('h1',wordsText[native]),'globe');
   const next=nextPart();
-  if(next)withIcon(el('button',`${go[native]}: ${sections[next.name]} · ${next.label}`),'play').onclick=()=>start(next);
+  if(next)withIcon(el('button',`${go[native]}: ${sections[next.name]} · ${next.label}${pausedOf(next.key)?` · ${leftOf(next.key)}`:''}`),'play').onclick=()=>start(next);
   const due=dueWords();
   if(due.length)withIcon(el('button',`${reviewText[native]} · ${due.length}`),'rotate-ccw').onclick=()=>review(due);
   named('button','📚').onclick=projectScreen;
@@ -329,14 +329,53 @@ function groupsOf(name){
     return {id,label,count:words.length,parts};
   }).filter(g=>g.count);
 }
+// Прерванные наборы: paused['родной>ключ набора']={name, sort, size, q:[[id, повтор]], score, mistakes, t}.
+// Запись обновляется после каждого ответа, поэтому набор продолжается с того же места,
+// даже если нажать «Назад» или «Домой», сменить порядок или размер набора либо закрыть приложение
+const leftText={ru:'осталось',en:'left',uz:'qoldi',tr:'kaldı'};
+const pausedOf=key=>paused[native+'>'+key];
+const leftOf=key=>`${leftText[native]}: ${pausedOf(key).q.length}`;
+function keep(queue,score,mistakes){
+  if(!topic)return;  // при повторении ошибок оставшиеся слова и так хранятся в errors
+  const id=native+'>'+topic;
+  if(queue.length)paused[id]={...paused[id],q:queue.map(w=>w[3]?[w[2],1]:[w[2]]),score,mistakes,t:Date.now()};
+  else delete paused[id];
+  store('paused',paused);
+}
+// последний прерванный набор для выбранной пары языков
+function pausedPart(){
+  const ids=Object.keys(paused).filter(k=>k.startsWith(native+'>'+target)).sort((a,b)=>paused[b].t-paused[a].t);
+  const {sort,size}=settings;
+  try{
+    for(const id of ids){
+      const p=paused[id];settings.sort=p.sort;settings.size=p.size;
+      const part=partsOf(p.name).find(x=>native+'>'+x.key===id);
+      if(part)return part;
+    }
+  }finally{settings.sort=sort;settings.size=size}
+}
 function start(part){
   listY=scrollY;scrollTo(0,0);
   current=part.name;group=part.group;topic=part.key;total=part.words.length;
   try{localStorage.last=part.name}catch(e){}
-  play(part.pool,mix([...part.words]),0,0);
+  const id=native+'>'+topic,byId=new Map(part.words.map(w=>[w[2],w])),old=paused[id];
+  // если набор с тех пор изменился (другие слова), начинаем его заново
+  if(old?.q.every(([w])=>byId.has(w))){
+    keep(old.q.map(([w,again])=>[...byId.get(w),!!again]),old.score,old.mistakes);
+    play(part.pool,old.q.map(([w,again])=>[...byId.get(w),!!again]),old.score,old.mistakes);return;
+  }
+  // открытые, но не начатые наборы не копим
+  for(const k in paused)if(paused[k].fresh)delete paused[k];
+  const sort=part.key.match(/@(\w+):/)?.[1]||'freq';
+  const queue=mix([...part.words]),size=+(part.key.match(/:(\d+)$/)?.[1]||20);
+  paused[id]={name:part.name,sort,size,fresh:1};
+  keep(queue,0,0);
+  play(part.pool,queue,0,0);
 }
-// первая непройденная часть, начиная с последнего открытого раздела
+// прерванный набор, а если его нет, первая непройденная часть, начиная с последнего открытого раздела
 function nextPart(){
+  const stopped=pausedPart();
+  if(stopped)return stopped;
   let last;
   try{last=localStorage.last}catch(e){}
   const names_=[...order].filter(n=>topics[n]);
@@ -425,14 +464,15 @@ function partButtons(parts){
     const best=progress[part.key],done=best===undefined?best:Math.min(best,part.words.length);
     const b=el('button',part.label+(done===undefined?` · ${part.words.length}`:` · ${done}/${part.words.length}`));
     const row=document.createElement('small');
-    showStats(row,statOf(part.key,part.words.length));b.append(row);b.onclick=()=>start(part);
+    showStats(row,statOf(part.key,part.words.length));
+    if(pausedOf(part.key)&&!pausedOf(part.key).fresh){const x=document.createElement('span');x.className='left';x.textContent=leftOf(part.key);row.append(withIcon(x,'play'))}
+    b.append(row);b.onclick=()=>start(part);
   }
 }
 function play(all,queue,score,mistakes){
   app.textContent='';
   if(!queue.length){
     const win=withIcon(el('h1','','win'),'award');win.setAttribute('aria-label','OK');
-    if(topic){count('n');progress[topic]=Math.max(score,progress[topic]||0);store('progress',progress)}
     withIcon(el('p',`${statText[native][1]}: ${score}/${total}`),'check');
     withIcon(el('p',`${statText[native][2]}: ${mistakes}`),'x');
     backTo(wordsScreen);
@@ -490,7 +530,13 @@ function play(all,queue,score,mistakes){
     if(listen){wordBox.textContent=word;for(const h of hints)h.style.visibility=''}
     const rest=queue.slice(1);
     if(!good)rest.push([word,right,id,true]);
-    const next=go_on=()=>{if(!held)play(all,rest,score+(good&&!repeat?1:0),mistakes+(good?0:1))};
+    const newScore=score+(good&&!repeat?1:0),newMistakes=mistakes+(good?0:1);
+    // сохраняем сразу, а не при переходе к следующей карточке: выйти могут и во время паузы
+    if(topic){
+      delete paused[native+'>'+topic]?.fresh;keep(rest,newScore,newMistakes);
+      if(!rest.length){count('n');progress[topic]=Math.max(newScore,progress[topic]||0);store('progress',progress)}
+    }
+    const next=go_on=()=>{if(!held)play(all,rest,newScore,newMistakes)};
     if(info){
       if(settings.explain)showInfo();
       else{  // объяснения выключены в настройках: показываем их по кнопке
