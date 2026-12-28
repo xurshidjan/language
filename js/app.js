@@ -1,15 +1,22 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='8.5';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='8.6';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 let timer,levels={},syn={},total=0,topics={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;app.append(e);return e}
+function icon(name){
+  const s=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','icon');s.setAttribute('aria-hidden','true');
+  s.innerHTML=ICONS[name];return s;
+}
+// значок перед текстом элемента
+function withIcon(e,name){if(e.textContent)e.prepend(' ');e.prepend(icon(name));return e}
 // плавающие кнопки внизу: «Назад» ведёт на предыдущий экран, «Домой» на главный
 const nav=document.getElementById('nav'),backText={ru:'Назад',en:'Back',uz:'Orqaga',tr:'Geri'},homeText={ru:'Домой',en:'Home',uz:'Bosh sahifa',tr:'Ana sayfa'};
 function backTo(screen){
   const [back,home]=nav.children;
-  back.textContent='⬅️ '+backText[native];back.onclick=screen;
-  home.textContent='🏠 '+homeText[native];home.onclick=menu;
+  back.textContent=backText[native];withIcon(back,'arrow-left');back.onclick=screen;
+  home.textContent=homeText[native];withIcon(home,'house');home.onclick=menu;
   nav.hidden=false;
 }
 let native='ru',target='en';
@@ -36,7 +43,7 @@ function say(word,lang=target,done){
   a.play().catch(()=>{if(player===a)speak(text,lang,done)});
 }
 function speak(text,lang,done){
-  if(!window.speechSynthesis){if(done)done();else alert("🔇");return}
+  if(!window.speechSynthesis){if(done)done();return}
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(text);
   u.lang={en:"en-GB",ru:"ru-RU",uz:"uz-UZ",tr:"tr-TR"}[lang];
@@ -59,22 +66,31 @@ const resetText={ru:'Сбросить прогресс',en:'Reset progress',uz:'
 const sure={ru:'Нажмите ещё раз',en:'Tap again',uz:'Yana bosing',tr:'Tekrar dokunun'};
 function load(k){try{return JSON.parse(localStorage[k]||'{}')}catch(e){return{}}}
 function store(k,v){try{localStorage[k]=JSON.stringify(v)}catch(e){}}
-let settings=load('settings'),progress=load('progress'),errors=load('errors'),topic='';
+let settings=load('settings'),progress=load('progress'),stats=load('stats'),errors=load('errors'),topic='';
 for(const o of options)if(!o.values.includes(settings[o.key]))settings[o.key]=o.values[0];
 function applyTheme(){document.documentElement.dataset.theme=settings.theme}
-function show(v){return v===true?'✅':v===false?'⬜':v==='auto'?'📱':v==='light'?'☀️':v==='dark'?'🌙':v>=10?v:v+'×'}
+function show(v){
+  const name={true:'toggle-right',false:'toggle-left',auto:'sun-moon',light:'sun',dark:'moon'}[v];
+  if(!name){const e=document.createElement('span');e.textContent=v>=10?v:v+'×';return e}
+  const i=icon(name);if(v===true)i.classList.add('on');
+  return i;
+}
 function settingsScreen(){
   app.textContent='';
-  el('h1','⚙️ '+titles[native]);
-  for(const o of options)el('button',o.label[native]+': '+show(settings[o.key])).onclick=()=>{
-    settings[o.key]=o.values[(o.values.indexOf(settings[o.key])+1)%o.values.length];
-    store('settings',settings);applyTheme();settingsScreen();
-  };
-  const r=el('button','🗑 '+resetText[native]);
+  withIcon(el('h1',titles[native]),'settings');
+  for(const o of options){
+    const b=el('button',o.label[native],'option');b.append(show(settings[o.key]));
+    if(o.values.includes(true))b.setAttribute('aria-pressed',settings[o.key]);
+    b.onclick=()=>{
+      settings[o.key]=o.values[(o.values.indexOf(settings[o.key])+1)%o.values.length];
+      store('settings',settings);applyTheme();settingsScreen();
+    };
+  }
+  const r=withIcon(el('button',resetText[native]),'trash-2');
   let armed=false;
   r.onclick=()=>{
-    if(!armed){armed=true;r.textContent='❗ '+sure[native];return}
-    progress={};store('progress',progress);errors={};store('errors',errors);r.textContent='✅';
+    if(!armed){armed=true;r.textContent=sure[native];withIcon(r,'triangle-alert');return}
+    progress={};store('progress',progress);errors={};store('errors',errors);stats={};store('stats',stats);r.textContent='';withIcon(r,'check');
   };
   backTo(menu);
 }
@@ -84,9 +100,11 @@ function picker(label,value,set){
   s.onchange=()=>set(s.value);
 }
 // короткие названия (для кнопки «Продолжить») и полные (для списка)
+// эмодзи здесь только внутренние метки разделов (на них завязан сохранённый прогресс), на экране их значки из topicIcons
 const order=['📘','🗣','🧸','🔬','🎓','💼','🏋','📅'];
 const sections={'📘':'NGSL','🗣':'NGSL-Spoken','🧸':'NDL','🔬':'NAWL','🎓':'TSL','💼':'BSL','🏋':'FEL','📅':'NGSL Supplemental'};
 const fullNames={'📘':'New General Service List (NGSL)','🗣':'NGSL-Spoken (NGSL-S)','🧸':'New Dolch List (NDL)','🔬':'New Academic Word List (NAWL)','🎓':'TOEIC Service List (TSL)','💼':'Business Service List (BSL)','🏋':'Fitness English List (FEL)','📅':'NGSL Supplemental'};
+const topicIcons={'📚':'library','📘':'book','🗣':'message-circle','🧸':'shapes','🔬':'graduation-cap','🎓':'file-check','💼':'briefcase','🏋':'dumbbell','📅':'calendar'};
 // названия на языке ученика; английский оригинал показываем мелко под ними
 const PROJECT='New General Service List Project';
 const localNames={
@@ -101,23 +119,24 @@ const localNames={
   '📅':{ru:'Дни, месяцы и числа',uz:'Kunlar, oylar va sonlar',tr:'Günler, Aylar ve Sayılar'}
 };
 // заголовок или кнопка раздела: значок, крупное название, мелкий оригинал
-function named(tag,icon){
-  const original=fullNames[icon]||PROJECT,local=localNames[icon][native];
+function named(tag,name){
+  const original=fullNames[name]||PROJECT,local=localNames[name][native];
   const e=el(tag,'','named'),text=document.createElement('span');
   text.textContent=local||original;
   if(local){const s=document.createElement('small');s.lang='en';s.textContent=original;text.append(s)}
-  e.append(icon,text);
+  e.append(icon(topicIcons[name]),text);
   return e;
 }
-// Экран «Words»: новый источник слов добавляйте кнопкой сюда
+const wordsText={ru:'Слова',en:'Words',uz:'So‘zlar',tr:'Kelimeler'};
+// Экран «Слова»: новый источник слов добавляйте кнопкой сюда
 function wordsScreen(){
   stopAll();
   app.textContent='';
-  el('h1','🌍 Words');
+  withIcon(el('h1',wordsText[native]),'globe');
   const next=nextPart();
-  if(next)el('button',`▶️ ${go[native]}: ${sections[next.name]} · ${next.label}`).onclick=()=>start(next);
+  if(next)withIcon(el('button',`${go[native]}: ${sections[next.name]} · ${next.label}`),'play').onclick=()=>start(next);
   const due=dueWords();
-  if(due.length)el('button',`🔁 ${reviewText[native]} · ${due.length}`).onclick=()=>review(due);
+  if(due.length)withIcon(el('button',`${reviewText[native]} · ${due.length}`),'rotate-ccw').onclick=()=>review(due);
   named('button','📚').onclick=projectScreen;
   backTo(menu);
 }
@@ -128,17 +147,17 @@ function projectScreen(){
   backTo(wordsScreen);
   el('p','NGSL, NAWL © Browne, Culligan & Phillips. NGSL-Spoken, NDL, TSL, BSL, FEL © Browne & Culligan. newgeneralservicelist.com. CC BY-SA 4.0').style.cssText='font-size:12px;text-align:center;opacity:.7';
 }
-// Главный экран: новые разделы бота добавляйте рядом с кнопкой «🌍 Words»
+// Главный экран: новые разделы бота добавляйте рядом с кнопкой «Слова»
 function menu(){
   stopAll();
   app.textContent='';nav.hidden=true;
   picker({ru:"Мой язык",en:"My language",uz:"Mening tilim",tr:"Dilim"}[native],native,v=>{if(v===target)target=native;native=v;menu()});
   picker({ru:"Учу",en:"Learning",uz:"O‘rganaman",tr:"Öğreniyorum"}[native],target,v=>{if(v===native)native=target;target=v;menu()});
   try{localStorage.native=native;localStorage.target=target}catch(e){}
-  const words=el('button','🌍 Words');words.onclick=wordsScreen;
+  const words=withIcon(el('button',wordsText[native]),'globe');words.onclick=wordsScreen;
   const head=el('h1','');head.append(words);
-  el('button','⚙️ '+titles[native]).onclick=settingsScreen;
-  el('p',`v${VERSION} · ${en.length} 📚`).style.textAlign='center';
+  withIcon(el('button',titles[native]),'settings').onclick=settingsScreen;
+  el('p',`v${VERSION} · ${wordsText[native]}: ${en.length}`).style.textAlign='center';
 }
 const go={ru:'Продолжить',en:'Continue',uz:'Davom etish',tr:'Devam et'};
 const reviewText={ru:'Повторить ошибки',en:'Review mistakes',uz:'Xatolarni takrorlash',tr:'Hataları tekrarla'};
@@ -209,6 +228,7 @@ function nextPart(){
     if(part)return part;
   }
 }
+const sayText={ru:'Прослушать',en:'Listen',uz:'Tinglash',tr:'Dinle'};
 const explainText={ru:'Объяснение',en:'Explanation',uz:'Izoh',tr:'Açıklama'};
 // объяснения на родном языке лежат по 100 id в файле: слово 557 в data/explain/5.json
 const explainFiles={};
@@ -217,13 +237,30 @@ function explain(id){
   explainFiles[n]=explainFiles[n]||get(`explain/${n}.json`).catch(()=>({}));
   return explainFiles[n].then(d=>d[id]);
 }
+// Счётчики набора: n раз пройден до конца, ok верных с первого раза, no ошибок
+const statText={ru:['Повторов','Верно','Ошибок'],en:['Rounds','Correct','Wrong'],uz:['Takror','To‘g‘ri','Xato'],tr:['Tekrar','Doğru','Yanlış']};
+function statOf(key,size){
+  const done=progress[key];  // набор пройден до появления счётчиков: берём лучший результат
+  return stats[key]||(done===undefined?{n:0,ok:0,no:0}:{n:1,ok:done,no:size-done});
+}
+function count(what){
+  if(!topic)return;  // повторение ошибок к набору не относится
+  const s=stats[topic]=statOf(topic,total);
+  s[what]++;store('stats',stats);
+}
 let listY=0;  // место в списке частей, чтобы вернуться к нему после карточек
 function levelsScreen(name,y=0){
   app.textContent='';
   named('h1',name);
   for(const part of partsOf(name)){
     const done=progress[part.key];
-    el('button',part.label+(done===undefined?` · ${part.words.length}`:` · ${done}/${part.words.length}`)).onclick=()=>start(part);
+    const b=el('button',part.label+(done===undefined?` · ${part.words.length}`:` · ${done}/${part.words.length}`));
+    const s=statOf(part.key,part.words.length),row=document.createElement('small');row.className='stats';
+    [['n','rotate-ccw'],['ok','check'],['no','x']].forEach(([k,name],i)=>{
+      const x=document.createElement('span');x.className=k;x.textContent=`${statText[native][i]} ${s[k]}`;
+      row.append(withIcon(x,name));
+    });
+    b.append(row);b.onclick=()=>start(part);
   }
   backTo(projectScreen);
   scrollTo(0,y);
@@ -231,19 +268,20 @@ function levelsScreen(name,y=0){
 function play(all,queue,score,mistakes){
   app.textContent='';
   if(!queue.length){
-    el('h1','🎉');
-    if(topic){progress[topic]=Math.max(score,progress[topic]||0);store('progress',progress)}
-    el('p',`✅ ${score}/${total}   ❌ ${mistakes}`);
+    const win=withIcon(el('h1','','win'),'award');win.setAttribute('aria-label','OK');
+    if(topic){count('n');progress[topic]=Math.max(score,progress[topic]||0);store('progress',progress)}
+    withIcon(el('p',`${statText[native][1]}: ${score}/${total}`),'check');
+    withIcon(el('p',`${statText[native][2]}: ${mistakes}`),'x');
     backTo(wordsScreen);
     return;
   }
   const [word,right,id,repeat]=queue[0];
   backTo(()=>{stopAll();if(current)levelsScreen(current,listY);else wordsScreen()});
-  el('p',`📚 ${queue.length}`);
+  withIcon(el('p',String(queue.length)),'layers');
   // режим «на слух»: слово, транскрипция и синоним видны только после ответа
   const listen=settings.listen,hints=[];
   const wordRow=el('div','','word'),wordBox=document.createElement('span');
-  wordBox.textContent=listen?'🎧':word;wordRow.append(wordBox);
+  if(listen)wordBox.append(icon('headphones'));else wordBox.textContent=word;wordRow.append(wordBox);
   let go_on=null,held=false;  // go_on: переход дальше, появляется после ответа
   if(target==='en'&&settings.ipa){const i=en.indexOf(word);hints.push(el('p','['+ipa[i]+']','ipa'))}
   if(syn[target+word]){const s=el('p','≈ '+syn[target+word]);s.style.textAlign='center';hints.push(s)}
@@ -259,13 +297,13 @@ function play(all,queue,score,mistakes){
       box.append(p);
     };
     line(`*${word}*: `+(info[native]||right),native,'');
-    line('💬 '+info.ex[target],target,'ex');
+    line(info.ex[target],target,'ex');withIcon(box.lastChild,'quote');
     line(info.ex[native],native,'tr');
     const more=document.createElement('button');
-    more.textContent='▶️ '+go[native];more.onclick=()=>{held=false;stopAll();go_on()};box.append(more);
+    more.textContent=go[native];withIcon(more,'play');more.onclick=()=>{held=false;stopAll();go_on()};box.append(more);
     for(const x of buttons)if(!x.className)x.hidden=true;
   };
-  el('button','🔊').onclick=()=>say(word);
+  const sayIt=withIcon(el('button','','say'),'volume-2');sayIt.ariaLabel=sayText[native];sayIt.onclick=()=>say(word);
   if(settings.auto||listen)say(word);
   // другие верные переводы этого же слова в варианты не попадают
   // на слух не попадают и слова, которые звучат так же (two, too)
@@ -281,6 +319,7 @@ function play(all,queue,score,mistakes){
     if(!good)remember(id,false);else if(!current&&!repeat)remember(id,true);
     buttons.forEach(x=>{x.disabled=true;if(x.textContent===right)x.className='ok'});
     if(!good)b.className='no';
+    if(!good)count('no');else if(!repeat)count('ok');
     if(listen){wordBox.textContent=word;for(const h of hints)h.style.visibility=''}
     const rest=queue.slice(1);
     if(!good)rest.push([word,right,id,true]);
@@ -289,7 +328,7 @@ function play(all,queue,score,mistakes){
       if(settings.explain)showInfo();
       else{  // объяснения выключены в настройках: показываем их по кнопке
         const b=document.createElement('button');
-        b.className='info';b.textContent='ℹ️';b.ariaLabel=b.title=explainText[native];
+        b.className='info';withIcon(b,'info');b.ariaLabel=b.title=explainText[native];
         b.onclick=()=>{b.remove();stopAll();showInfo()};wordRow.append(b);
       }
     }
@@ -312,7 +351,7 @@ tg?.expand();
 // полный экран на телефоне; в старых версиях Telegram остаётся обычное окно
 if(tg?.isVersionAtLeast('8.0')&&/^(android|ios)/.test(tg.platform))tg.requestFullscreen();
 applyTheme();
-// новый раздел: добавьте файл сюда, а значок в order, sections, fullNames и localNames
+// новый раздел: добавьте файл сюда, а значок в order, sections, fullNames, localNames и topicIcons
 const FILES={'📘':'ngsl.json','🗣':'ngsl-spoken.json','🎓':'tsl.json','🔬':'nawl.json','📅':'ngsl-supplemental.json','💼':'bsl.json','🏋':'fel.json','🧸':'ndl.json'};
 const get=f=>fetch('data/'+f,{cache:'no-cache'}).then(r=>r.json());
 Promise.all(Object.values(FILES).map(get)).then(lists=>{
@@ -328,4 +367,4 @@ Promise.all(Object.values(FILES).map(get)).then(lists=>{
     }
   });
   menu();
-}).catch(()=>{app.textContent='⚠️ json'});
+}).catch(()=>{app.textContent='';withIcon(el('p','json'),'triangle-alert')});

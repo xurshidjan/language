@@ -32,3 +32,12 @@ mark{background:none;color:var(--accent);font-weight:700}
 .def button{border-color:var(--accent);text-align:center}
 select{width:100%;padding:12px;font:inherit;color:inherit;background:var(--card);border:0;border-radius:12px}
 .ipa{text-align:center;margin-top:-28px;opacity:.75}
+.icon{width:1.2em;height:1.2em;flex:none;vertical-align:-.24em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+main>button>.icon:first-child,h1 .icon{color:var(--accent)}
+.option{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.option .icon{width:1.7em;height:1.7em;opacity:.6}
+.option .on{color:var(--accent);opacity:1}
+.stats{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:13px}
+.stats .ok .icon{color:var(--ok)}
+.stats .no .icon{color:var(--no)}
+.win{text-align:center;font-size:64px}
