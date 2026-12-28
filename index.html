@@ -27,7 +27,7 @@ select{width:100%;padding:12px;font:inherit;color:inherit;background:var(--card)
 <main id="app"></main>
 <script>
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='7.3';  // увеличивайте при каждом обновлении
+const VERSION='7.4';  // увеличивайте при каждом обновлении
 let timer,levels={},syn={},total=0,topics={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -67,6 +67,7 @@ function speak(text,lang,done){
 const options=[
   {key:'size',values:[20,30,40,50,10],label:{ru:'Карточек за раз',en:'Cards per set',uz:'Bir martada kartalar',tr:'Set başına kart'}},
   {key:'auto',values:[false,true],label:{ru:'Автовоспроизведение',en:'Autoplay audio',uz:'Avtomatik ovoz',tr:'Otomatik ses'}},
+  {key:'listen',values:[false,true],label:{ru:'На слух (слово скрыто)',en:'Listening (word hidden)',uz:'Tinglab topish (so‘z yashirin)',tr:'Dinleme (kelime gizli)'}},
   {key:'sayRight',values:[false,true],label:{ru:'Озвучивать правильный ответ',en:'Read the correct answer aloud',uz:'To‘g‘ri javobni ovozli aytish',tr:'Doğru cevabı seslendir'}},
   {key:'speed',values:[1,1.25,0.75],label:{ru:'Скорость озвучки',en:'Audio speed',uz:'Ovoz tezligi',tr:'Ses hızı'}},
   {key:'ipa',values:[true,false],label:{ru:'Транскрипция',en:'Transcription',uz:'Transkripsiya',tr:'Transkripsiyon'}},
@@ -225,13 +226,20 @@ function play(all,queue,score,mistakes){
   const [word,right,id,repeat]=queue[0];
   el('button','⬅️').onclick=()=>{stopAll();if(current)levelsScreen(current);else wordsScreen()};
   el('p',`📚 ${queue.length}`);
-  el('div',word,'word');
-  if(target==='en'&&settings.ipa){const i=en.indexOf(word);el('p','['+ipa[i]+']','ipa')}
-  if(syn[target+word])el('p','≈ '+syn[target+word]).style.textAlign='center';
+  // режим «на слух»: слово, транскрипция и синоним видны только после ответа
+  const listen=settings.listen,hints=[];
+  const wordBox=el('div',listen?'🎧':word,'word');
+  if(target==='en'&&settings.ipa){const i=en.indexOf(word);hints.push(el('p','['+ipa[i]+']','ipa'))}
+  if(syn[target+word]){const s=el('p','≈ '+syn[target+word]);s.style.textAlign='center';hints.push(s)}
+  if(listen)for(const h of hints)h.style.visibility='hidden';
   el('button','🔊').onclick=()=>say(word);
-  if(settings.auto)say(word);
+  if(settings.auto||listen)say(word);
   // другие верные переводы этого же слова в варианты не попадают
-  const valid=new Set(all.filter(w=>w[0]===word).map(w=>w[1]));
+  // на слух не попадают и слова, которые звучат так же (two, too)
+  const sounds=new Map(listen&&target==='en'?en.map((w,i)=>[w,ipa[i]]):[]);
+  const sound=w=>sounds.get(w)||w.replace(/ \(.*\)/,'').toLowerCase();
+  const same=listen?w=>sound(w)===sound(word):w=>w===word;
+  const valid=new Set(all.filter(w=>same(w[0])).map(w=>w[1]));
   const others=mix([...new Set(all.map(w=>w[1]))].filter(t=>t!==right&&!valid.has(t))).slice(0,3);
   const buttons=mix([right,...others]).map(t=>{const b=el('button',t);b.onclick=()=>answer(b,t);return b});
   function answer(b,t){
@@ -240,10 +248,11 @@ function play(all,queue,score,mistakes){
     if(!good)remember(id,false);else if(!current&&!repeat)remember(id,true);
     buttons.forEach(x=>{x.disabled=true;if(x.textContent===right)x.className='ok'});
     if(!good)b.className='no';
+    if(listen){wordBox.textContent=word;for(const h of hints)h.style.visibility=''}
     const rest=queue.slice(1);
     if(!good)rest.push([word,right,id,true]);
     const next=()=>play(all,rest,score+(good&&!repeat?1:0),mistakes+(good?0:1));
-    const pause=good?600:1500;
+    const pause=good?(listen?1200:600):(listen?2000:1500);
     if(!settings.sayRight){timer=setTimeout(next,pause);return}
     // ждём, пока ответ дозвучит; если звук завис, идём дальше через 6 секунд
     const began=Date.now();
