@@ -11,6 +11,8 @@
 :root[data-theme=dark]{color-scheme:dark;--bg:#101a33;--ink:#eaf0ff;--card:#1c2a4d;--accent:#7d9fff}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px system-ui,sans-serif}
 main{max-width:420px;margin:auto;padding:24px 16px}
+/* на полном экране отступаем от чёлки и кнопок Telegram */
+body{padding-top:calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px));padding-bottom:var(--tg-safe-area-inset-bottom,0px)}
 button{display:block;width:100%;text-align:left;margin:10px 0;padding:16px;font:inherit;color:inherit;background:var(--card);border:2px solid transparent;border-radius:14px;cursor:pointer}
 button:focus-visible{border-color:var(--accent)}
 .word~button{text-align:center}
@@ -27,7 +29,7 @@ select{width:100%;padding:12px;font:inherit;color:inherit;background:var(--card)
 <main id="app"></main>
 <script>
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='7.3';  // увеличивайте при каждом обновлении
+const VERSION='7.4';  // увеличивайте при каждом обновлении
 let timer,levels={},syn={},total=0,topics={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -254,8 +256,11 @@ function play(all,queue,score,mistakes){
     });
   }
 }
-window.Telegram?.WebApp?.ready();
-window.Telegram?.WebApp?.expand();
+const tg=window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+// полный экран на телефоне; в старых версиях Telegram остаётся обычное окно
+if(tg?.isVersionAtLeast('8.0')&&/^(android|ios)/.test(tg.platform))tg.requestFullscreen();
 applyTheme();
 // новый раздел: добавьте файл сюда, а значок в order и sections
 const FILES={'📘':'ngsl.json','🗣':'ngsl-spoken.json','🎓':'tsl.json','🔬':'nawl.json','📅':'ngsl-supplemental.json','💼':'bsl.json','🏋':'fel.json','🧸':'ndl.json'};
