@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='10.1';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='10.2';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 // тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
 let timer,levels={},syn={},total=0,topics={},groups={},ipa=[],en=[];
@@ -171,11 +171,14 @@ function wordsScreen(){
   app.textContent='';
   withIcon(el('h1',wordsText[native]),'globe');
   continueButton();
-  const due=dueWords();
-  if(due.length)withIcon(el('button',`${reviewText[native]} · ${due.length}`),'rotate-ccw').onclick=()=>review(due);
+  reviewButton();
   named('button','📚').onclick=projectScreen;
   gamesButton();
   backTo(menu);
+}
+function reviewButton(){
+  const due=dueWords();
+  if(due.length)withIcon(el('button',`${reviewText[native]} · ${due.length}`),'rotate-ccw').onclick=()=>review(due);
 }
 function continueButton(){
   const next=nextPart();
