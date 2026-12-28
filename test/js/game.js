@@ -126,6 +126,7 @@ function game(){
       const [word]=queue.splice(i,1);
       for(const side of [0,1]){
         const c=places[side].pop();c.word=word;c.b.textContent=word[side?0:1];c.b.className='new';
+        c.b.style.fontSize=c.b.textContent.length>16?'16px':'';  // длинные переводы чуть мельче, чтобы строка не росла
       }
     }
   }
