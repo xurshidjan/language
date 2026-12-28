@@ -9,7 +9,7 @@ git fetch -q origin main
 export GIT_INDEX_FILE=$(mktemp -u)
 trap 'rm -f "$GIT_INDEX_FILE"' EXIT
 git read-tree origin/main
-git rm -rq --cached --ignore-unmatch test
+git rm -rfq --cached --ignore-unmatch test  # только во временном индексе
 for d in js css img data; do git read-tree --prefix=test/$d/ "HEAD:$d"; done
 # ?v= по номеру коммита, чтобы браузер не показывал старую копию
 page=$(git show HEAD:index.html | sed "s/?v=[0-9.]*\"/?v=$(git rev-parse --short HEAD)\"/" | git hash-object -w --stdin)
