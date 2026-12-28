@@ -1,4 +1,5 @@
 {
+"1": {"ru": "Говорят при встрече.", "uz": "Uchrashganda aytiladi.", "tr": "Karşılaşınca söylenir.", "ex": {"en": "*Hello*! How are you?", "ru": "*Привет*! Как дела?", "uz": "*Salom*! Ishlaring qalay?", "tr": "*Merhaba*! Nasılsın?"}},
 "3": {"ru": "Вежливое слово, когда о чём-то просят.", "uz": "Biror narsa so‘raganda aytiladigan xushmuomala so‘z.", "tr": "Bir şey isterken söylenen kibar söz.", "ex": {"en": "Help me, *please*.", "ru": "Помогите мне, *пожалуйста*.", "uz": "*Iltimos*, menga yordam bering.", "tr": "Bana yardım edin *lütfen*."}},
 "5": {"ru": "Так отвечают, когда согласны.", "uz": "Rozi bo‘lganda shunday javob beriladi.", "tr": "Kabul edince verilen cevap.", "ex": {"en": "*Yes*, I understand.", "ru": "*Да*, я понимаю.", "uz": "*Ha*, tushunaman.", "tr": "*Evet*, anlıyorum."}},
 "6": {"ru": "Так отвечают, когда не согласны или отказываются.", "uz": "Rozi bo‘lmaganda yoki rad etganda shunday javob beriladi.", "tr": "Kabul etmeyince ya da reddedince verilen cevap.", "ex": {"en": "*No*, thank you.", "ru": "*Нет*, спасибо.", "uz": "*Yo‘q*, rahmat.", "tr": "*Hayır*, teşekkür ederim."}},
