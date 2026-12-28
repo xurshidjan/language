@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='9.1';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='9.2';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 let timer,levels={},syn={},total=0,topics={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -195,10 +195,10 @@ function menu(){
   el('p',`v${VERSION} · ${amountText[native]}: ${countWords()}`).style.textAlign='center';
   el('p','','online');showOnline();
 }
-// Сколько человек сейчас в приложении. Нужна бесплатная база Firebase Realtime Database:
-// впишите её адрес вида https://имя-default-rtdb.firebaseio.com, правила базы лежат в tools/firebase-rules.json.
-// Пока адрес пустой, строка на главном экране не показывается.
-const ONLINE_URL='';
+// Сколько человек сейчас в приложении: отметки хранятся в базе Firebase Realtime Database,
+// правила базы лежат в tools/firebase-rules.json. Если адрес пустой или база недоступна,
+// строка на главном экране не показывается.
+const ONLINE_URL='https://debira-3f90c-default-rtdb.europe-west1.firebasedatabase.app';
 const onlineText={ru:'Сейчас учатся',en:'Learning now',uz:'Hozir o‘rganmoqda',tr:'Şu an öğrenen'};
 const BEAT=60000;  // как часто отмечаемся; кто молчит дольше 2,5 таких промежутков, тот вышел
 let online=0,me='';
