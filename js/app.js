@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='8.6';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='8.7';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 let timer,levels={},syn={},total=0,topics={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -50,9 +50,9 @@ function speak(text,lang,done){
   if(done)u.onend=u.onerror=done;
   u.rate=.85*settings.speed;speechSynthesis.speak(u);
 }
-// Новый пункт настроек: добавьте строку в options (values: варианты по кругу)
+// Новый пункт настроек: добавьте строку в options (values: варианты по кругу, с list:true выбор из списка)
 const options=[
-  {key:'size',values:[20,30,40,50,10],label:{ru:'Карточек за раз',en:'Cards per set',uz:'Bir martada kartalar',tr:'Set başına kart'}},
+  {key:'size',values:[20,30,40,50,60,70,80,90,100],list:true,label:{ru:'Карточек за раз',en:'Cards per set',uz:'Bir martada kartalar',tr:'Set başına kart'}},
   {key:'auto',values:[false,true],label:{ru:'Автовоспроизведение',en:'Autoplay audio',uz:'Avtomatik ovoz',tr:'Otomatik ses'}},
   {key:'listen',values:[false,true],label:{ru:'На слух (слово скрыто)',en:'Listening (word hidden)',uz:'Tinglab topish (so‘z yashirin)',tr:'Dinleme (kelime gizli)'}},
   {key:'sayRight',values:[false,true],label:{ru:'Озвучивать правильный ответ',en:'Read the correct answer aloud',uz:'To‘g‘ri javobni ovozli aytish',tr:'Doğru cevabı seslendir'}},
@@ -79,6 +79,12 @@ function settingsScreen(){
   app.textContent='';
   withIcon(el('h1',titles[native]),'settings');
   for(const o of options){
+    if(o.list){  // у каждого размера набора своя статистика: размер входит в ключ набора (см. partsOf)
+      const row=el('label',o.label[native],'option'),s=document.createElement('select');
+      for(const v of o.values)s.add(new Option(v,v,false,v===settings[o.key]));
+      s.onchange=()=>{settings[o.key]=+s.value;store('settings',settings)};
+      row.append(s);continue;
+    }
     const b=el('button',o.label[native],'option');b.append(show(settings[o.key]));
     if(o.values.includes(true))b.setAttribute('aria-pressed',settings[o.key]);
     b.onclick=()=>{

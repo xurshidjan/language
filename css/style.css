@@ -41,3 +41,5 @@ main>button>.icon:first-child,h1 .icon{color:var(--accent)}
 .stats .ok .icon{color:var(--ok)}
 .stats .no .icon{color:var(--no)}
 .win{text-align:center;font-size:64px}
+label.option{margin:10px 0;padding:8px 8px 8px 18px;background:var(--card);border-radius:14px}
+.option select{width:auto;background:var(--bg)}
