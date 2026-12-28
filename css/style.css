@@ -63,3 +63,8 @@ main>button>.icon:first-child,h1 .icon{color:var(--accent)}
 .stats .left{color:var(--accent);font-weight:600}
 .win{text-align:center;font-size:64px}
 .stats.center{justify-content:center;margin:0 0 18px}
+/* игра «Найди пару» */
+.pairs{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(clamp(44px,8.6vh,68px),auto);gap:10px}
+.pairs button{margin:0;padding:8px 6px;font-size:17px;line-height:1.2;text-align:center;hyphens:auto;overflow-wrap:anywhere;transition:opacity .25s}
+.pairs button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.pairs button.gone{opacity:0;pointer-events:none}
