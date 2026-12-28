@@ -18,7 +18,7 @@ h1:has(button){margin:24px 0 10px}
 h1 button{margin:0;font-size:32px;font-weight:700}
 .named{display:flex;align-items:center;gap:10px}
 h1.named{font-size:30px}
-.named small{display:block;margin-top:3px;font-size:13px;font-weight:400;opacity:.7}
+.group small,.named small{display:block;margin-top:3px;font-size:13px;font-weight:400;opacity:.7}
 button.ok{background:var(--ok);color:#fff}
 button.no{background:var(--no);color:#fff}
 .word{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;font-size:48px;font-weight:700;text-align:center;margin:40px 0}
@@ -40,6 +40,11 @@ dialog::backdrop{background:#0008}
 dialog h2{margin:4px 4px 14px;font-size:20px}
 dialog button[aria-pressed=true]{border-color:var(--accent);font-weight:600}
 dialog button[aria-pressed=true] .icon{color:var(--accent);opacity:1}
+.sorts{display:flex;gap:8px;margin:0 0 16px}
+.sorts button{flex:1;margin:0;padding:10px 4px;font-size:14px;text-align:center}
+.sorts .icon{display:block;margin:0 auto 4px;width:1.5em;height:1.5em}
+.sorts button[aria-pressed=true]{border-color:var(--accent);font-weight:600}
+.sorts button[aria-pressed=true] .icon{color:var(--accent)}
 .online{text-align:center}
 .online::before{content:'';display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:50%;background:var(--ok)}
 .ipa{text-align:center;margin-top:-28px;opacity:.75}

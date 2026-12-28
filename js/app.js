@@ -1,6 +1,6 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='9.5';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
-let timer,levels={},syn={},total=0,topics={},ipa=[],en=[];
+const VERSION='9.6';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+let timer,levels={},syn={},total=0,topics={},groups={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;app.append(e);return e}
@@ -180,7 +180,7 @@ function projectScreen(){
   named('h1','📚');
   for(const name of order)if(topics[name])named('button',name).onclick=()=>levelsScreen(name);
   backTo(wordsScreen);
-  el('p','NGSL, NAWL © Browne, Culligan & Phillips. NGSL-Spoken, NDL, TSL, BSL, FEL © Browne & Culligan. newgeneralservicelist.com. CC BY-SA 4.0').style.cssText='font-size:12px;text-align:center;opacity:.7';
+  el('p','NGSL, NAWL © Browne, Culligan & Phillips. NGSL-Spoken, NDL, TSL, BSL, FEL © Browne & Culligan. newgeneralservicelist.com. CC BY-SA 4.0. NAWL, FEL: wordfreq © Robyn Speer, CC BY-SA 4.0').style.cssText='font-size:12px;text-align:center;opacity:.7';
 }
 // Главный экран: новые разделы бота добавляйте рядом с кнопкой «Слова»
 function menu(){
@@ -266,7 +266,7 @@ function wordsOf(name){
     const key=pair[0]+'='+pair[1];
     if(seen.has(key))return;
     seen.add(key);
-    out.push({pair,level:levels[name][k]});
+    out.push({pair,level:levels[name][k],...groups[name][k]});
   });
   return out;
 }
@@ -292,8 +292,10 @@ function review(due){
   const words=due.slice(0,settings.size);total=words.length;
   play([...allPairs().values()],mix(words),0,0);
 }
+let group;  // открытая группа (часть речи или категория)
 let current='';  // открытый раздел; пусто во время повторения ошибок
 function partsOf(name){
+  if(settings.sort!=='freq')return groupsOf(name).flatMap(g=>g.parts);
   const rows=wordsOf(name),pool=rows.map(w=>w.pair),n=settings.size,out=[];
   for(const level of [...new Set(rows.map(w=>w.level))].sort()){
     const all=rows.filter(w=>w.level===level).map(w=>w.pair);
@@ -305,9 +307,28 @@ function partsOf(name){
   }
   return out;
 }
+// Порядок карточек: по частоте (уровни A1, A2...), по части речи или по категориям.
+// Группы слова (pos и cat) записаны в data/*.json, их названия в js/groups.js
+const SORTS=['freq','pos','cat'];
+if(!SORTS.includes(settings.sort))settings.sort='freq';
+// группы раздела: [{id, label, count, parts}]; у каждого порядка свои наборы и своя статистика
+function groupsOf(name){
+  const by=settings.sort,all=wordsOf(name),n=settings.size;
+  return Object.keys(GROUPS[by]).map(id=>{
+    // лёгкие слова первыми, внутри уровня порядок раздела
+    const words=all.filter(w=>w[by]===id).sort((a,b)=>a.level<b.level?-1:a.level>b.level?1:0).map(w=>w.pair);
+    const label=GROUPS[by][id][native],parts=[];
+    // неверные варианты берём из той же группы, а если она слишком мала, из всего раздела
+    const pool=new Set(words.map(w=>w[1])).size<6?all.map(w=>w.pair):words;
+    for(let p=0;p*n<words.length;p++)parts.push({name,group:id,pool,words:words.slice(p*n,p*n+n),
+      key:`${target}${name}@${by}:${id}${p?'#'+p:''}${n===20?'':':'+n}`,
+      label:label+(words.length>n?` · ${p+1}`:'')});
+    return {id,label,count:words.length,parts};
+  }).filter(g=>g.count);
+}
 function start(part){
   listY=scrollY;scrollTo(0,0);
-  current=part.name;topic=part.key;total=part.words.length;
+  current=part.name;group=part.group;topic=part.key;total=part.words.length;
   try{localStorage.last=part.name}catch(e){}
   play(part.pool,mix([...part.words]),0,0);
 }
@@ -362,17 +383,47 @@ const noGender={
 };
 const heShe=/^\*?(Он|Она|He|She)\*? (?!\/)/;
 let listY=0;  // место в списке частей, чтобы вернуться к нему после карточек
-function levelsScreen(name,y=0){
+// кнопки порядка над наборами
+function sortButtons(name){
+  const row=el('div','','sorts');
+  for(const by of SORTS){
+    const b=document.createElement('button');b.textContent=sortText[by][native];withIcon(b,sortIcons[by]);
+    b.setAttribute('aria-pressed',by===settings.sort);
+    b.onclick=()=>{if(by===settings.sort)return;settings.sort=by;store('settings',settings);levelsScreen(name)};
+    row.append(b);
+  }
+}
+// экран раздела; id: открыть одну группу
+function levelsScreen(name,y=0,id){
   app.textContent='';
-  named('h1',name);
-  for(const part of partsOf(name)){
+  const all=settings.sort==='freq'?[]:groupsOf(name),one=all.find(g=>g.id===id&&g.parts.length>1);
+  if(one){
+    const h=el('h1',one.label),s=document.createElement('small');
+    s.className='amount';s.textContent=`${amountText[native]}: ${one.count}`;h.className='group';h.append(s);
+    partButtons(one.parts);
+    backTo(()=>levelsScreen(name,groupsY));
+    scrollTo(0,y);return;
+  }
+  named('h1',name);sortButtons(name);
+  if(settings.sort==='freq')partButtons(partsOf(name));
+  for(const g of all){
+    if(g.parts.length===1){partButtons(g.parts);continue}
+    const b=el('button',g.label),row=document.createElement('small');
+    row.className='stats';
+    row.textContent=`${amountText[native]}: ${g.count} · ${doneText[native]}: ${g.parts.filter(p=>progress[p.key]!==undefined).length}/${g.parts.length}`;
+    b.append(row);b.onclick=()=>{groupsY=scrollY;levelsScreen(name,0,g.id)};
+  }
+  backTo(projectScreen);
+  scrollTo(0,y);
+}
+let groupsY=0;  // место в списке групп
+function partButtons(parts){
+  for(const part of parts){
     const best=progress[part.key],done=best===undefined?best:Math.min(best,part.words.length);
     const b=el('button',part.label+(done===undefined?` · ${part.words.length}`:` · ${done}/${part.words.length}`));
     const row=document.createElement('small');
     showStats(row,statOf(part.key,part.words.length));b.append(row);b.onclick=()=>start(part);
   }
-  backTo(projectScreen);
-  scrollTo(0,y);
 }
 function play(all,queue,score,mistakes){
   app.textContent='';
@@ -385,7 +436,7 @@ function play(all,queue,score,mistakes){
     return;
   }
   const [word,right,id,repeat]=queue[0];
-  backTo(()=>{stopAll();if(current)levelsScreen(current,listY);else wordsScreen()});
+  backTo(()=>{stopAll();if(current)levelsScreen(current,listY,group);else wordsScreen()});
   withIcon(el('p',String(queue.length)),'layers');
   // режим «на слух»: слово, транскрипция и синоним видны только после ответа
   const listen=settings.listen,hints=[];
@@ -471,6 +522,11 @@ if(tg?.isVersionAtLeast('8.0')){
   }
 }
 applyTheme();
+// Spoken, NAWL и FEL в версии 9.6 пересортированы по частоте: в наборах другие слова, старая статистика наборов не подходит
+if(!settings.resorted){
+  for(const list of [progress,stats])for(const k in list)if(/^..(🗣|🔬|🏋)/u.test(k))delete list[k];
+  store('progress',progress);store('stats',stats);settings.resorted=1;store('settings',settings);
+}
 // новый раздел: добавьте файл сюда, а значок в order, sections, fullNames, localNames и topicIcons
 const FILES={'📘':'ngsl.json','🗣':'ngsl-spoken.json','🎓':'tsl.json','🔬':'nawl.json','📅':'ngsl-supplemental.json','💼':'bsl.json','🏋':'fel.json','🧸':'ndl.json'};
 const get=f=>fetch('data/'+f,{cache:'no-cache'}).then(r=>r.json());
@@ -479,6 +535,7 @@ Promise.all(Object.values(FILES).map(get)).then(lists=>{
   Object.keys(FILES).forEach((icon,n)=>{
     const ws=lists[n];
     topics[icon]=ws.map(w=>[...Object.keys(langs).map(k=>w[k]),w.id].join(',')).join(';');
+    groups[icon]=ws.map(w=>({pos:w.pos,cat:w.cat}));
     levels[icon]=ws.map(w=>icon==='🗣'||icon==='🧸'?'A1':icon==='🔬'?'B2':w.level);
     for(const w of ws){
       if(seen.has(w.id))continue;
