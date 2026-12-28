@@ -1,5 +1,7 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='9.8';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='9.9';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+// тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
+const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
 let timer,levels={},syn={},total=0,topics={},groups={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -20,7 +22,7 @@ function backTo(screen){
   nav.hidden=false;
 }
 let native='ru',target='en';
-try{native=localStorage.native||native;target=localStorage.target||target}catch(e){}
+try{native=localStorage[DISK+'native']||native;target=localStorage[DISK+'target']||target}catch(e){}
 // то же правило имён, что и в tools/make_audio.py
 function fileName(text){
   return text.replace(/[<>:"\/\\|?*]/g,'').replace(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?=\.|$)/i,'$1_');
@@ -39,7 +41,7 @@ function say(word,lang=target,done){
   if(player){const old=player;player=null;old.pause()}
   // эти файлы названы с маленькой буквы, а GitHub различает регистр
   const text=word.replace(/ \(.*\)/,'').replace(/^(March|May|Земля|Yer|Dünya)$/,m=>m.toLowerCase());
-  const a=player=new Audio(`audio/${lang}/${encodeURIComponent(fileName(text))}.mp3`);
+  const a=player=new Audio(`${TEST?'../':''}audio/${lang}/${encodeURIComponent(fileName(text))}.mp3`);
   a.playbackRate=settings.speed;
   a.onended=()=>{if(player===a&&done)done()};
   a.play().catch(()=>{if(player===a)speak(text,lang,done)});
@@ -66,8 +68,8 @@ const options=[
 const titles={ru:'Настройки',en:'Settings',uz:'Sozlamalar',tr:'Ayarlar'};
 const resetText={ru:'Сбросить прогресс',en:'Reset progress',uz:'Natijalarni o‘chirish',tr:'İlerlemeyi sıfırla'};
 const sure={ru:'Нажмите ещё раз',en:'Tap again',uz:'Yana bosing',tr:'Tekrar dokunun'};
-function load(k){try{return JSON.parse(localStorage[k]||'{}')}catch(e){return{}}}
-function store(k,v){try{localStorage[k]=JSON.stringify(v)}catch(e){}}
+function load(k){try{return JSON.parse(localStorage[DISK+k]||'{}')}catch(e){return{}}}
+function store(k,v){try{localStorage[DISK+k]=JSON.stringify(v)}catch(e){}}
 let settings=load('settings'),progress=load('progress'),stats=load('stats'),wordStats=load('wordStats'),errors=load('errors'),paused=load('paused'),topic='';
 for(const o of options)if(!o.values.includes(settings[o.key]))settings[o.key]=o.values[0];
 function applyTheme(){document.documentElement.dataset.theme=settings.theme}
@@ -188,7 +190,7 @@ function menu(){
   app.textContent='';nav.hidden=true;
   picker({ru:"Мой язык",en:"My language",uz:"Mening tilim",tr:"Dilim"}[native],native,v=>{if(v===target)target=native;native=v;menu()});
   picker({ru:"Учу",en:"Learning",uz:"O‘rganaman",tr:"Öğreniyorum"}[native],target,v=>{if(v===native)native=target;target=v;menu()});
-  try{localStorage.native=native;localStorage.target=target}catch(e){}
+  try{localStorage[DISK+'native']=native;localStorage[DISK+'target']=target}catch(e){}
   const words=el('button','','named'),text=document.createElement('span'),amount=document.createElement('small');
   text.textContent=wordsText[native];amount.className='amount';amount.textContent=`${amountText[native]}: ${countWords()}`;
   text.append(amount);words.append(icon('globe'),text);words.onclick=wordsScreen;
@@ -196,7 +198,7 @@ function menu(){
   withIcon(el('button',titles[native]),'settings').onclick=settingsScreen;
   // внизу экрана мелко: версия и сколько человек сейчас учатся
   const foot=el('footer',''),version=document.createElement('p'),now=document.createElement('p');
-  version.textContent=`Debira v${VERSION}`;now.className='online';foot.append(version,now);showOnline();
+  version.textContent=`Debira v${VERSION}${TEST?' · TEST':''}`;now.className='online';foot.append(version,now);showOnline();
 }
 // Сколько человек сейчас в приложении: отметки хранятся в базе Firebase Realtime Database,
 // правила базы лежат в tools/firebase-rules.json. Если адрес пустой или база недоступна,
@@ -357,7 +359,7 @@ function pausedPart(){
 function start(part){
   listY=scrollY;scrollTo(0,0);
   current=part.name;group=part.group;topic=part.key;total=part.words.length;
-  try{localStorage.last=part.name}catch(e){}
+  try{localStorage[DISK+'last']=part.name}catch(e){}
   const id=native+'>'+topic,byId=new Map(part.words.map(w=>[w[2],w])),old=paused[id];
   // если набор с тех пор изменился (другие слова), начинаем его заново
   if(old?.q.every(([w])=>byId.has(w))){
@@ -377,7 +379,7 @@ function nextPart(){
   const stopped=pausedPart();
   if(stopped)return stopped;
   let last;
-  try{last=localStorage.last}catch(e){}
+  try{last=localStorage[DISK+'last']}catch(e){}
   const names_=[...order].filter(n=>topics[n]);
   if(names_.includes(last))names_.unshift(last);
   for(const n of names_){

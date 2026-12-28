@@ -1,0 +1,21 @@
+#!/bin/bash
+# Публикует последний коммит рабочей ветки как тестовую копию: папка test/ в main, адрес <сайт>/test/.
+# Само приложение в main не меняется. Озвучка не копируется, тестовая копия берёт её из audio/.
+# Новую озвучку тест не увидит, пока её нет в main.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+[ -z "$(git status --porcelain)" ] || { echo "Сначала сохраните изменения в коммит"; exit 1; }
+git fetch -q origin main
+export GIT_INDEX_FILE=$(mktemp -u)
+trap 'rm -f "$GIT_INDEX_FILE"' EXIT
+git read-tree origin/main
+git rm -rq --cached --ignore-unmatch test
+for d in js css img data; do git read-tree --prefix=test/$d/ "HEAD:$d"; done
+# ?v= по номеру коммита, чтобы браузер не показывал старую копию
+page=$(git show HEAD:index.html | sed "s/?v=[0-9.]*\"/?v=$(git rev-parse --short HEAD)\"/" | git hash-object -w --stdin)
+git update-index --add --cacheinfo "100644,$page,test/index.html"
+commit=$(git commit-tree "$(git write-tree)" -p origin/main -m "Тестовая копия: $(git log -1 --format=%s)")
+# защита: вне папки test/ ничего не должно измениться
+[ -z "$(git diff --name-only origin/main "$commit" | grep -v '^test/')" ] || { echo "Изменения вне test/, отмена"; exit 1; }
+git push -q origin "$commit:main"
+echo "Опубликовано: $commit"
