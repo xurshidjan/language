@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='8.9';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='9.0';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 let timer,levels={},syn={},total=0,topics={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -128,13 +128,17 @@ const localNames={
 };
 // заголовок или кнопка раздела: значок, крупное название, мелкий оригинал
 function named(tag,name){
+  const amount=document.createElement('small');amount.className='amount';
+  amount.textContent=`${amountText[native]}: ${countWords(name==='📚'?'':name)}`;
   const original=fullNames[name]||PROJECT,local=localNames[name][native];
   const e=el(tag,'','named'),text=document.createElement('span');
   text.textContent=local||original;
   if(local){const s=document.createElement('small');s.lang='en';s.textContent=original;text.append(s)}
+  text.append(amount);
   e.append(icon(topicIcons[name]),text);
   return e;
 }
+const amountText={ru:'Слов',en:'Words',uz:'So‘zlar',tr:'Kelime'};
 const wordsText={ru:'Слова',en:'Words',uz:'So‘zlar',tr:'Kelimeler'};
 // Экран «Слова»: новый источник слов добавляйте кнопкой сюда
 function wordsScreen(){
@@ -165,7 +169,7 @@ function menu(){
   const words=withIcon(el('button',wordsText[native]),'globe');words.onclick=wordsScreen;
   const head=el('h1','');head.append(words);
   withIcon(el('button',titles[native]),'settings').onclick=settingsScreen;
-  el('p',`v${VERSION} · ${wordsText[native]}: ${en.length}`).style.textAlign='center';
+  el('p',`v${VERSION} · ${amountText[native]}: ${countWords()}`).style.textAlign='center';
 }
 const go={ru:'Продолжить',en:'Continue',uz:'Davom etish',tr:'Devam et'};
 const reviewText={ru:'Повторить ошибки',en:'Review mistakes',uz:'Xatolarni takrorlash',tr:'Hataları tekrarla'};
@@ -182,9 +186,10 @@ function remember(id,good){
   }
   store('errors',errors);
 }
-// Чего нет в изучаемом языке, тому не учим: артикли a и the есть только в английском,
-// а в узбекском и турецком нет рода, поэтому «он», «она» и «оно» там одна карточка
-const ARTICLES=['6605','6654'];
+// Карточка есть, только если слово существует и в родном, и в изучаемом языке.
+// ABSENT: id слова и языки, где его нет: артикли a и the, shall
+const ABSENT={6605:['ru','uz','tr'],6654:['ru','uz','tr'],1122:['ru']};
+// в узбекском и турецком нет рода, поэтому при их изучении «он», «она» и «оно» это одна карточка
 const genderless=()=>target==='uz'||target==='tr';
 const MERGED=[  // id: какие слова объединить; карточка получает первый id, её объяснение лежит в поле neutral
   {id:['560','568','559'],en:'he / she / it',ru:'он / она / оно',uz:'u',tr:'o'},
@@ -198,13 +203,13 @@ function wordsOf(name){
     const w=p.split(',');
     if(w.length<=i.length)return;
     let id=w[i.length],pair=[w[i.indexOf(target)],w[i.indexOf(native)],id];
-    if(target!=='en'&&ARTICLES.includes(id))return;
+    if(ABSENT[id]?.some(l=>l===target||l===native))return;
     const m=mergedOf(id);
-    if(m){
-      id=m.id[0];pair=[m[target],m[native],id];
-      if(seen.has(id))return;
-      seen.add(id);
-    }
+    if(m){id=m.id[0];pair=[m[target],m[native],id]}
+    // разные английские слова могут дать одну и ту же пару: allow и permit это «разрешать» = «izin vermek»
+    const key=pair[0]+'='+pair[1];
+    if(seen.has(key))return;
+    seen.add(key);
     out.push({pair,level:levels[name][k]});
   });
   return out;
@@ -214,6 +219,10 @@ function allPairs(){
   const byId=new Map();
   for(const name of order)for(const {pair} of wordsOf(name))byId.set(pair[2],pair);
   return byId;
+}
+// сколько слов в разделе (без name во всех разделах) для выбранной пары языков
+function countWords(name){
+  return name?wordsOf(name).length:new Set([...allPairs().values()].map(p=>p[0]+'='+p[1])).size;
 }
 function dueWords(){
   const list=errors[target]||{},now=Date.now();
