@@ -12,7 +12,7 @@ def filename(word):
 
 # moel.json: раздел убран с сайта, но его озвучка сохраняется
 FILES = ["ngsl.json", "ngsl-spoken.json", "tsl.json", "nawl.json", "ngsl-supplemental.json", "bsl.json", "fel.json", "ndl.json", "moel.json"]
-unique = {w["id"]: w for f in FILES for w in json.load(open(f, encoding="utf-8"))}
+unique = {w["id"]: w for f in FILES for w in json.load(open("data/" + f, encoding="utf-8"))}
 words = list(unique.values())
 extra = []
 for lang in ("en", "ru", "uz", "tr"):
