@@ -10,7 +10,11 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101a33;--ink:#eaf0ff;--card:#1c2a4d;--accent:#7d9fff}}
 :root[data-theme=dark]{color-scheme:dark;--bg:#101a33;--ink:#eaf0ff;--card:#1c2a4d;--accent:#7d9fff}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px system-ui,sans-serif}
-main{max-width:420px;margin:auto;padding:24px 16px}
+main{max-width:420px;margin:auto;padding:24px 16px calc(100px + env(safe-area-inset-bottom))}
+nav{position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;max-width:420px;margin:auto;padding:0 16px;pointer-events:none}
+nav[hidden]{display:none}
+nav button{flex:1;margin:0;padding:14px 8px;text-align:center;white-space:nowrap;font-weight:600;background:var(--accent);color:var(--bg);box-shadow:0 4px 14px #0005;pointer-events:auto}
+nav button:focus-visible{border-color:var(--ink)}
 button{display:block;width:100%;text-align:left;margin:10px 0;padding:16px;font:inherit;color:inherit;background:var(--card);border:2px solid transparent;border-radius:14px;cursor:pointer}
 button:focus-visible{border-color:var(--accent)}
 .word~button{text-align:center}
@@ -25,13 +29,22 @@ select{width:100%;padding:12px;font:inherit;color:inherit;background:var(--card)
 </head>
 <body>
 <main id="app"></main>
+<nav id="nav" hidden><button id="back"></button><button id="home"></button></nav>
 <script>
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='7.4';  // увеличивайте при каждом обновлении
+const VERSION='7.5';  // увеличивайте при каждом обновлении
 let timer,levels={},syn={},total=0,topics={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;app.append(e);return e}
+// плавающие кнопки внизу: «Назад» ведёт на предыдущий экран, «Домой» на главный
+const nav=document.getElementById('nav'),backText={ru:'Назад',en:'Back',uz:'Orqaga',tr:'Geri'},homeText={ru:'Домой',en:'Home',uz:'Bosh sahifa',tr:'Ana sayfa'};
+function backTo(screen){
+  const [back,home]=nav.children;
+  back.textContent='⬅️ '+backText[native];back.onclick=screen;
+  home.textContent='🏠 '+homeText[native];home.onclick=menu;
+  nav.hidden=false;
+}
 let native='ru',target='en';
 try{native=localStorage.native||native;target=localStorage.target||target}catch(e){}
 // то же правило имён, что и в make_audio.py
@@ -95,7 +108,7 @@ function settingsScreen(){
     if(!armed){armed=true;r.textContent='❗ '+sure[native];return}
     progress={};store('progress',progress);errors={};store('errors',errors);r.textContent='✅';
   };
-  el('button','⬅️').onclick=menu;
+  backTo(menu);
 }
 function picker(label,value,set){
   el('p',label);const s=el('select','');
@@ -116,19 +129,19 @@ function wordsScreen(){
   const due=dueWords();
   if(due.length)el('button',`🔁 ${reviewText[native]} · ${due.length}`).onclick=()=>review(due);
   el('button','📚 New General Service List Project').onclick=projectScreen;
-  el('button','⬅️').onclick=menu;
+  backTo(menu);
 }
 function projectScreen(){
   app.textContent='';
   el('h1','New General Service List Project');
   for(const name of order)if(topics[name])el('button',name+' '+fullNames[name]).onclick=()=>levelsScreen(name);
-  el('button','⬅️').onclick=wordsScreen;
+  backTo(wordsScreen);
   el('p','NGSL, NAWL © Browne, Culligan & Phillips. NGSL-Spoken, NDL, TSL, BSL, FEL © Browne & Culligan. newgeneralservicelist.com. CC BY-SA 4.0').style.cssText='font-size:12px;text-align:center;opacity:.7';
 }
 // Главный экран: новые разделы бота добавляйте рядом с кнопкой «🌍 Words»
 function menu(){
   stopAll();
-  app.textContent='';
+  app.textContent='';nav.hidden=true;
   picker({ru:"Мой язык",en:"My language",uz:"Mening tilim",tr:"Dilim"}[native],native,v=>{if(v===target)target=native;native=v;menu()});
   picker({ru:"Учу",en:"Learning",uz:"O‘rganaman",tr:"Öğreniyorum"}[native],target,v=>{if(v===native)native=target;target=v;menu()});
   try{localStorage.native=native;localStorage.target=target}catch(e){}
@@ -190,6 +203,7 @@ function partsOf(name){
   return out;
 }
 function start(part){
+  listY=scrollY;scrollTo(0,0);
   current=part.name;topic=part.key;total=part.words.length;
   try{localStorage.last=part.name}catch(e){}
   play(part.pool,mix([...part.words]),0,0);
@@ -205,14 +219,16 @@ function nextPart(){
     if(part)return part;
   }
 }
-function levelsScreen(name){
+let listY=0;  // место в списке частей, чтобы вернуться к нему после карточек
+function levelsScreen(name,y=0){
   app.textContent='';
   el('h1',name+' '+fullNames[name]);
   for(const part of partsOf(name)){
     const done=progress[part.key];
     el('button',part.label+(done===undefined?` · ${part.words.length}`:` · ${done}/${part.words.length}`)).onclick=()=>start(part);
   }
-  el('button','⬅️').onclick=projectScreen;
+  backTo(projectScreen);
+  scrollTo(0,y);
 }
 function play(all,queue,score,mistakes){
   app.textContent='';
@@ -220,11 +236,11 @@ function play(all,queue,score,mistakes){
     el('h1','🎉');
     if(topic){progress[topic]=Math.max(score,progress[topic]||0);store('progress',progress)}
     el('p',`✅ ${score}/${total}   ❌ ${mistakes}`);
-    el('button','⬅️').onclick=wordsScreen;
+    backTo(wordsScreen);
     return;
   }
   const [word,right,id,repeat]=queue[0];
-  el('button','⬅️').onclick=()=>{stopAll();if(current)levelsScreen(current);else wordsScreen()};
+  backTo(()=>{stopAll();if(current)levelsScreen(current,listY);else wordsScreen()});
   el('p',`📚 ${queue.length}`);
   // режим «на слух»: слово, транскрипция и синоним видны только после ответа
   const listen=settings.listen,hints=[];
