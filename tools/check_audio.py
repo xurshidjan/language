@@ -1,5 +1,7 @@
-# Запуск в папке репозитория:  python check_audio.py
+# Запуск:  python tools/check_audio.py
 import json, os, re
+
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # работаем из папки проекта
 
 def filename(word):
     name = re.sub(r" \(.*\)", "", word)
@@ -9,7 +11,7 @@ def filename(word):
     return name + ".mp3"
 
 FILES = ["ngsl.json", "ngsl-spoken.json", "tsl.json", "nawl.json", "ngsl-supplemental.json", "bsl.json", "fel.json", "ndl.json"]
-unique = {w["id"]: w for f in FILES for w in json.load(open(f, encoding="utf-8"))}
+unique = {w["id"]: w for f in FILES for w in json.load(open("data/" + f, encoding="utf-8"))}
 words = list(unique.values())
 print("Слов всего:", len(words))
 for lang in ("en", "ru", "uz", "tr"):

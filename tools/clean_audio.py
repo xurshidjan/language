@@ -1,5 +1,7 @@
-# Удаляет аудиофайлы, которых нет в файлах разделов. Запуск:  python clean_audio.py
+# Удаляет аудиофайлы, которых нет в файлах разделов. Запуск:  python tools/clean_audio.py
 import json, os, re
+
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # работаем из папки проекта
 
 def filename(word):
     name = re.sub(r" \(.*\)", "", word)
@@ -10,7 +12,7 @@ def filename(word):
 
 # moel.json: раздел убран с сайта, но его озвучка сохраняется
 FILES = ["ngsl.json", "ngsl-spoken.json", "tsl.json", "nawl.json", "ngsl-supplemental.json", "bsl.json", "fel.json", "ndl.json", "moel.json"]
-unique = {w["id"]: w for f in FILES for w in json.load(open(f, encoding="utf-8"))}
+unique = {w["id"]: w for f in FILES for w in json.load(open("data/" + f, encoding="utf-8"))}
 words = list(unique.values())
 extra = []
 for lang in ("en", "ru", "uz", "tr"):

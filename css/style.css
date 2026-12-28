@@ -1,0 +1,21 @@
+:root{--bg:#eaf2ff;--ink:#14264d;--card:#fff;--ok:#1f9d63;--no:#d64550;--accent:#2f5fe0}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101a33;--ink:#eaf0ff;--card:#1c2a4d;--accent:#7d9fff}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101a33;--ink:#eaf0ff;--card:#1c2a4d;--accent:#7d9fff}
+/* на полном экране отступаем от чёлки и кнопок Telegram */
+:root{--bottom:max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px))}
+body{margin:0;padding-top:calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px));background:var(--bg);color:var(--ink);font:18px system-ui,sans-serif}
+main{max-width:420px;margin:auto;padding:24px 16px calc(100px + var(--bottom))}
+nav{position:fixed;left:0;right:0;bottom:calc(12px + var(--bottom));display:flex;gap:10px;max-width:420px;margin:auto;padding:0 16px;pointer-events:none}
+nav[hidden]{display:none}
+nav button{flex:1;margin:0;padding:14px 8px;text-align:center;white-space:nowrap;font-weight:600;background:var(--accent);color:var(--bg);box-shadow:0 4px 14px #0005;pointer-events:auto}
+nav button:focus-visible{border-color:var(--ink)}
+button{display:block;width:100%;text-align:left;margin:10px 0;padding:16px;font:inherit;color:inherit;background:var(--card);border:2px solid transparent;border-radius:14px;cursor:pointer}
+button:focus-visible{border-color:var(--accent)}
+.word~button{text-align:center}
+h1:has(button){margin:24px 0 10px}
+h1 button{margin:0;font-size:32px;font-weight:700}
+button.ok{background:var(--ok);color:#fff}
+button.no{background:var(--no);color:#fff}
+.word{font-size:48px;font-weight:700;text-align:center;margin:40px 0}
+select{width:100%;padding:12px;font:inherit;color:inherit;background:var(--card);border:0;border-radius:12px}
+.ipa{text-align:center;margin-top:-28px;opacity:.75}
