@@ -68,3 +68,7 @@ main>button>.icon:first-child,h1 .icon{color:var(--accent)}
 .pairs button{margin:0;padding:8px 6px;font-size:17px;line-height:1.2;text-align:center;hyphens:auto;overflow-wrap:anywhere;transition:opacity .25s}
 .pairs button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .pairs button.gone{opacity:0;pointer-events:none}
+.locked>:not(.lock){opacity:.65}
+.locked small{opacity:1!important}
+.locked .lock{margin-left:auto;flex:none;color:var(--no)}
+.hint{font-size:15px;line-height:1.45}
