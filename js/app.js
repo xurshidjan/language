@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='8.2';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='8.3';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 let timer,levels={},syn={},total=0,topics={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -49,6 +49,7 @@ const options=[
   {key:'auto',values:[false,true],label:{ru:'Автовоспроизведение',en:'Autoplay audio',uz:'Avtomatik ovoz',tr:'Otomatik ses'}},
   {key:'listen',values:[false,true],label:{ru:'На слух (слово скрыто)',en:'Listening (word hidden)',uz:'Tinglab topish (so‘z yashirin)',tr:'Dinleme (kelime gizli)'}},
   {key:'sayRight',values:[false,true],label:{ru:'Озвучивать правильный ответ',en:'Read the correct answer aloud',uz:'To‘g‘ri javobni ovozli aytish',tr:'Doğru cevabı seslendir'}},
+  {key:'explain',values:[true,false],label:{ru:'Объяснение после ответа',en:'Explanation after the answer',uz:'Javobdan keyin izoh',tr:'Cevaptan sonra açıklama'}},
   {key:'speed',values:[1,1.25,0.75],label:{ru:'Скорость озвучки',en:'Audio speed',uz:'Ovoz tezligi',tr:'Ses hızı'}},
   {key:'ipa',values:[true,false],label:{ru:'Транскрипция',en:'Transcription',uz:'Transkripsiya',tr:'Transkripsiyon'}},
   {key:'theme',values:['auto','light','dark'],label:{ru:'Тема',en:'Theme',uz:'Mavzu',tr:'Tema'}}
@@ -209,7 +210,6 @@ function nextPart(){
   }
 }
 const explainText={ru:'Объяснение',en:'Explanation',uz:'Izoh',tr:'Açıklama'};
-let defs={};  // объяснения английских слов: id слова -> текст (data/definitions.json)
 // объяснения на родном языке лежат по 100 id в файле: слово 557 в data/explain/5.json
 const explainFiles={};
 function explain(id){
@@ -248,30 +248,23 @@ function play(all,queue,score,mistakes){
   if(target==='en'&&settings.ipa){const i=en.indexOf(word);hints.push(el('p','['+ipa[i]+']','ipa'))}
   if(syn[target+word]){const s=el('p','≈ '+syn[target+word]);s.style.textAlign='center';hints.push(s)}
   if(listen)for(const h of hints)h.style.visibility='hidden';
-  // объяснение на родном языке и пример; перевод примера виден после ответа, чтобы не выдать его
-  const info=document.createElement('button'),box=el('div','','def');
-  info.className='info';info.textContent='ℹ️';info.ariaLabel=info.title=explainText[native];info.ariaExpanded='false';
-  info.hidden=box.hidden=true;wordRow.append(info);
-  explain(id).then(x=>{
-    // пока объяснение не написано, показываем английское из definitions.json
-    const own=x&&x[native],meaning=own||(target==='en'||native==='en'?defs[id]:''),ex=x&&x.ex;
-    if(!meaning&&!ex)return;
-    info.hidden=false;
-    const line=(text,lang,cls)=>{const p=document.createElement('p');p.textContent=text;p.lang=lang;p.className=cls;box.append(p)};
-    info.onclick=()=>{
-      // открыли после ответа: карточка ждёт, пока не нажмут «Продолжить»
-      if(go_on&&!held){held=true;stopAll();box.hidden=false}else box.hidden=!box.hidden;
-      info.ariaExpanded=String(!box.hidden);
-      box.textContent='';
-      if(meaning)line(meaning,own?native:'en','');
-      if(ex&&(!listen||go_on))line('💬 '+ex[target],target,'ex');
-      if(ex&&go_on)line(ex[native],native,'tr');
-      if(held){
-        const more=document.createElement('button');
-        more.textContent='▶️ '+go[native];more.onclick=()=>{held=false;go_on()};box.append(more);
-      }
+  // объяснение и пример появляются только после ответа; *слово* в тексте выделяется
+  const box=el('div','','def');box.hidden=true;
+  let info=null;explain(id).then(x=>{info=x});
+  const showInfo=()=>{
+    held=true;box.hidden=false;box.textContent='';
+    const line=(text,lang,cls)=>{
+      const p=document.createElement('p');p.lang=lang;p.className=cls;
+      text.split('*').forEach((t,i)=>{const e=document.createElement(i%2?'mark':'span');e.textContent=t;p.append(e)});
+      box.append(p);
     };
-  });
+    line(`*${word}*: `+(info[native]||right),native,'');
+    line('💬 '+info.ex[target],target,'ex');
+    line(info.ex[native],native,'tr');
+    const more=document.createElement('button');
+    more.textContent='▶️ '+go[native];more.onclick=()=>{held=false;stopAll();go_on()};box.append(more);
+    for(const x of buttons)if(!x.className)x.hidden=true;
+  };
   el('button','🔊').onclick=()=>say(word);
   if(settings.auto||listen)say(word);
   // другие верные переводы этого же слова в варианты не попадают
@@ -292,8 +285,17 @@ function play(all,queue,score,mistakes){
     const rest=queue.slice(1);
     if(!good)rest.push([word,right,id,true]);
     const next=go_on=()=>{if(!held)play(all,rest,score+(good&&!repeat?1:0),mistakes+(good?0:1))};
+    if(info){
+      if(settings.explain)showInfo();
+      else{  // объяснения выключены в настройках: показываем их по кнопке
+        const b=document.createElement('button');
+        b.className='info';b.textContent='ℹ️';b.ariaLabel=b.title=explainText[native];
+        b.onclick=()=>{b.remove();stopAll();showInfo()};wordRow.append(b);
+      }
+    }
     const pause=good?(listen?1200:600):(listen?2000:1500);
-    if(!settings.sayRight){timer=setTimeout(next,pause);return}
+    if(!settings.sayRight){if(!held)timer=setTimeout(next,pause);return}
+    if(held){say(right,native);return}
     // ждём, пока ответ дозвучит; если звук завис, идём дальше через 6 секунд
     const began=Date.now();
     timer=setTimeout(()=>{stopAll();next()},6000);
@@ -313,7 +315,6 @@ applyTheme();
 // новый раздел: добавьте файл сюда, а значок в order, sections, fullNames и localNames
 const FILES={'📘':'ngsl.json','🗣':'ngsl-spoken.json','🎓':'tsl.json','🔬':'nawl.json','📅':'ngsl-supplemental.json','💼':'bsl.json','🏋':'fel.json','🧸':'ndl.json'};
 const get=f=>fetch('data/'+f,{cache:'no-cache'}).then(r=>r.json());
-get('definitions.json').then(d=>{defs=d}).catch(()=>{});  // без объяснений приложение тоже работает
 Promise.all(Object.values(FILES).map(get)).then(lists=>{
   const seen=new Set();
   Object.keys(FILES).forEach((icon,n)=>{
