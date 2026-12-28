@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='7.8';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='7.9';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 let timer,levels={},syn={},total=0,topics={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -208,6 +208,8 @@ function nextPart(){
     if(part)return part;
   }
 }
+const explainText={ru:'Объяснение',en:'Explanation',uz:'Izoh',tr:'Açıklama'};
+let defs={};  // объяснения английских слов: id слова -> текст (data/definitions.json)
 let listY=0;  // место в списке частей, чтобы вернуться к нему после карточек
 function levelsScreen(name,y=0){
   app.textContent='';
@@ -233,10 +235,26 @@ function play(all,queue,score,mistakes){
   el('p',`📚 ${queue.length}`);
   // режим «на слух»: слово, транскрипция и синоним видны только после ответа
   const listen=settings.listen,hints=[];
-  const wordBox=el('div',listen?'🎧':word,'word');
+  const wordRow=el('div','','word'),wordBox=document.createElement('span');
+  wordBox.textContent=listen?'🎧':word;wordRow.append(wordBox);
+  let go_on=null,held=false;  // go_on: переход дальше, появляется после ответа
   if(target==='en'&&settings.ipa){const i=en.indexOf(word);hints.push(el('p','['+ipa[i]+']','ipa'))}
   if(syn[target+word]){const s=el('p','≈ '+syn[target+word]);s.style.textAlign='center';hints.push(s)}
   if(listen)for(const h of hints)h.style.visibility='hidden';
+  if(target==='en'&&defs[id]){
+    const info=document.createElement('button'),box=el('div','','def'),text=document.createElement('p');
+    info.className='info';info.textContent='ℹ️';info.ariaLabel=info.title=explainText[native];info.ariaExpanded='false';
+    text.lang='en';text.textContent=defs[id];box.append(text);box.hidden=true;wordRow.append(info);
+    info.onclick=()=>{
+      box.hidden=!box.hidden;info.ariaExpanded=String(!box.hidden);
+      // открыли после ответа: карточка ждёт, пока не нажмут «Продолжить»
+      if(go_on&&!held&&!box.hidden){
+        held=true;stopAll();
+        const more=document.createElement('button');
+        more.textContent='▶️ '+go[native];more.onclick=()=>{held=false;go_on()};box.append(more);
+      }
+    };
+  }
   el('button','🔊').onclick=()=>say(word);
   if(settings.auto||listen)say(word);
   // другие верные переводы этого же слова в варианты не попадают
@@ -256,13 +274,14 @@ function play(all,queue,score,mistakes){
     if(listen){wordBox.textContent=word;for(const h of hints)h.style.visibility=''}
     const rest=queue.slice(1);
     if(!good)rest.push([word,right,id,true]);
-    const next=()=>play(all,rest,score+(good&&!repeat?1:0),mistakes+(good?0:1));
+    const next=go_on=()=>{if(!held)play(all,rest,score+(good&&!repeat?1:0),mistakes+(good?0:1))};
     const pause=good?(listen?1200:600):(listen?2000:1500);
     if(!settings.sayRight){timer=setTimeout(next,pause);return}
     // ждём, пока ответ дозвучит; если звук завис, идём дальше через 6 секунд
     const began=Date.now();
     timer=setTimeout(()=>{stopAll();next()},6000);
     say(right,native,()=>{
+      if(held)return;
       clearTimeout(timer);
       timer=setTimeout(next,Math.max(300,pause-(Date.now()-began)));
     });
@@ -277,6 +296,7 @@ applyTheme();
 // новый раздел: добавьте файл сюда, а значок в order, sections, fullNames и localNames
 const FILES={'📘':'ngsl.json','🗣':'ngsl-spoken.json','🎓':'tsl.json','🔬':'nawl.json','📅':'ngsl-supplemental.json','💼':'bsl.json','🏋':'fel.json','🧸':'ndl.json'};
 const get=f=>fetch('data/'+f,{cache:'no-cache'}).then(r=>r.json());
+get('definitions.json').then(d=>{defs=d}).catch(()=>{});  // без объяснений приложение тоже работает
 Promise.all(Object.values(FILES).map(get)).then(lists=>{
   const seen=new Set();
   Object.keys(FILES).forEach((icon,n)=>{
