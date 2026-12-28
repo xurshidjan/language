@@ -1,0 +1,12 @@
+{
+  "rules": {
+    "online": {
+      ".read": true,
+      ".indexOn": ".value",
+      "$id": {
+        ".write": "$id.length <= 40",
+        ".validate": "newData.val() === now"
+      }
+    }
+  }
+}

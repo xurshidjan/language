@@ -31,7 +31,17 @@ mark{background:none;color:var(--accent);font-weight:700}
 .def .tr{margin-top:-8px;opacity:.75}
 .def .note{font-size:13px;opacity:.75}
 .def button{border-color:var(--accent);text-align:center}
-select{width:100%;padding:12px;font:inherit;color:inherit;background:var(--card);border:0;border-radius:12px}
+/* окно выбора: языки, размер набора */
+.pick{display:flex;align-items:center;gap:12px}
+.pick .icon:last-child{margin-left:auto;opacity:.6}
+.flag{width:32px;height:24px;flex:none;border-radius:4px;box-shadow:0 0 0 1px #0003}
+dialog{box-sizing:border-box;width:min(388px,calc(100% - 32px));max-height:calc(100% - var(--top) - var(--bottom) - 32px);margin:auto;padding:16px;overflow:auto;color:var(--ink);background:var(--bg);border:0;border-radius:20px;box-shadow:0 12px 40px #0006}
+dialog::backdrop{background:#0008}
+dialog h2{margin:4px 4px 14px;font-size:20px}
+dialog button[aria-pressed=true]{border-color:var(--accent);font-weight:600}
+dialog button[aria-pressed=true] .icon{color:var(--accent);opacity:1}
+.online{text-align:center}
+.online::before{content:'';display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:50%;background:var(--ok)}
 .ipa{text-align:center;margin-top:-28px;opacity:.75}
 .icon{width:1.2em;height:1.2em;flex:none;vertical-align:-.24em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 main>button>.icon:first-child,h1 .icon{color:var(--accent)}
@@ -42,6 +52,4 @@ main>button>.icon:first-child,h1 .icon{color:var(--accent)}
 .stats .ok .icon{color:var(--ok)}
 .stats .no .icon{color:var(--no)}
 .win{text-align:center;font-size:64px}
-label.option{margin:10px 0;padding:8px 8px 8px 18px;background:var(--card);border-radius:14px}
-.option select{width:auto;background:var(--bg)}
 .stats.center{justify-content:center;margin:0 0 18px}

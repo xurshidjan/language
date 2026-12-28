@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='9.0';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='9.1';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 let timer,levels={},syn={},total=0,topics={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -82,10 +82,11 @@ function settingsScreen(){
   withIcon(el('h1',titles[native]),'settings');
   for(const o of options){
     if(o.list){  // у каждого размера набора своя статистика: размер входит в ключ набора (см. partsOf)
-      const row=el('label',o.label[native],'option'),s=document.createElement('select');
-      for(const v of o.values)s.add(new Option(v,v,false,v===settings[o.key]));
-      s.onchange=()=>{settings[o.key]=+s.value;store('settings',settings)};
-      row.append(s);continue;
+      const b=el('button',o.label[native],'option');b.append(show(settings[o.key]));
+      b.onclick=()=>choose(o.label[native],o.values.map(v=>({value:v,text:v})),settings[o.key],v=>{
+        settings[o.key]=v;store('settings',settings);settingsScreen();
+      });
+      continue;
     }
     const b=el('button',o.label[native],'option');b.append(show(settings[o.key]));
     if(o.values.includes(true))b.setAttribute('aria-pressed',settings[o.key]);
@@ -102,10 +103,32 @@ function settingsScreen(){
   };
   backTo(menu);
 }
+// окно выбора внутри приложения вместо системного; items: {value,text,lang}, lang добавляет флаг
+function choose(title,items,value,set){
+  const d=document.createElement('dialog'),h=document.createElement('h2');
+  h.textContent=title;d.append(h);d.ariaLabel=title;
+  for(const x of items){
+    const b=pickButton(x.text,x.lang,x.value===value?'check':'');
+    b.setAttribute('aria-pressed',x.value===value);b.autofocus=x.value===value;
+    b.onclick=()=>{d.close();if(x.value!==value)set(x.value)};d.append(b);
+  }
+  d.onclick=e=>{if(e.target===d&&!inside(d,e))d.close()};  // нажатие мимо окна закрывает его
+  d.onclose=()=>d.remove();
+  document.body.append(d);d.showModal();
+}
+function inside(d,e){const r=d.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom}
+function pickButton(text,lang,iconName){
+  const b=document.createElement('button'),t=document.createElement('span');
+  b.className='pick';t.textContent=text;
+  if(lang){const f=document.createElement('img');f.src=`img/flags/${lang}.svg`;f.alt='';f.className='flag';b.append(f)}
+  b.append(t);if(iconName)b.append(icon(iconName));
+  return b;
+}
 function picker(label,value,set){
-  el('p',label);const s=el('select','');
-  for(const k in langs)s.add(new Option(langs[k],k,false,k===value));
-  s.onchange=()=>set(s.value);
+  el('p',label);
+  const b=pickButton(langs[value],value,'chevron-down');b.ariaLabel=`${label}: ${langs[value]}`;
+  b.onclick=()=>choose(label,Object.keys(langs).map(k=>({value:k,text:langs[k],lang:k})),value,set);
+  app.append(b);
 }
 // короткие названия (для кнопки «Продолжить») и полные (для списка)
 // эмодзи здесь только внутренние метки разделов (на них завязан сохранённый прогресс), на экране их значки из topicIcons
@@ -170,6 +193,39 @@ function menu(){
   const head=el('h1','');head.append(words);
   withIcon(el('button',titles[native]),'settings').onclick=settingsScreen;
   el('p',`v${VERSION} · ${amountText[native]}: ${countWords()}`).style.textAlign='center';
+  el('p','','online');showOnline();
+}
+// Сколько человек сейчас в приложении. Нужна бесплатная база Firebase Realtime Database:
+// впишите её адрес вида https://имя-default-rtdb.firebaseio.com, правила базы лежат в tools/firebase-rules.json.
+// Пока адрес пустой, строка на главном экране не показывается.
+const ONLINE_URL='';
+const onlineText={ru:'Сейчас учатся',en:'Learning now',uz:'Hozir o‘rganmoqda',tr:'Şu an öğrenen'};
+const BEAT=60000;  // как часто отмечаемся; кто молчит дольше 2,5 таких промежутков, тот вышел
+let online=0,me='';
+try{me=localStorage.me=localStorage.me||crypto.randomUUID()}catch(e){me=String(Math.random()).slice(2)}  // случайный номер, без имени
+function showOnline(){
+  const p=document.querySelector('.online');
+  if(p){p.hidden=!online;p.textContent=`${onlineText[native]}: ${online}`}
+}
+async function beat(){
+  if(document.hidden)return;
+  try{
+    const put=await fetch(`${ONLINE_URL}/online/${me}.json`,{method:'PUT',body:'{".sv":"timestamp"}'});
+    if(!put.ok)throw 0;
+    const r=await fetch(`${ONLINE_URL}/online.json?orderBy="$value"&limitToLast=1000`);
+    if(!r.ok)throw 0;
+    // сравниваем с самой свежей отметкой, а не с часами телефона: они могут врать
+    const t=Object.values(await r.json()||{}),last=Math.max(...t);
+    online=t.filter(x=>x>last-BEAT*2.5).length;
+  }catch(e){online=0}
+  showOnline();
+}
+if(ONLINE_URL){
+  beat();setInterval(beat,BEAT);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)fetch(`${ONLINE_URL}/online/${me}.json`,{method:'DELETE',keepalive:true}).catch(()=>{});
+    else beat();
+  });
 }
 const go={ru:'Продолжить',en:'Continue',uz:'Davom etish',tr:'Devam et'};
 const reviewText={ru:'Повторить ошибки',en:'Review mistakes',uz:'Xatolarni takrorlash',tr:'Hataları tekrarla'};
