@@ -1,5 +1,7 @@
-# Запуск в папке репозитория:  python check_audio.py
+# Запуск:  python tools/check_audio.py
 import json, os, re
+
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # работаем из папки проекта
 
 def filename(word):
     name = re.sub(r" \(.*\)", "", word)

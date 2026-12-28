@@ -1,7 +1,9 @@
-# Запуск: положите рядом с json-файлами и выполните  python make_audio.py
+# Запуск: python tools/make_audio.py
 import json, os, re, time, urllib.request, urllib.error
 from getpass import getpass
 from xml.sax.saxutils import escape
+
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # работаем из папки проекта
 
 def filename(word):
     name = re.sub(r" \(.*\)", "", word)
