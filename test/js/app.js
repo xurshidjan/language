@@ -1,0 +1,605 @@
+const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
+const VERSION='10.5';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+// тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
+const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
+let timer,levels={},syn={},total=0,topics={},groups={},ipa=[],en=[];
+const app=document.getElementById('app');
+const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;app.append(e);return e}
+function icon(name){
+  const s=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','icon');s.setAttribute('aria-hidden','true');
+  s.innerHTML=ICONS[name];return s;
+}
+// значок перед текстом элемента
+function withIcon(e,name){if(e.textContent)e.prepend(' ');e.prepend(icon(name));return e}
+// плавающие кнопки внизу: «Назад» ведёт на предыдущий экран, «Домой» на главный
+const nav=document.getElementById('nav'),backText={ru:'Назад',en:'Back',uz:'Orqaga',tr:'Geri'},homeText={ru:'Домой',en:'Home',uz:'Bosh sahifa',tr:'Ana sayfa'};
+function backTo(screen){
+  const [back,home]=nav.children;
+  back.textContent='';back.append(icon('arrow-left'));back.ariaLabel=back.title=backText[native];back.onclick=screen;
+  home.textContent='';home.append(icon('house'));home.ariaLabel=home.title=homeText[native];home.onclick=menu;
+  nav.hidden=false;
+}
+let native='ru',target='en';
+try{native=localStorage[DISK+'native']||native;target=localStorage[DISK+'target']||target}catch(e){}
+// то же правило имён, что и в tools/make_audio.py
+function fileName(text){
+  return text.replace(/[<>:"\/\\|?*]/g,'').replace(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?=\.|$)/i,'$1_');
+}
+let player=null;
+function stopAll(){  // остановить звук и переход к следующей карточке
+  clearTimeout(timer);
+  const a=player;player=null;
+  if(a)a.pause();
+  if(window.speechSynthesis)speechSynthesis.cancel();
+}
+// done вызывается, когда слово дозвучало
+function say(word,lang=target,done){
+  const slash=word.indexOf(' / ');
+  if(slash>0){say(word.slice(0,slash),lang,()=>say(word.slice(slash+3),lang,done));return}
+  if(player){const old=player;player=null;old.pause()}
+  // эти файлы названы с маленькой буквы, а GitHub различает регистр
+  const text=word.replace(/ \(.*\)/,'').replace(/^(March|May|Земля|Yer|Dünya)$/,m=>m.toLowerCase());
+  const a=player=new Audio(`${TEST?'../':''}audio/${lang}/${encodeURIComponent(fileName(text))}.mp3`);
+  a.playbackRate=settings.speed;
+  a.onended=()=>{if(player===a&&done)done()};
+  a.play().catch(()=>{if(player===a)speak(text,lang,done)});
+}
+function speak(text,lang,done){
+  if(!window.speechSynthesis){if(done)done();return}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang={en:"en-GB",ru:"ru-RU",uz:"uz-UZ",tr:"tr-TR"}[lang];
+  if(done)u.onend=u.onerror=done;
+  u.rate=.85*settings.speed;speechSynthesis.speak(u);
+}
+// Новый пункт настроек: добавьте строку в options (values: варианты по кругу, с list:true выбор из списка)
+const options=[
+  {key:'size',values:[20,30,40,50,60,70,80,90,100],list:true,label:{ru:'Карточек за раз',en:'Cards per set',uz:'Bir martada kartalar',tr:'Set başına kart'}},
+  {key:'auto',values:[false,true],label:{ru:'Автовоспроизведение',en:'Autoplay audio',uz:'Avtomatik ovoz',tr:'Otomatik ses'}},
+  {key:'listen',values:[false,true],label:{ru:'На слух (слово скрыто)',en:'Listening (word hidden)',uz:'Tinglab topish (so‘z yashirin)',tr:'Dinleme (kelime gizli)'}},
+  {key:'sayRight',values:[false,true],label:{ru:'Озвучивать правильный ответ',en:'Read the correct answer aloud',uz:'To‘g‘ri javobni ovozli aytish',tr:'Doğru cevabı seslendir'}},
+  {key:'explain',values:[true,false],label:{ru:'Объяснение после ответа',en:'Explanation after the answer',uz:'Javobdan keyin izoh',tr:'Cevaptan sonra açıklama'}},
+  {key:'speed',values:[1,1.25,0.75],label:{ru:'Скорость озвучки',en:'Audio speed',uz:'Ovoz tezligi',tr:'Ses hızı'}},
+  {key:'ipa',values:[true,false],label:{ru:'Транскрипция',en:'Transcription',uz:'Transkripsiya',tr:'Transkripsiyon'}},
+  {key:'theme',values:['auto','light','dark'],label:{ru:'Тема',en:'Theme',uz:'Mavzu',tr:'Tema'}}
+];
+const titles={ru:'Настройки',en:'Settings',uz:'Sozlamalar',tr:'Ayarlar'};
+const resetText={ru:'Сбросить прогресс',en:'Reset progress',uz:'Natijalarni o‘chirish',tr:'İlerlemeyi sıfırla'};
+const sure={ru:'Нажмите ещё раз',en:'Tap again',uz:'Yana bosing',tr:'Tekrar dokunun'};
+function load(k){try{return JSON.parse(localStorage[DISK+k]||'{}')}catch(e){return{}}}
+function store(k,v){try{localStorage[DISK+k]=JSON.stringify(v)}catch(e){}}
+let settings=load('settings'),progress=load('progress'),stats=load('stats'),wordStats=load('wordStats'),errors=load('errors'),paused=load('paused'),best=load('best'),topic='';
+for(const o of options)if(!o.values.includes(settings[o.key]))settings[o.key]=o.values[0];
+function applyTheme(){document.documentElement.dataset.theme=settings.theme}
+function show(v){
+  const name={true:'toggle-right',false:'toggle-left',auto:'sun-moon',light:'sun',dark:'moon'}[v];
+  if(!name){const e=document.createElement('span');e.textContent=v>=10?v:v+'×';return e}
+  const i=icon(name);if(v===true)i.classList.add('on');
+  return i;
+}
+function settingsScreen(){
+  app.textContent='';
+  withIcon(el('h1',titles[native]),'settings');
+  for(const o of options){
+    if(o.list){  // у каждого размера набора своя статистика: размер входит в ключ набора (см. partsOf)
+      const b=el('button',o.label[native],'option');b.append(show(settings[o.key]));
+      b.onclick=()=>choose(o.label[native],o.values.map(v=>({value:v,text:v})),settings[o.key],v=>{
+        settings[o.key]=v;store('settings',settings);settingsScreen();
+      });
+      continue;
+    }
+    const b=el('button',o.label[native],'option');b.append(show(settings[o.key]));
+    if(o.values.includes(true))b.setAttribute('aria-pressed',settings[o.key]);
+    b.onclick=()=>{
+      settings[o.key]=o.values[(o.values.indexOf(settings[o.key])+1)%o.values.length];
+      store('settings',settings);applyTheme();settingsScreen();
+    };
+  }
+  const r=withIcon(el('button',resetText[native]),'trash-2');
+  let armed=false;
+  r.onclick=()=>{
+    if(!armed){armed=true;r.textContent=sure[native];withIcon(r,'triangle-alert');return}
+    progress={};store('progress',progress);errors={};store('errors',errors);stats={};store('stats',stats);wordStats={};store('wordStats',wordStats);paused={};store('paused',paused);best={};store('best',best);r.textContent='';withIcon(r,'check');
+  };
+  backTo(menu);
+}
+// окно выбора внутри приложения вместо системного; items: {value,text,lang}, lang добавляет флаг
+function choose(title,items,value,set){
+  const d=document.createElement('dialog'),h=document.createElement('h2');
+  h.textContent=title;d.append(h);d.ariaLabel=title;
+  for(const x of items){
+    const b=pickButton(x.text,x.lang,x.value===value?'check':'');
+    b.setAttribute('aria-pressed',x.value===value);b.autofocus=x.value===value;
+    b.onclick=()=>{d.close();if(x.value!==value)set(x.value)};d.append(b);
+  }
+  d.onclick=e=>{if(e.target===d&&!inside(d,e))d.close()};  // нажатие мимо окна закрывает его
+  d.onclose=()=>d.remove();
+  document.body.append(d);d.showModal();
+}
+function inside(d,e){const r=d.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom}
+function pickButton(text,lang,iconName){
+  const b=document.createElement('button'),t=document.createElement('span');
+  b.className='pick';t.textContent=text;
+  if(lang){const f=document.createElement('img');f.src=`img/flags/${lang}.svg`;f.alt='';f.className='flag';b.append(f)}
+  b.append(t);if(iconName)b.append(icon(iconName));
+  return b;
+}
+function picker(label,value,set){
+  el('p',label);
+  const b=pickButton(langs[value],value,'chevron-down');b.ariaLabel=`${label}: ${langs[value]}`;
+  b.onclick=()=>choose(label,Object.keys(langs).map(k=>({value:k,text:langs[k],lang:k})),value,set);
+  app.append(b);
+}
+// короткие названия (для кнопки «Продолжить») и полные (для списка)
+// эмодзи здесь только внутренние метки разделов (на них завязан сохранённый прогресс), на экране их значки из topicIcons
+const order=['📘','🗣','🧸','🔬','🎓','💼','🏋','📅'];
+const sections={'📘':'NGSL','🗣':'NGSL-Spoken','🧸':'NDL','🔬':'NAWL','🎓':'TSL','💼':'BSL','🏋':'FEL','📅':'NGSL Supplemental'};
+const fullNames={'📘':'New General Service List (NGSL)','🗣':'NGSL-Spoken (NGSL-S)','🧸':'New Dolch List (NDL)','🔬':'New Academic Word List (NAWL)','🎓':'TOEIC Service List (TSL)','💼':'Business Service List (BSL)','🏋':'Fitness English List (FEL)','📅':'NGSL Supplemental'};
+const topicIcons={'📚':'library','📘':'book','🗣':'message-circle','🧸':'shapes','🔬':'graduation-cap','🎓':'file-check','💼':'briefcase','🏋':'dumbbell','📅':'calendar'};
+// названия на языке ученика; английский оригинал показываем мелко под ними
+const PROJECT='New General Service List Project';
+const localNames={
+  '📚':{ru:'Самые нужные слова',uz:'Eng kerakli so‘zlar',tr:'En Gerekli Kelimeler'},
+  '📘':{ru:'Основные слова',uz:'Asosiy so‘zlar',tr:'Temel Kelimeler'},
+  '🗣':{ru:'Слова разговорной речи',uz:'Og‘zaki nutq so‘zlari',tr:'Konuşma Dili Kelimeleri'},
+  '🧸':{ru:'Первые слова для детей',uz:'Bolalar uchun ilk so‘zlar',tr:'Çocuklar İçin İlk Kelimeler'},
+  '🔬':{ru:'Академические слова',uz:'Akademik so‘zlar',tr:'Akademik Kelimeler'},
+  '🎓':{ru:'Слова для экзамена TOEIC',uz:'TOEIC imtihoni so‘zlari',tr:'TOEIC Sınavı Kelimeleri'},
+  '💼':{ru:'Деловые слова',uz:'Biznes so‘zlari',tr:'İş Dünyası Kelimeleri'},
+  '🏋':{ru:'Слова о фитнесе',uz:'Fitnes so‘zlari',tr:'Fitness Kelimeleri'},
+  '📅':{ru:'Дни, месяцы и числа',uz:'Kunlar, oylar va sonlar',tr:'Günler, Aylar ve Sayılar'}
+};
+// заголовок или кнопка раздела: значок, крупное название, мелкий оригинал
+function named(tag,name){
+  const amount=document.createElement('small');amount.className='amount';
+  amount.textContent=`${amountText[native]}: ${countWords(name==='📚'?'':name)}`;
+  const original=fullNames[name]||PROJECT,local=localNames[name][native];
+  const e=el(tag,'','named'),text=document.createElement('span');
+  text.textContent=local||original;
+  if(local){const s=document.createElement('small');s.lang='en';s.textContent=original;text.append(s)}
+  text.append(amount);
+  e.append(icon(topicIcons[name]),text);
+  return e;
+}
+const amountText={ru:'Слов',en:'Words',uz:'So‘zlar',tr:'Kelime'};
+const wordsText={ru:'Слова',en:'Words',uz:'So‘zlar',tr:'Kelimeler'};
+// Экран «Слова»: новый источник слов добавляйте кнопкой сюда
+function wordsScreen(){
+  stopAll();
+  app.textContent='';
+  withIcon(el('h1',wordsText[native]),'globe');
+  continueButton();
+  reviewButton();
+  named('button','📚').onclick=projectScreen;
+  gamesButton();
+  backTo(menu);
+}
+function reviewButton(){
+  const due=dueWords();
+  if(due.length)withIcon(el('button',`${reviewText[native]} · ${due.length}`),'rotate-ccw').onclick=()=>review(due);
+}
+function continueButton(){
+  const next=nextPart();
+  if(next)withIcon(el('button',`${go[native]}: ${sections[next.name]} · ${next.label}${pausedOf(next.key)?` · ${leftOf(next.key)}`:''}`),'play').onclick=()=>start(next);
+}
+function projectScreen(){
+  app.textContent='';
+  named('h1','📚');
+  for(const name of order)if(topics[name])named('button',name).onclick=()=>levelsScreen(name);
+  backTo(wordsScreen);
+  el('p','NGSL, NAWL © Browne, Culligan & Phillips. NGSL-Spoken, NDL, TSL, BSL, FEL © Browne & Culligan. newgeneralservicelist.com. CC BY-SA 4.0. NAWL, FEL: wordfreq © Robyn Speer, CC BY-SA 4.0').style.cssText='font-size:12px;text-align:center;opacity:.7';
+}
+// Главный экран: новые разделы бота добавляйте рядом с кнопкой «Слова»
+function menu(){
+  stopAll();
+  app.textContent='';nav.hidden=true;
+  picker({ru:"Мой язык",en:"My language",uz:"Mening tilim",tr:"Dilim"}[native],native,v=>{if(v===target)target=native;native=v;menu()});
+  picker({ru:"Учу",en:"Learning",uz:"O‘rganaman",tr:"Öğreniyorum"}[native],target,v=>{if(v===native)native=target;target=v;menu()});
+  try{localStorage[DISK+'native']=native;localStorage[DISK+'target']=target}catch(e){}
+  const words=el('button','','named'),text=document.createElement('span'),amount=document.createElement('small');
+  text.textContent=wordsText[native];amount.className='amount';amount.textContent=`${amountText[native]}: ${countWords()}`;
+  text.append(amount);words.append(icon('globe'),text);words.onclick=wordsScreen;
+  const head=el('h1','');head.append(words);
+  withIcon(el('button',titles[native]),'settings').onclick=settingsScreen;
+  // внизу экрана мелко: версия и сколько человек сейчас учатся
+  const foot=el('footer',''),version=document.createElement('p'),now=document.createElement('p');
+  version.textContent=`Debira v${VERSION}${TEST?' · TEST':''}`;now.className='online';foot.append(version,now);showOnline();
+}
+// Сколько человек сейчас в приложении: отметки хранятся в базе Firebase Realtime Database,
+// правила базы лежат в tools/firebase-rules.json. Если адрес пустой или база недоступна,
+// строка на главном экране не показывается.
+const ONLINE_URL='https://debira-3f90c-default-rtdb.europe-west1.firebasedatabase.app';
+const onlineText={ru:'Сейчас учатся',en:'Learning now',uz:'Hozir o‘rganmoqda',tr:'Şu an öğrenen'};
+const BEAT=60000;  // как часто отмечаемся; кто молчит дольше 2,5 таких промежутков, тот вышел
+let online=0,me='';
+try{me=localStorage.me=localStorage.me||crypto.randomUUID()}catch(e){me=String(Math.random()).slice(2)}  // случайный номер, без имени
+function showOnline(){
+  const p=document.querySelector('.online');
+  if(p){p.hidden=!online;p.textContent=`${onlineText[native]}: ${online}`}
+}
+async function beat(){
+  if(document.hidden)return;
+  try{
+    const put=await fetch(`${ONLINE_URL}/online/${me}.json`,{method:'PUT',body:'{".sv":"timestamp"}'});
+    if(!put.ok)throw 0;
+    const r=await fetch(`${ONLINE_URL}/online.json?orderBy="$value"&limitToLast=1000`);
+    if(!r.ok)throw 0;
+    // сравниваем с самой свежей отметкой, а не с часами телефона: они могут врать
+    const t=Object.values(await r.json()||{}),last=Math.max(...t);
+    online=t.filter(x=>x>last-BEAT*2.5).length;
+  }catch(e){online=0}
+  showOnline();
+}
+if(ONLINE_URL){
+  beat();setInterval(beat,BEAT);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)fetch(`${ONLINE_URL}/online/${me}.json`,{method:'DELETE',keepalive:true}).catch(()=>{});
+    else beat();
+  });
+}
+const go={ru:'Продолжить',en:'Continue',uz:'Davom etish',tr:'Devam et'};
+const reviewText={ru:'Повторить ошибки',en:'Review mistakes',uz:'Xatolarni takrorlash',tr:'Hataları tekrarla'};
+// Ошибки: errors[язык][id слова]={n:сколько раз подряд вспомнили, t:когда повторить}
+const DAYS=[1,3,7];  // через сколько дней повторять; после последнего раза слово считается выученным
+function remember(id,good){
+  const list=errors[target]=errors[target]||{};
+  const n=good?list[id].n+1:0;
+  if(n>DAYS.length)delete list[id];
+  else{
+    const d=new Date();
+    if(n){d.setHours(0,0,0,0);d.setDate(d.getDate()+DAYS[n-1])}
+    list[id]={n,t:+d};
+  }
+  store('errors',errors);
+}
+// Карточка есть, только если слово существует и в родном, и в изучаемом языке.
+// ABSENT: id слова и языки, где его нет: артикли a и the, shall
+const ABSENT={6605:['ru','uz','tr'],6654:['ru','uz','tr'],1122:['ru']};
+// в узбекском и турецком нет рода, поэтому при их изучении «он», «она» и «оно» это одна карточка
+const genderless=()=>target==='uz'||target==='tr';
+const MERGED=[  // id: какие слова объединить; карточка получает первый id, её объяснение лежит в поле neutral
+  {id:['560','568','559'],en:'he / she / it',ru:'он / она / оно',uz:'u',tr:'o'},
+  {id:['828','1277','893'],en:'himself / herself / itself',ru:'сам / сама / само',uz:'o‘zi',tr:'kendisi'}
+];
+const mergedOf=id=>genderless()?MERGED.find(m=>m.id.includes(id)):undefined;
+// слова раздела для выбранной пары языков: {pair:[слово, перевод, id], level}
+function wordsOf(name){
+  const i=Object.keys(langs),out=[],seen=new Set();
+  (topics[name]||'').split(';').forEach((p,k)=>{
+    const w=p.split(',');
+    if(w.length<=i.length)return;
+    let id=w[i.length],pair=[w[i.indexOf(target)],w[i.indexOf(native)],id];
+    if(ABSENT[id]?.some(l=>l===target||l===native))return;
+    const m=mergedOf(id);
+    if(m){id=m.id[0];pair=[m[target],m[native],id]}
+    // разные английские слова могут дать одну и ту же пару: allow и permit это «разрешать» = «izin vermek»
+    const key=pair[0]+'='+pair[1];
+    if(seen.has(key))return;
+    seen.add(key);
+    out.push({pair,level:levels[name][k],...groups[name][k]});
+  });
+  return out;
+}
+// все слова всех разделов без повторов: [слово, перевод, id]
+function allPairs(){
+  const byId=new Map();
+  for(const name of order)for(const {pair} of wordsOf(name))byId.set(pair[2],pair);
+  return byId;
+}
+// сколько слов в разделе (без name во всех разделах) для выбранной пары языков
+function countWords(name){
+  return name?wordsOf(name).length:new Set([...allPairs().values()].map(p=>p[0]+'='+p[1])).size;
+}
+function dueWords(){
+  const list=errors[target]||{},now=Date.now();
+  const ids=Object.keys(list).filter(id=>list[id].t<=now).sort((a,b)=>list[a].t-list[b].t);
+  if(!ids.length)return[];
+  const byId=allPairs();
+  return ids.filter(id=>byId.has(id)).map(id=>byId.get(id));
+}
+function review(due){
+  current=topic='';
+  const words=due.slice(0,settings.size);total=words.length;
+  play([...allPairs().values()],mix(words),0,0);
+}
+let group;  // открытая группа (часть речи или категория)
+let current='';  // открытый раздел; пусто во время повторения ошибок
+function partsOf(name){
+  if(settings.sort!=='freq')return groupsOf(name).flatMap(g=>g.parts);
+  const rows=wordsOf(name),pool=rows.map(w=>w.pair),n=settings.size,out=[];
+  for(const level of [...new Set(rows.map(w=>w.level))].sort()){
+    const all=rows.filter(w=>w.level===level).map(w=>w.pair);
+    for(let p=0;p*n<all.length;p++){
+      out.push({name,pool,words:all.slice(p*n,p*n+n),
+        key:target+name+(level==='A1'?'':level)+(p?'#'+p:'')+(n===20?'':':'+n),
+        label:level+(all.length>n?` · ${p+1}`:'')});
+    }
+  }
+  return out;
+}
+// Порядок карточек: по частоте (уровни A1, A2...), по части речи или по категориям.
+// Группы слова (pos и cat) записаны в data/*.json, их названия в js/groups.js
+const SORTS=['freq','pos','cat'];
+if(!SORTS.includes(settings.sort))settings.sort='freq';
+// группы раздела: [{id, label, count, parts}]; у каждого порядка свои наборы и своя статистика
+function groupsOf(name){
+  const by=settings.sort,all=wordsOf(name),n=settings.size;
+  return Object.keys(GROUPS[by]).map(id=>{
+    // лёгкие слова первыми, внутри уровня порядок раздела
+    const words=all.filter(w=>w[by]===id).sort((a,b)=>a.level<b.level?-1:a.level>b.level?1:0).map(w=>w.pair);
+    const label=GROUPS[by][id][native],parts=[];
+    // неверные варианты берём из той же группы, а если она слишком мала, из всего раздела
+    const pool=new Set(words.map(w=>w[1])).size<6?all.map(w=>w.pair):words;
+    for(let p=0;p*n<words.length;p++)parts.push({name,group:id,pool,words:words.slice(p*n,p*n+n),
+      key:`${target}${name}@${by}:${id}${p?'#'+p:''}${n===20?'':':'+n}`,
+      label:label+(words.length>n?` · ${p+1}`:'')});
+    return {id,label,count:words.length,parts};
+  }).filter(g=>g.count);
+}
+// Прерванные наборы: paused['родной>ключ набора']={name, sort, size, q:[[id, повтор]], score, mistakes, t}.
+// Запись обновляется после каждого ответа, поэтому набор продолжается с того же места,
+// даже если нажать «Назад» или «Домой», сменить порядок или размер набора либо закрыть приложение
+const leftText={ru:'осталось',en:'left',uz:'qoldi',tr:'kaldı'};
+const pausedOf=key=>paused[native+'>'+key];
+const leftOf=key=>`${leftText[native]}: ${pausedOf(key).q.length}`;
+function keep(queue,score,mistakes){
+  if(!topic)return;  // при повторении ошибок оставшиеся слова и так хранятся в errors
+  const id=native+'>'+topic;
+  if(queue.length)paused[id]={...paused[id],q:queue.map(w=>w[3]?[w[2],1]:[w[2]]),score,mistakes,t:Date.now()};
+  else delete paused[id];
+  store('paused',paused);
+}
+// последний прерванный набор для выбранной пары языков
+function pausedPart(){
+  const ids=Object.keys(paused).filter(k=>k.startsWith(native+'>'+target)).sort((a,b)=>paused[b].t-paused[a].t);
+  const {sort,size}=settings;
+  try{
+    for(const id of ids){
+      const p=paused[id];settings.sort=p.sort;settings.size=p.size;
+      const part=partsOf(p.name).find(x=>native+'>'+x.key===id);
+      if(part)return part;
+    }
+  }finally{settings.sort=sort;settings.size=size}
+}
+function start(part){
+  listY=scrollY;scrollTo(0,0);
+  current=part.name;group=part.group;topic=part.key;total=part.words.length;
+  try{localStorage[DISK+'last']=part.name}catch(e){}
+  const id=native+'>'+topic,byId=new Map(part.words.map(w=>[w[2],w])),old=paused[id];
+  // если набор с тех пор изменился (другие слова), начинаем его заново
+  if(old?.q.every(([w])=>byId.has(w))){
+    keep(old.q.map(([w,again])=>[...byId.get(w),!!again]),old.score,old.mistakes);
+    play(part.pool,old.q.map(([w,again])=>[...byId.get(w),!!again]),old.score,old.mistakes);return;
+  }
+  // открытые, но не начатые наборы не копим
+  for(const k in paused)if(paused[k].fresh)delete paused[k];
+  const sort=part.key.match(/@(\w+):/)?.[1]||'freq';
+  const queue=mix([...part.words]),size=+(part.key.match(/:(\d+)$/)?.[1]||20);
+  paused[id]={name:part.name,sort,size,fresh:1};
+  keep(queue,0,0);
+  play(part.pool,queue,0,0);
+}
+// прерванный набор, а если его нет, первая непройденная часть, начиная с последнего открытого раздела
+function nextPart(){
+  const stopped=pausedPart();
+  if(stopped)return stopped;
+  let last;
+  try{last=localStorage[DISK+'last']}catch(e){}
+  const names_=[...order].filter(n=>topics[n]);
+  if(names_.includes(last))names_.unshift(last);
+  for(const n of names_){
+    const part=partsOf(n).find(p=>progress[p.key]===undefined);
+    if(part)return part;
+  }
+}
+const sayText={ru:'Прослушать',en:'Listen',uz:'Tinglash',tr:'Dinle'};
+const explainText={ru:'Объяснение',en:'Explanation',uz:'Izoh',tr:'Açıklama'};
+// объяснения на родном языке лежат по 100 id в файле: слово 557 в data/explain/5.json
+const explainFiles={};
+function explain(id){
+  const n=Math.floor(id/100);
+  explainFiles[n]=explainFiles[n]||get(`explain/${n}.json`).catch(()=>({}));
+  return explainFiles[n].then(d=>mergedOf(id)?d[id].neutral:d[id]);
+}
+// Счётчики набора: n раз пройден до конца, ok верных с первого раза, no ошибок
+const statText={ru:['Повторов','Верно','Ошибок'],en:['Rounds','Correct','Wrong'],uz:['Takror','To‘g‘ri','Xato'],tr:['Tekrar','Doğru','Yanlış']};
+function statOf(key,size){
+  const done=progress[key]===undefined?undefined:Math.min(progress[key],size);  // набор пройден до появления счётчиков: берём лучший результат
+  return stats[key]||(done===undefined?{n:0,ok:0,no:0}:{n:1,ok:done,no:size-done});
+}
+function count(what){
+  if(!topic)return;  // повторение ошибок к набору не относится
+  const s=stats[topic]=statOf(topic,total);
+  s[what]++;store('stats',stats);
+}
+// Счётчики слова: wordStats[язык][id]=[верных ответов, ошибок], общие для всех разделов и размеров набора
+function wordStat(id){const [ok,no]=wordStats[target]?.[id]||[0,0];return{n:ok+no,ok,no}}
+function countWord(id,good){
+  const list=wordStats[target]=wordStats[target]||{},s=list[id]=list[id]||[0,0];
+  s[good?0:1]++;store('wordStats',wordStats);
+}
+function showStats(row,s){
+  row.textContent='';row.classList.add('stats');
+  [['n','rotate-ccw'],['ok','check'],['no','x']].forEach(([k,name],i)=>{
+    const x=document.createElement('span');x.className=k;x.textContent=`${statText[native][i]} ${s[k]}`;
+    row.append(withIcon(x,name));
+  });
+}
+// «Он врач» и «Она врач» по-узбекски и по-турецки звучат одинаково: предупреждаем под примером
+const noGender={
+  ru:{uz:'В узбекском нет рода: «он» и «она» это одно слово u.',tr:'В турецком нет рода: «он» и «она» это одно слово o.'},
+  en:{uz:'Uzbek has no gender: “he” and “she” are the same word, u.',tr:'Turkish has no gender: “he” and “she” are the same word, o.'}
+};
+const heShe=/^\*?(Он|Она|He|She)\*? (?!\/)/;
+let listY=0;  // место в списке частей, чтобы вернуться к нему после карточек
+// кнопки порядка над наборами
+function sortButtons(name){
+  const row=el('div','','sorts');
+  for(const by of SORTS){
+    const b=document.createElement('button');b.textContent=sortText[by][native];withIcon(b,sortIcons[by]);
+    b.setAttribute('aria-pressed',by===settings.sort);
+    b.onclick=()=>{if(by===settings.sort)return;settings.sort=by;store('settings',settings);levelsScreen(name)};
+    row.append(b);
+  }
+}
+// экран раздела; id: открыть одну группу
+function levelsScreen(name,y=0,id){
+  app.textContent='';
+  const all=settings.sort==='freq'?[]:groupsOf(name),one=all.find(g=>g.id===id&&g.parts.length>1);
+  if(one){
+    const h=el('h1',one.label),s=document.createElement('small');
+    s.className='amount';s.textContent=`${amountText[native]}: ${one.count}`;h.className='group';h.append(s);
+    partButtons(one.parts);
+    backTo(()=>levelsScreen(name,groupsY));
+    scrollTo(0,y);return;
+  }
+  named('h1',name);sortButtons(name);
+  if(settings.sort==='freq')partButtons(partsOf(name));
+  for(const g of all){
+    if(g.parts.length===1){partButtons(g.parts);continue}
+    const b=el('button',g.label),row=document.createElement('small');
+    row.className='stats';
+    row.textContent=`${amountText[native]}: ${g.count} · ${doneText[native]}: ${g.parts.filter(p=>progress[p.key]!==undefined).length}/${g.parts.length}`;
+    b.append(row);b.onclick=()=>{groupsY=scrollY;levelsScreen(name,0,g.id)};
+  }
+  backTo(projectScreen);
+  scrollTo(0,y);
+}
+let groupsY=0;  // место в списке групп
+function partButtons(parts){
+  for(const part of parts){
+    const best=progress[part.key],done=best===undefined?best:Math.min(best,part.words.length);
+    const b=el('button',part.label+(done===undefined?` · ${part.words.length}`:` · ${done}/${part.words.length}`));
+    const row=document.createElement('small');
+    showStats(row,statOf(part.key,part.words.length));
+    if(pausedOf(part.key)&&!pausedOf(part.key).fresh){const x=document.createElement('span');x.className='left';x.textContent=leftOf(part.key);row.append(withIcon(x,'play'))}
+    b.append(row);b.onclick=()=>start(part);
+  }
+}
+function play(all,queue,score,mistakes){
+  app.textContent='';
+  if(!queue.length){
+    const win=withIcon(el('h1','','win'),'award');win.setAttribute('aria-label','OK');
+    withIcon(el('p',`${statText[native][1]}: ${score}/${total}`),'check');
+    withIcon(el('p',`${statText[native][2]}: ${mistakes}`),'x');
+    backTo(wordsScreen);
+    return;
+  }
+  const [word,right,id,repeat]=queue[0];
+  backTo(()=>{stopAll();if(current)levelsScreen(current,listY,group);else wordsScreen()});
+  withIcon(el('p',String(queue.length)),'layers');
+  // режим «на слух»: слово, транскрипция и синоним видны только после ответа
+  const listen=settings.listen,hints=[];
+  const wordRow=el('div','','word'),wordBox=document.createElement('span');
+  if(listen)wordBox.append(icon('headphones'));else wordBox.textContent=word;wordRow.append(wordBox);
+  let go_on=null,held=false;  // go_on: переход дальше, появляется после ответа
+  if(target==='en'&&settings.ipa){const i=en.indexOf(word);hints.push(el('p','['+ipa[i]+']','ipa'))}
+  if(syn[target+word]){const s=el('p','≈ '+syn[target+word]);s.style.textAlign='center';hints.push(s)}
+  if(listen)for(const h of hints)h.style.visibility='hidden';
+  const counter=el('div','','center');showStats(counter,wordStat(id));
+  // объяснение и пример появляются только после ответа; *слово* в тексте выделяется
+  const box=el('div','','def');box.hidden=true;
+  let info=null;explain(id).then(x=>{info=x});
+  const showInfo=()=>{
+    held=true;box.hidden=false;box.textContent='';
+    const line=(text,lang,cls)=>{
+      const p=document.createElement('p');p.lang=lang;p.className=cls;
+      text.split('*').forEach((t,i)=>{const e=document.createElement(i%2?'mark':'span');e.textContent=t;p.append(e)});
+      box.append(p);
+    };
+    line(`*${word}*: `+(info[native]||right),native,'');
+    line(info.ex[target],target,'ex');withIcon(box.lastChild,'quote');
+    line(info.ex[native],native,'tr');
+    const note=noGender[native]?.[target];
+    if(note&&heShe.test(info.ex[native]))line(note,native,'note');
+    const more=document.createElement('button');
+    more.textContent=go[native];withIcon(more,'play');more.onclick=()=>{held=false;stopAll();go_on()};box.append(more);
+    for(const x of buttons)if(!x.className)x.hidden=true;
+  };
+  const sayIt=withIcon(el('button','','say'),'volume-2');sayIt.ariaLabel=sayText[native];sayIt.onclick=()=>say(word);
+  if(settings.auto||listen)say(word);
+  // другие верные переводы этого же слова в варианты не попадают
+  // на слух не попадают и слова, которые звучат так же (two, too)
+  const sounds=new Map(listen&&target==='en'?en.map((w,i)=>[w,ipa[i]]):[]);
+  const sound=w=>sounds.get(w)||w.replace(/ \(.*\)/,'').toLowerCase();
+  const same=listen?w=>sound(w)===sound(word):w=>w===word;
+  const valid=new Set(all.filter(w=>same(w[0])).map(w=>w[1]));
+  const others=mix([...new Set(all.map(w=>w[1]))].filter(t=>t!==right&&!valid.has(t))).slice(0,3);
+  const buttons=mix([right,...others]).map(t=>{const b=el('button',t);b.onclick=()=>answer(b,t);return b});
+  function answer(b,t){
+    const good=t===right;
+    // при повторении верный ответ с первого раза отодвигает слово дальше
+    if(!good)remember(id,false);else if(!current&&!repeat)remember(id,true);
+    countWord(id,good);showStats(counter,wordStat(id));
+    buttons.forEach(x=>{x.disabled=true;if(x.textContent===right)x.className='ok'});
+    if(!good)b.className='no';
+    if(!good)count('no');else if(!repeat)count('ok');
+    if(listen){wordBox.textContent=word;for(const h of hints)h.style.visibility=''}
+    const rest=queue.slice(1);
+    if(!good)rest.push([word,right,id,true]);
+    const newScore=score+(good&&!repeat?1:0),newMistakes=mistakes+(good?0:1);
+    // сохраняем сразу, а не при переходе к следующей карточке: выйти могут и во время паузы
+    if(topic){
+      delete paused[native+'>'+topic]?.fresh;keep(rest,newScore,newMistakes);
+      if(!rest.length){count('n');progress[topic]=Math.max(newScore,progress[topic]||0);store('progress',progress)}
+    }
+    const next=go_on=()=>{if(!held)play(all,rest,newScore,newMistakes)};
+    if(info){
+      if(settings.explain)showInfo();
+      else{  // объяснения выключены в настройках: показываем их по кнопке
+        const b=document.createElement('button');
+        b.className='info';withIcon(b,'info');b.ariaLabel=b.title=explainText[native];
+        b.onclick=()=>{b.remove();stopAll();showInfo()};wordRow.append(b);
+      }
+    }
+    const pause=good?(listen?1200:600):(listen?2000:1500);
+    if(!settings.sayRight){if(!held)timer=setTimeout(next,pause);return}
+    if(held){say(right,native);return}
+    // ждём, пока ответ дозвучит; если звук завис, идём дальше через 6 секунд
+    const began=Date.now();
+    timer=setTimeout(()=>{stopAll();next()},6000);
+    say(right,native,()=>{
+      if(held)return;
+      clearTimeout(timer);
+      timer=setTimeout(next,Math.max(300,pause-(Date.now()-began)));
+    });
+  }
+}
+const tg=window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+// полный экран на телефоне; в старых версиях Telegram остаётся обычное окно
+if(tg?.isVersionAtLeast('8.0')){
+  if(/^(android|ios)/.test(tg.platform))tg.requestFullscreen();
+  else{  // на компьютере нужно обычное окно, даже если в BotFather включён запуск на полный экран
+    const leave=()=>{if(tg.isFullscreen)tg.exitFullscreen()};
+    leave();
+    tg.onEvent('fullscreenChanged',leave);
+  }
+}
+applyTheme();
+// Spoken, NAWL и FEL в версии 9.6 пересортированы по частоте: в наборах другие слова, старая статистика наборов не подходит
+if(!settings.resorted){
+  for(const list of [progress,stats])for(const k in list)if(/^..(🗣|🔬|🏋)/u.test(k))delete list[k];
+  store('progress',progress);store('stats',stats);settings.resorted=1;store('settings',settings);
+}
+// новый раздел: добавьте файл сюда, а значок в order, sections, fullNames, localNames и topicIcons
+const FILES={'📘':'ngsl.json','🗣':'ngsl-spoken.json','🎓':'tsl.json','🔬':'nawl.json','📅':'ngsl-supplemental.json','💼':'bsl.json','🏋':'fel.json','🧸':'ndl.json'};
+const get=f=>fetch('data/'+f,{cache:'no-cache'}).then(r=>r.json());
+Promise.all(Object.values(FILES).map(get)).then(lists=>{
+  const seen=new Set();
+  Object.keys(FILES).forEach((icon,n)=>{
+    const ws=lists[n];
+    topics[icon]=ws.map(w=>[...Object.keys(langs).map(k=>w[k]),w.id].join(',')).join(';');
+    groups[icon]=ws.map(w=>({pos:w.pos,cat:w.cat}));
+    levels[icon]=ws.map(w=>icon==='🗣'||icon==='🧸'?'A1':icon==='🔬'?'B2':w.level);
+    for(const w of ws){
+      if(seen.has(w.id))continue;
+      seen.add(w.id);en.push(w.en);ipa.push(w.ipa);
+      for(const k in w.syn||{})syn[k+w[k]]=w.syn[k];
+    }
+  });
+  menu();
+}).catch(()=>{app.textContent='';withIcon(el('p','json'),'triangle-alert')});
