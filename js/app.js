@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='9.6';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='9.7';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 let timer,levels={},syn={},total=0,topics={},groups={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -189,11 +189,14 @@ function menu(){
   picker({ru:"Мой язык",en:"My language",uz:"Mening tilim",tr:"Dilim"}[native],native,v=>{if(v===target)target=native;native=v;menu()});
   picker({ru:"Учу",en:"Learning",uz:"O‘rganaman",tr:"Öğreniyorum"}[native],target,v=>{if(v===native)native=target;target=v;menu()});
   try{localStorage.native=native;localStorage.target=target}catch(e){}
-  const words=withIcon(el('button',wordsText[native]),'globe');words.onclick=wordsScreen;
+  const words=el('button','','named'),text=document.createElement('span'),amount=document.createElement('small');
+  text.textContent=wordsText[native];amount.className='amount';amount.textContent=`${amountText[native]}: ${countWords()}`;
+  text.append(amount);words.append(icon('globe'),text);words.onclick=wordsScreen;
   const head=el('h1','');head.append(words);
   withIcon(el('button',titles[native]),'settings').onclick=settingsScreen;
-  el('p',`v${VERSION} · ${amountText[native]}: ${countWords()}`).style.textAlign='center';
-  el('p','','online');showOnline();
+  // внизу экрана мелко: версия и сколько человек сейчас учатся
+  const foot=el('footer',''),version=document.createElement('p'),now=document.createElement('p');
+  version.textContent=`Debira v${VERSION}`;now.className='online';foot.append(version,now);showOnline();
 }
 // Сколько человек сейчас в приложении: отметки хранятся в базе Firebase Realtime Database,
 // правила базы лежат в tools/firebase-rules.json. Если адрес пустой или база недоступна,

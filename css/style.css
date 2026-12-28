@@ -45,8 +45,12 @@ dialog button[aria-pressed=true] .icon{color:var(--accent);opacity:1}
 .sorts .icon{display:block;margin:0 auto 4px;width:1.5em;height:1.5em}
 .sorts button[aria-pressed=true]{border-color:var(--accent);font-weight:600}
 .sorts button[aria-pressed=true] .icon{color:var(--accent)}
-.online{text-align:center}
-.online::before{content:'';display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:50%;background:var(--ok)}
+/* главный экран занимает всю высоту, подпись прижата к низу */
+main:has(footer){box-sizing:border-box;min-height:calc(100vh - var(--top));min-height:calc(100dvh - var(--top));display:flex;flex-direction:column;padding-bottom:calc(12px + var(--bottom))}
+main:has(footer)>*{flex:none}
+footer{margin-top:auto;padding-top:24px;font-size:13px;text-align:center}
+footer p{margin:4px 0;opacity:.75}
+.online::before{content:'';display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--ok)}
 .ipa{text-align:center;margin-top:-28px;opacity:.75}
 .icon{width:1.2em;height:1.2em;flex:none;vertical-align:-.24em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 main>button>.icon:first-child,h1 .icon{color:var(--accent)}
