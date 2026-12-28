@@ -2,7 +2,20 @@
 // Найденная пара исчезает, на освободившиеся места приходят новые слова.
 const gameText={ru:'Найди пару',en:'Match pairs',uz:'Juftini top',tr:'Eşini bul'};
 const learnedText={ru:'Изучено слов',en:'Words learned',uz:'O‘rganilgan so‘zlar',tr:'Öğrenilen kelime'};
-const needText={ru:'нужно',en:'need',uz:'kerak',tr:'gerekli'};
+const gamesText={ru:'Мини-игры',en:'Mini-games',uz:'Mini o‘yinlar',tr:'Mini oyunlar'};
+const ruWords=n=>n===1?'слово':n<5?'слова':'слов';
+const lockedText={
+  ru:n=>`Закрыто: выучите ещё ${n} ${ruWords(n)}`,
+  en:n=>`Locked: learn ${n} more word${n===1?'':'s'}`,
+  uz:n=>`Yopiq: yana ${n} ta so‘z o‘rganing`,
+  tr:n=>`Kilitli: ${n} kelime daha öğrenin`
+};
+const howText={
+  ru:n=>`В играх только изученные слова. Игра откроется, когда вы верно ответите хотя бы на ${n} разных слов в карточках.`,
+  en:n=>`Games use only words you have learned. The game opens once you answer at least ${n} different words correctly in the cards.`,
+  uz:n=>`O‘yinlarda faqat o‘rganilgan so‘zlar bo‘ladi. Kartochkalarda kamida ${n} ta turli so‘zga to‘g‘ri javob bersangiz, o‘yin ochiladi.`,
+  tr:n=>`Oyunlarda yalnızca öğrenilen kelimeler vardır. Kartlarda en az ${n} farklı kelimeyi doğru yanıtladığınızda oyun açılır.`
+};
 const foundText={ru:'Найдено пар',en:'Pairs found',uz:'Topilgan juftlar',tr:'Bulunan çift'};
 const againText={ru:'Играть ещё',en:'Play again',uz:'Yana o‘ynash',tr:'Tekrar oyna'};
 const ROWS=6;  // пар на экране
@@ -11,12 +24,27 @@ function learnedWords(){
   const list=wordStats[target]||{},bad=errors[target]||{};
   return [...allPairs().values()].filter(([,,id])=>list[id]?.[0]>0&&bad[id]?.n!==0);
 }
-function gameButton(){
-  const n=learnedWords().length,b=el('button','','named'),text=document.createElement('span'),row=document.createElement('small');
-  text.textContent=gameText[native];row.className='amount';
-  row.textContent=`${learnedText[native]}: ${n}`+(n<ROWS?` · ${needText[native]}: ${ROWS}`:'');
-  text.append(row);b.append(icon('puzzle'),text);
-  b.disabled=n<ROWS;b.onclick=game;
+// кнопка с подписью; закрытая показывает замок и сколько слов осталось выучить
+function gameEntry(name,text,open,screen){
+  const n=learnedWords().length,b=el('button','','named'),box=document.createElement('span'),row=document.createElement('small');
+  box.textContent=text;row.className='amount';
+  row.textContent=n<ROWS?lockedText[native](ROWS-n):`${learnedText[native]}: ${n}`;
+  box.append(row);b.append(icon(name),box);
+  if(n<ROWS){const l=icon('lock');l.classList.add('lock');b.append(l);b.classList.add('locked')}
+  if(open||n>=ROWS)b.onclick=screen;else b.disabled=true;
+  return n>=ROWS;
+}
+const gamesButton=()=>gameEntry('gamepad-2',gamesText[native],true,gamesScreen);
+// Экран «Мини-игры»: новую игру добавляйте сюда ещё одной строкой gameEntry
+function gamesScreen(){
+  stopAll();app.textContent='';scrollTo(0,0);
+  withIcon(el('h1',gamesText[native]),'gamepad-2');
+  const ready=gameEntry('puzzle',gameText[native],false,game);
+  if(!ready){
+    el('p',howText[native](ROWS),'hint');
+    continueButton();
+  }
+  backTo(wordsScreen);
 }
 function game(){
   stopAll();app.textContent='';scrollTo(0,0);
@@ -82,5 +110,5 @@ function game(){
     withIcon(el('button',againText[native]),'rotate-ccw').onclick=game;
   }
   showStatus();fill();
-  backTo(wordsScreen);
+  backTo(gamesScreen);
 }
