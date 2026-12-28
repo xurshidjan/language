@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='7.7';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='7.8';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 let timer,levels={},syn={},total=0,topics={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -86,6 +86,28 @@ function picker(label,value,set){
 const order=['📘','🗣','🧸','🔬','🎓','💼','🏋','📅'];
 const sections={'📘':'NGSL','🗣':'NGSL-Spoken','🧸':'NDL','🔬':'NAWL','🎓':'TSL','💼':'BSL','🏋':'FEL','📅':'NGSL Supplemental'};
 const fullNames={'📘':'New General Service List (NGSL)','🗣':'NGSL-Spoken (NGSL-S)','🧸':'New Dolch List (NDL)','🔬':'New Academic Word List (NAWL)','🎓':'TOEIC Service List (TSL)','💼':'Business Service List (BSL)','🏋':'Fitness English List (FEL)','📅':'NGSL Supplemental'};
+// названия на языке ученика; английский оригинал показываем мелко под ними
+const PROJECT='New General Service List Project';
+const localNames={
+  '📚':{ru:'Самые нужные слова',uz:'Eng kerakli so‘zlar',tr:'En Gerekli Kelimeler'},
+  '📘':{ru:'Основные слова',uz:'Asosiy so‘zlar',tr:'Temel Kelimeler'},
+  '🗣':{ru:'Слова разговорной речи',uz:'Og‘zaki nutq so‘zlari',tr:'Konuşma Dili Kelimeleri'},
+  '🧸':{ru:'Первые слова для детей',uz:'Bolalar uchun ilk so‘zlar',tr:'Çocuklar İçin İlk Kelimeler'},
+  '🔬':{ru:'Академические слова',uz:'Akademik so‘zlar',tr:'Akademik Kelimeler'},
+  '🎓':{ru:'Слова для экзамена TOEIC',uz:'TOEIC imtihoni so‘zlari',tr:'TOEIC Sınavı Kelimeleri'},
+  '💼':{ru:'Деловые слова',uz:'Biznes so‘zlari',tr:'İş Dünyası Kelimeleri'},
+  '🏋':{ru:'Слова о фитнесе',uz:'Fitnes so‘zlari',tr:'Fitness Kelimeleri'},
+  '📅':{ru:'Дни, месяцы и числа',uz:'Kunlar, oylar va sonlar',tr:'Günler, Aylar ve Sayılar'}
+};
+// заголовок или кнопка раздела: значок, крупное название, мелкий оригинал
+function named(tag,icon){
+  const original=fullNames[icon]||PROJECT,local=localNames[icon][native];
+  const e=el(tag,'','named'),text=document.createElement('span');
+  text.textContent=local||original;
+  if(local){const s=document.createElement('small');s.lang='en';s.textContent=original;text.append(s)}
+  e.append(icon,text);
+  return e;
+}
 // Экран «Words»: новый источник слов добавляйте кнопкой сюда
 function wordsScreen(){
   stopAll();
@@ -95,13 +117,13 @@ function wordsScreen(){
   if(next)el('button',`▶️ ${go[native]}: ${sections[next.name]} · ${next.label}`).onclick=()=>start(next);
   const due=dueWords();
   if(due.length)el('button',`🔁 ${reviewText[native]} · ${due.length}`).onclick=()=>review(due);
-  el('button','📚 New General Service List Project').onclick=projectScreen;
+  named('button','📚').onclick=projectScreen;
   backTo(menu);
 }
 function projectScreen(){
   app.textContent='';
-  el('h1','New General Service List Project');
-  for(const name of order)if(topics[name])el('button',name+' '+fullNames[name]).onclick=()=>levelsScreen(name);
+  named('h1','📚');
+  for(const name of order)if(topics[name])named('button',name).onclick=()=>levelsScreen(name);
   backTo(wordsScreen);
   el('p','NGSL, NAWL © Browne, Culligan & Phillips. NGSL-Spoken, NDL, TSL, BSL, FEL © Browne & Culligan. newgeneralservicelist.com. CC BY-SA 4.0').style.cssText='font-size:12px;text-align:center;opacity:.7';
 }
@@ -189,7 +211,7 @@ function nextPart(){
 let listY=0;  // место в списке частей, чтобы вернуться к нему после карточек
 function levelsScreen(name,y=0){
   app.textContent='';
-  el('h1',name+' '+fullNames[name]);
+  named('h1',name);
   for(const part of partsOf(name)){
     const done=progress[part.key];
     el('button',part.label+(done===undefined?` · ${part.words.length}`:` · ${done}/${part.words.length}`)).onclick=()=>start(part);
@@ -252,7 +274,7 @@ tg?.expand();
 // полный экран на телефоне; в старых версиях Telegram остаётся обычное окно
 if(tg?.isVersionAtLeast('8.0')&&/^(android|ios)/.test(tg.platform))tg.requestFullscreen();
 applyTheme();
-// новый раздел: добавьте файл сюда, а значок в order и sections
+// новый раздел: добавьте файл сюда, а значок в order, sections, fullNames и localNames
 const FILES={'📘':'ngsl.json','🗣':'ngsl-spoken.json','🎓':'tsl.json','🔬':'nawl.json','📅':'ngsl-supplemental.json','💼':'bsl.json','🏋':'fel.json','🧸':'ndl.json'};
 const get=f=>fetch('data/'+f,{cache:'no-cache'}).then(r=>r.json());
 Promise.all(Object.values(FILES).map(get)).then(lists=>{
