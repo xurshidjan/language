@@ -91,7 +91,8 @@ function game(){
     chosen=[null,null];
     const good=pair[0].word===pair[1].word;
     for(const x of pair){x.busy=true;x.b.className=good?'ok':'no'}
-    if(good)found++;else mistakes++;
+    // ошибка: слово, к которому искали пару (его нажали первым), идёт в «Повторить ошибки»
+    if(good)found++;else{mistakes++;remember(pair[1-c.side].word[2],false)}
     showStatus();
     setTimeout(()=>{
       if(!board.isConnected)return;  // из игры уже вышли
@@ -107,7 +108,8 @@ function game(){
     withIcon(el('h1','','win'),'award').setAttribute('aria-label','OK');
     withIcon(el('p',`${foundText[native]}: ${size}`),'check');
     withIcon(el('p',`${statText[native][2]}: ${mistakes}`),'x');
-    withIcon(el('button',againText[native]),'rotate-ccw').onclick=game;
+    if(learnedWords().length>=ROWS)withIcon(el('button',againText[native]),'puzzle').onclick=game;
+    reviewButton();
   }
   showStatus();fill();
   backTo(gamesScreen);
