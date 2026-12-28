@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='8.8';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='8.9';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 let timer,levels={},syn={},total=0,topics={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -34,6 +34,8 @@ function stopAll(){  // остановить звук и переход к сл�
 }
 // done вызывается, когда слово дозвучало
 function say(word,lang=target,done){
+  const slash=word.indexOf(' / ');
+  if(slash>0){say(word.slice(0,slash),lang,()=>say(word.slice(slash+3),lang,done));return}
   if(player){const old=player;player=null;old.pause()}
   // эти файлы названы с маленькой буквы, а GitHub различает регистр
   const text=word.replace(/ \(.*\)/,'').replace(/^(March|May|Земля|Yer|Dünya)$/,m=>m.toLowerCase());
@@ -180,13 +182,37 @@ function remember(id,good){
   }
   store('errors',errors);
 }
+// Чего нет в изучаемом языке, тому не учим: артикли a и the есть только в английском,
+// а в узбекском и турецком нет рода, поэтому «он», «она» и «оно» там одна карточка
+const ARTICLES=['6605','6654'];
+const genderless=()=>target==='uz'||target==='tr';
+const MERGED=[  // id: какие слова объединить; карточка получает первый id, её объяснение лежит в поле neutral
+  {id:['560','568','559'],en:'he / she / it',ru:'он / она / оно',uz:'u',tr:'o'},
+  {id:['828','1277','893'],en:'himself / herself / itself',ru:'сам / сама / само',uz:'o‘zi',tr:'kendisi'}
+];
+const mergedOf=id=>genderless()?MERGED.find(m=>m.id.includes(id)):undefined;
+// слова раздела для выбранной пары языков: {pair:[слово, перевод, id], level}
+function wordsOf(name){
+  const i=Object.keys(langs),out=[],seen=new Set();
+  (topics[name]||'').split(';').forEach((p,k)=>{
+    const w=p.split(',');
+    if(w.length<=i.length)return;
+    let id=w[i.length],pair=[w[i.indexOf(target)],w[i.indexOf(native)],id];
+    if(target!=='en'&&ARTICLES.includes(id))return;
+    const m=mergedOf(id);
+    if(m){
+      id=m.id[0];pair=[m[target],m[native],id];
+      if(seen.has(id))return;
+      seen.add(id);
+    }
+    out.push({pair,level:levels[name][k]});
+  });
+  return out;
+}
 // все слова всех разделов без повторов: [слово, перевод, id]
 function allPairs(){
-  const i=Object.keys(langs),byId=new Map();
-  for(const name of order)for(const p of (topics[name]||'').split(';')){
-    const w=p.split(',');
-    if(w.length>i.length)byId.set(w[i.length],[w[i.indexOf(target)],w[i.indexOf(native)],w[i.length]]);
-  }
+  const byId=new Map();
+  for(const name of order)for(const {pair} of wordsOf(name))byId.set(pair[2],pair);
   return byId;
 }
 function dueWords(){
@@ -203,12 +229,9 @@ function review(due){
 }
 let current='';  // открытый раздел; пусто во время повторения ошибок
 function partsOf(name){
-  const i=Object.keys(langs);
-  const rows=topics[name].split(';').map(p=>p.split(','));
-  const pair=w=>[w[i.indexOf(target)],w[i.indexOf(native)],w[i.length]];
-  const pool=rows.map(pair), n=settings.size, out=[];
-  for(const level of [...new Set(levels[name])].sort()){
-    const all=rows.filter((w,k)=>levels[name][k]===level).map(pair);
+  const rows=wordsOf(name),pool=rows.map(w=>w.pair),n=settings.size,out=[];
+  for(const level of [...new Set(rows.map(w=>w.level))].sort()){
+    const all=rows.filter(w=>w.level===level).map(w=>w.pair);
     for(let p=0;p*n<all.length;p++){
       out.push({name,pool,words:all.slice(p*n,p*n+n),
         key:target+name+(level==='A1'?'':level)+(p?'#'+p:'')+(n===20?'':':'+n),
@@ -241,12 +264,12 @@ const explainFiles={};
 function explain(id){
   const n=Math.floor(id/100);
   explainFiles[n]=explainFiles[n]||get(`explain/${n}.json`).catch(()=>({}));
-  return explainFiles[n].then(d=>d[id]);
+  return explainFiles[n].then(d=>mergedOf(id)?d[id].neutral:d[id]);
 }
 // Счётчики набора: n раз пройден до конца, ok верных с первого раза, no ошибок
 const statText={ru:['Повторов','Верно','Ошибок'],en:['Rounds','Correct','Wrong'],uz:['Takror','To‘g‘ri','Xato'],tr:['Tekrar','Doğru','Yanlış']};
 function statOf(key,size){
-  const done=progress[key];  // набор пройден до появления счётчиков: берём лучший результат
+  const done=progress[key]===undefined?undefined:Math.min(progress[key],size);  // набор пройден до появления счётчиков: берём лучший результат
   return stats[key]||(done===undefined?{n:0,ok:0,no:0}:{n:1,ok:done,no:size-done});
 }
 function count(what){
@@ -267,12 +290,18 @@ function showStats(row,s){
     row.append(withIcon(x,name));
   });
 }
+// «Он врач» и «Она врач» по-узбекски и по-турецки звучат одинаково: предупреждаем под примером
+const noGender={
+  ru:{uz:'В узбекском нет рода: «он» и «она» это одно слово u.',tr:'В турецком нет рода: «он» и «она» это одно слово o.'},
+  en:{uz:'Uzbek has no gender: “he” and “she” are the same word, u.',tr:'Turkish has no gender: “he” and “she” are the same word, o.'}
+};
+const heShe=/^\*?(Он|Она|He|She)\*? (?!\/)/;
 let listY=0;  // место в списке частей, чтобы вернуться к нему после карточек
 function levelsScreen(name,y=0){
   app.textContent='';
   named('h1',name);
   for(const part of partsOf(name)){
-    const done=progress[part.key];
+    const best=progress[part.key],done=best===undefined?best:Math.min(best,part.words.length);
     const b=el('button',part.label+(done===undefined?` · ${part.words.length}`:` · ${done}/${part.words.length}`));
     const row=document.createElement('small');
     showStats(row,statOf(part.key,part.words.length));b.append(row);b.onclick=()=>start(part);
@@ -315,6 +344,8 @@ function play(all,queue,score,mistakes){
     line(`*${word}*: `+(info[native]||right),native,'');
     line(info.ex[target],target,'ex');withIcon(box.lastChild,'quote');
     line(info.ex[native],native,'tr');
+    const note=noGender[native]?.[target];
+    if(note&&heShe.test(info.ex[native]))line(note,native,'note');
     const more=document.createElement('button');
     more.textContent=go[native];withIcon(more,'play');more.onclick=()=>{held=false;stopAll();go_on()};box.append(more);
     for(const x of buttons)if(!x.className)x.hidden=true;

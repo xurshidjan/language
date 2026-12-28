@@ -29,6 +29,7 @@ mark{background:none;color:var(--accent);font-weight:700}
 .def p{margin:12px 0}
 .def .ex{font-weight:600}
 .def .tr{margin-top:-8px;opacity:.75}
+.def .note{font-size:13px;opacity:.75}
 .def button{border-color:var(--accent);text-align:center}
 select{width:100%;padding:12px;font:inherit;color:inherit;background:var(--card);border:0;border-radius:12px}
 .ipa{text-align:center;margin-top:-28px;opacity:.75}
