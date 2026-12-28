@@ -10,6 +10,11 @@ body::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--top);ba
 nav{position:fixed;left:0;right:0;bottom:calc(12px + var(--bottom));display:flex;gap:10px;max-width:420px;margin:auto;padding:0 16px;pointer-events:none}
 nav[hidden]{display:none}
 nav button{flex:1;margin:0;padding:14px 8px;text-align:center;white-space:nowrap;font-weight:600;background:var(--accent);color:var(--bg);box-shadow:0 4px 14px #0005;pointer-events:auto}
+nav{justify-content:space-between}
+nav #back{flex:0 0 calc(50% - 5px)}
+/* «Домой»: квадратная кнопка только со значком */
+nav #home{flex:none;display:grid;place-items:center;width:54px;height:54px;padding:0}
+nav #home .icon{width:26px;height:26px;margin:0}
 nav button:focus-visible{border-color:var(--ink)}
 button{display:block;width:100%;text-align:left;margin:10px 0;padding:16px;font:inherit;color:inherit;background:var(--card);border:2px solid transparent;border-radius:14px;cursor:pointer}
 button:focus-visible{border-color:var(--accent)}

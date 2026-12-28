@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='10.3';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='10.4';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 // тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
 let timer,levels={},syn={},total=0,topics={},groups={},ipa=[],en=[];
@@ -18,7 +18,7 @@ const nav=document.getElementById('nav'),backText={ru:'Назад',en:'Back',uz:
 function backTo(screen){
   const [back,home]=nav.children;
   back.textContent=backText[native];withIcon(back,'arrow-left');back.onclick=screen;
-  home.textContent=homeText[native];withIcon(home,'house');home.onclick=menu;
+  home.textContent='';home.append(icon('house'));home.ariaLabel=home.title=homeText[native];home.onclick=menu;
   nav.hidden=false;
 }
 let native='ru',target='en';
