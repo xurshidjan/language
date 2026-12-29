@@ -17,7 +17,7 @@ def foreign(x,n):
     extra={'ru':'Ташкент Самарканд Стамбул Анкар Турци Узбекистан Лондон Париж Том Томом','uz':'Moskva Istanbul Turkiya Rossiya London Parij Tom Anna','tr':'Moskova Taşkent Semerkant Özbekistan Rusya Londra Paris Tom Anna'}[n]
     t=json.dumps(x,ensure_ascii=False).replace('_','')
     return [w for w in other|set(extra.split())|{'London','Paris','Tom','Laura','Rex','dollar'} if re.search(r'(?<!\w)'+re.escape(w)+(r'(?!\w)' if w in('Том','Tom','Anna') else ''),t)]
-ENGLISH=set("the a an am is are not isn’t aren’t i you he she it we they my your his its our their this that these those there have has do don’t and any of to in at under behind between near next what where whose who when why how much many can can’t does doesn’t because yes no s".split())
+ENGLISH=set("the a an am is are not isn’t aren’t i you he she it we they my your his its our their this that these those there have has do don’t and any of to in at under behind between near next what where whose who when why how much many can can’t does doesn’t because always usually often sometimes never every now let’s please yes no s".split())
 def unmarked(s,n):
     '''Изучаемый язык внутри объяснения стоит в _…_ или *…*, чтобы ученик отличал его с первого взгляда'''
     out='';key=own=False
