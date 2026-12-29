@@ -271,3 +271,7 @@ progress::-moz-progress-bar{background:var(--ok)}
 .after>span{flex:1;min-width:0;overflow-wrap:anywhere}
 .must h2 .icon{color:var(--no)}
 .must p{margin:4px;line-height:1.45}
+/* уроки: изучаемый язык всегда курсивом, внутри объяснения ещё и цветом */
+em[lang],mark[lang],.forms [lang],.mistakes [lang],.lesson small[lang],.rule~.rows div[lang]{font-style:italic}
+.rule~.rows small{font-style:normal}
+em[lang]{color:var(--accent)}

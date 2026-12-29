@@ -1,6 +1,6 @@
 // «Уроки» → «Грамматика», пока только для тестовой версии. План тем лежит в docs/plan.md.
 // data/grammar/<изучаемый>.json: [{id,level,sample,title,rule,examples,tasks}], объяснения на каждом родном языке свои.
-// rule[родной]: строки, {head:подзаголовок}, {table:[[изучаемый,родной]]} и {mistakes:[[неверно,верно,почему]]}. В тексте *слово* это изучаемый язык, **слово** важное.
+// rule[родной]: строки, {head:подзаголовок}, {table:[[изучаемый,родной]]} и {mistakes:[[неверно,верно,почему]]}. Разметка текста описана у rich().
 // tasks: {q:'… ___ …',o:[верный,неверный,…],tr,why} выбрать слово, {build:[слова по порядку],end,tr,why} собрать предложение.
 // id урока не менять: по нему хранится результат
 // Общие английские тексты (sample, examples, tasks) содержат подстановки: {city}, {boy}. Ученик видит города и имена своей страны,
@@ -39,13 +39,18 @@ function grammarButton(){
   if(hasGrammar()){b.onclick=grammarScreen;return}
   b.disabled=true;b.classList.add('soon');const n=document.createElement('small');n.textContent=grammarSoon[native];b.append(n);
 }
-// текст с выделением: *изучаемый язык*, **важное**
+// текст с выделением: _изучаемый язык_, *ключевое слово на изучаемом*, **важное**. Знаки можно вкладывать: _I *live* here_
+const bare=s=>s.replace(/[*_]/g,'');
 function rich(parent,text){
-  text=text.replace(/(^|[\s*(])-(?=\p{L})/gu,'$1-\u2060');  // окончание -lar не рвём после дефиса
-  for(const part of text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/)){
-    const strong=part.startsWith('**'),mark=!strong&&part.startsWith('*');
-    if(!strong&&!mark){parent.append(part);continue}
-    const e=document.createElement(strong?'b':'mark');e.textContent=part.replace(/\*/g,'');if(mark)e.lang=target;parent.append(e);
+  text=text.replace(/(^|[\s*_(])-(?=\p{L})/gu,'$1-\u2060');  // окончание -lar не рвём после дефиса
+  const on={};
+  for(const part of text.split(/(\*\*|\*|_)/)){
+    if(part==='**'||part==='*'||part==='_'){on[part]=!on[part];continue}
+    if(!part)continue;
+    let e=part;
+    if(on['*']||on._){e=document.createElement(on['*']?'mark':'em');e.lang=target;e.textContent=part}
+    if(on['**']){const b=document.createElement('b');b.append(e);e=b}
+    parent.append(e);
   }
   return parent;
 }
@@ -68,18 +73,18 @@ async function grammarScreen(){
   grammarBook[book].forEach((x,i)=>{
     if(x.level!==level)el('h2',level=x.level,'level');
     const b=el('button','','named lesson'),text=document.createElement('span'),sample=document.createElement('small'),n=document.createElement('b'),done=grammarDone[x.id];
-    n.textContent=i+1;text.textContent=x.title[native];sample.textContent=x.sample;sample.lang=target;text.append(sample);b.append(n,text);
+    n.textContent=i+1;rich(text,x.title[native]);sample.textContent=x.sample;sample.lang=target;text.append(sample);b.append(n,text);
     if(done){const m=document.createElement('i');m.textContent=`${done[0]}/${done[1]}`;b.append(m,icon('check'))}
     b.onclick=()=>lessonScreen(x);
   });
 }
 function lessonScreen(x){
   stopAll();phraseScreen++;app.textContent='';scrollTo(0,0);
-  el('h1',x.title[native],'title');
-  if(TEST){const b=reportButton([x.sample,x.title[native],x.id],'урок');app.append(b)}
+  rich(el('h1','','title'),x.title[native]);
+  if(TEST){const b=reportButton([x.sample,bare(x.title[native]),x.id],'урок');app.append(b)}
   for(const part of x.rule[native]){
     if(typeof part==='string'){rich(el('p','','rule'),part);continue}
-    if(part.head){el('h2',part.head,'level');continue}
+    if(part.head){rich(el('h2','','level'),part.head);continue}
     if(part.mistakes){
       el('h2',mistakesText[native],'level');const list=el('ul','','rows mistakes');
       for(const [no,yes,why] of part.mistakes){
@@ -110,7 +115,7 @@ function nextLesson(x){
   const list=grammarBook[target],after=list[list.indexOf(x)+1];
   if(!after)return;
   const b=el('button','','named after'),text=document.createElement('span'),small=document.createElement('small');
-  small.textContent=nextLessonText[native];text.append(small,after.title[native]);b.append(text,icon('arrow-right'));
+  small.textContent=nextLessonText[native];text.append(small);rich(text,after.title[native]);b.append(text,icon('arrow-right'));
   b.onclick=()=>grammarDone[x.id]?lessonScreen(after):needPractice(x);
 }
 function needPractice(x){
@@ -194,7 +199,7 @@ function lessonResult(x,good,total){
   const old=grammarDone[x.id];
   if(!old||good/total>=old[0]/old[1]){grammarDone[x.id]=[good,total];store('grammar',grammarDone)}
   withIcon(el('div','','win'),good===total?'trophy':'check');
-  el('p',x.title[native],'result');
+  rich(el('p','','result'),x.title[native]);
   el('p',`${firstTryText[native]}: ${good} / ${total}`,'result');
   nextLesson(x);
   withIcon(el('button',practiceAgain[native]),'rotate-ccw').onclick=()=>practice(x);
