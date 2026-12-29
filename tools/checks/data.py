@@ -62,7 +62,7 @@ for f in sorted(glob.glob('data/grammar/*.json')):
                 for x in texts:
                     if any(len(re.findall(k,x))%2 for k in(r'\*\*',r'(?<!\*)\*(?!\*)','_')):no(f'непарные знаки ({n}): {x}')
                 for a,_ in p.get('table',[]) if isinstance(p,dict) else []:
-                    if re.search(r'[a-zçğıöşü‘]' if lang=='ru' else r'[а-яё‘]' if lang=='tr' else r'[а-яёğıçşöü]' if lang=='uz' else r'[а-яё‘ğıçöü]',a.lower()) and not any(v in a for v in LOCAL[n].values()):no(f'в левом столбце не изучаемый язык ({n}): {a}')
+                    if re.search(r'[a-zçğıöşü‘]' if lang=='ru' else r'[а-яё‘]' if lang=='tr' else r'[а-яёğıçşöü]' if lang=='uz' else r'[а-яё‘ğıçöü]',re.sub(r'\{\w+\}','',a).lower()) and not any(v in a for v in LOCAL[n].values()):no(f'в левом столбце не изучаемый язык ({n}): {a}')
                 if isinstance(p,dict) and 'mistakes' in p:
                     for a,y,_ in p['mistakes']:
                         if a==y.replace('*',''):no(f'ошибка не отличается от верного ({n}): {a}')
