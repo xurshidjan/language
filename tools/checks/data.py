@@ -11,14 +11,14 @@ def local(s,no):
             if k not in v:no(f'нет подстановки {k} для {n}')
     if re.search(r'\b(London|Paris|Tashkent|Moscow|Istanbul|Turkey|Russia|Uzbekistan|Moskova|Taşkent|İstanbul|Türkiye|Rusya|Özbekistan|Tom|Anna|Ali|dollars?|Москв\w*|Росси\w*|Ташкент\w*|Самарканд\w*|Лондон\w*|Стамбул\w*|Анна|Антон|Toshkent|Samarqand|Moskva|Rossiya|Angliya|Turkiya|Emma|Ayshe)\b',s):no(f'место или имя без подстановки: {s}')
     for m in re.finditer(r"(?<=[\w,] )[*]*([A-ZÇĞİÖŞÜА-ЯЁ][\w’]*)",re.sub(r'\{\w+\}','x',s)):
-        if m[1] not in('I','I’m','English'):no(f'«{m[1]}»: имя или место без подстановки: {s}')
+        if m[1] not in('I','I’m','English','TV'):no(f'«{m[1]}»: имя или место без подстановки: {s}')
 def foreign(x,n):
     '''В тексте на родном языке и в правиле не должно быть городов, стран и имён из чужих наборов'''
     other={w for m,v in LOCAL.items() if m!=n for w in v.values()}-set(LOCAL[n].values())
     extra={'ru':'Ташкент Самарканд Стамбул Анкар Турци Узбекистан Лондон Париж Том Томом','uz':'Moskva Istanbul Turkiya Rossiya London Parij Tom Anna','en':'Moscow Tashkent Samarkand Istanbul Ankara Russia Uzbekistan Maria','tr':'Moskova Taşkent Semerkant Özbekistan Rusya Londra Paris Tom Anna'}[n]
     t=json.dumps(x,ensure_ascii=False).replace('_','')
     return [w for w in other|set(extra.split())|({'Paris','Laura','dollar'} if n=='en' else {'London','Paris','Tom','Laura','Rex','dollar'}) if re.search(r'(?<!\w)'+re.escape(w)+(r'(?!\w)' if w in('Том','Tom','Anna') else '(?!n)' if w=='Russia' else ''),t)]
-ENGLISH=set("the a an am is are not isn’t aren’t i you he she it we they my your his its our their this that these those there have has do don’t and any of to in at under behind between near next what where whose who when why how much many can can’t does doesn’t because always usually often sometimes never every now let’s please yes no s".split())
+ENGLISH=set("the a an am is are not isn’t aren’t i you he she it we they my your his its our their this that these those there have has do don’t and any of to in at under behind between near next what where whose who when why how much many can can’t does doesn’t because always usually often sometimes never every now let’s please yes no s was were wasn’t weren’t did didn’t went saw had ago yesterday".split())
 TURKISH=set("ben benim onlar bunlar şunlar ve ne var yok mi mu evet hayır kitap ev evde evler anne anneler araba değilim geliyorum".split())
 UZBEK=set("men sen u biz ular kitob uy choy bor yo‘q emas kim nima qayerda qayerga qayerdan qachon nega qanday nechta qancha bu shu bular menda menga mendan meni mening maktab ona onam keling kel".split())
 def unmarked(s,n,lang):
