@@ -15,9 +15,9 @@ def local(s,no):
 def foreign(x,n):
     '''В тексте на родном языке и в правиле не должно быть городов, стран и имён из чужих наборов'''
     other={w for m,v in LOCAL.items() if m!=n for w in v.values()}-set(LOCAL[n].values())
-    extra={'ru':'Ташкент Самарканд Стамбул Анкар Турци Узбекистан Лондон Париж Том Томом','uz':'Moskva Istanbul Turkiya Rossiya London Parij Tom Anna','tr':'Moskova Taşkent Semerkant Özbekistan Rusya Londra Paris Tom Anna'}[n]
+    extra={'ru':'Ташкент Самарканд Стамбул Анкар Турци Узбекистан Лондон Париж Том Томом','uz':'Moskva Istanbul Turkiya Rossiya London Parij Tom Anna','en':'Moscow Tashkent Samarkand Istanbul Ankara Russia Uzbekistan Maria','tr':'Moskova Taşkent Semerkant Özbekistan Rusya Londra Paris Tom Anna'}[n]
     t=json.dumps(x,ensure_ascii=False).replace('_','')
-    return [w for w in other|set(extra.split())|{'London','Paris','Tom','Laura','Rex','dollar'} if re.search(r'(?<!\w)'+re.escape(w)+(r'(?!\w)' if w in('Том','Tom','Anna') else ''),t)]
+    return [w for w in other|set(extra.split())|({'Paris','Laura','dollar'} if n=='en' else {'London','Paris','Tom','Laura','Rex','dollar'}) if re.search(r'(?<!\w)'+re.escape(w)+(r'(?!\w)' if w in('Том','Tom','Anna') else ''),t)]
 ENGLISH=set("the a an am is are not isn’t aren’t i you he she it we they my your his its our their this that these those there have has do don’t and any of to in at under behind between near next what where whose who when why how much many can can’t does doesn’t because always usually often sometimes never every now let’s please yes no s".split())
 TURKISH=set("ben benim onlar bunlar şunlar ve ne var yok mi mu evet hayır kitap ev evde evler anne anneler araba değilim geliyorum".split())
 def unmarked(s,n,lang):
@@ -29,7 +29,7 @@ def unmarked(s,n,lang):
         elif p!='**' and not key and not own:out+=p+' '
     for w in re.findall(r"(?<![\w’‘-])[^\W\d_]+(?:[’‘][^\W\d_]+)*",out):
         if lang=='tr':
-            if re.fullmatch(r'[a-zçğıöşü’]+',w.lower().replace('i̇','i')) and (n=='ru' or w.lower() in TURKISH or re.search('[çğışöü]',w.lower())):return w
+            if re.fullmatch(r'[a-zçğıöşü’]+',w.lower().replace('i̇','i')) and (n=='ru' or w.lower() in TURKISH or n=='en' and w.lower() in('bu','kim','sen','biz','siz','o') or re.search('[çğışöü]',w.lower())):return w
         elif w not in('i','s') and re.fullmatch(r'[a-z]+(?:[’‘][a-z]+)*',w.lower()) and (n=='ru' or w.lower() in ENGLISH):return w
 def plain_parts(l,n):
     yield l['title'][n]
@@ -40,7 +40,7 @@ def plain_parts(l,n):
             for r in p.get('table') or p['mistakes']:yield r[-1]
     for t in l['tasks']:yield t['why'][n]
 for f in sorted(glob.glob('data/grammar/*.json')):
-    lang=f.split('/')[-1][:-5];LOCAL=LOCALS[lang];own={'ru','en','uz','tr'}-{lang};own-={'en'};ids=set()
+    lang=f.split('/')[-1][:-5];LOCAL=LOCALS[lang];own=set(LOCAL);ids=set()
     for l in json.load(open(f,encoding='utf-8')):
         i=l['id']
         def no(x):bad.append(f'{i}: {x}')

@@ -4,17 +4,18 @@
 // tasks: {q:'… ___ …',o:[верный,неверный,…],tr,why} выбрать слово, {build:[слова по порядку],end,tr,why} собрать предложение.
 // id урока не менять: по нему хранится результат
 // Общие тексты на изучаемом языке (sample, examples, tasks) содержат подстановки: {city}, {boy}. Ученик видит города и имена своей страны,
-// переводы и объяснения на его языке пишутся сразу с ними. LOCAL[изучаемый][родной], имена пишутся так, как в изучаемом языке
+// переводы и объяснения на его языке пишутся сразу с ними. LOCAL[изучаемый][родной], имена пишутся так, как в изучаемом языке.
+// Уроки есть только для пар языков, которые здесь записаны
 const LOCAL={en:{
   ru:{city:'Moscow',city2:'Kazan',country:'Russia',boy:'Anton',girl:'Anna',girl2:'Maria',man:'Ivan',dog:'Sharik'},
   uz:{city:'Tashkent',city2:'Samarkand',country:'Uzbekistan',boy:'Aziz',girl:'Laylo',girl2:'Nodira',man:'Ali',dog:'Olapar'},
   tr:{city:'Istanbul',city2:'Ankara',country:'Turkey',boy:'Emre',girl:'Ayşe',girl2:'Zeynep',man:'Ali',dog:'Karabaş'}
 },tr:{
   ru:{city:'Moskova',city2:'Kazan',country:'Rusya',boy:'Anton',girl:'Anna',girl2:'Mariya',man:'İvan',dog:'Şarik'},
-  uz:{city:'Taşkent',city2:'Semerkant',country:'Özbekistan',boy:'Aziz',girl:'Laylo',girl2:'Nodira',man:'Ali',dog:'Olapar'}
+  uz:{city:'Taşkent',city2:'Semerkant',country:'Özbekistan',boy:'Aziz',girl:'Laylo',girl2:'Nodira',man:'Ali',dog:'Olapar'},
+  en:{city:'Londra',city2:'Oxford',country:'İngiltere',boy:'Tom',girl:'Emma',girl2:'Kate',man:'Jack',dog:'Rex'}
 }};
 const localize=list=>JSON.parse(JSON.stringify(list).replace(/\{(\w+)\}/g,(m,k)=>LOCAL[target][native]?.[k]||m));
-const GRAMMAR=['en','tr'];  // для каких изучаемых языков есть уроки
 const grammarText={ru:'Грамматика',en:'Grammar',uz:'Grammatika',tr:'Dil Bilgisi'};
 const grammarSoon={ru:'Для этого языка уроков пока нет',en:'No lessons for this language yet',uz:'Bu til uchun darslar hali yo‘q',tr:'Bu dil için henüz ders yok'};
 const grammarOffline={ru:'Не удалось загрузить уроки. Проверьте интернет.',en:'Could not load the lessons. Check your connection.',uz:'Darslarni yuklab bo‘lmadi. Internetni tekshiring.',tr:'Dersler yüklenemedi. İnternetinizi kontrol edin.'};
@@ -36,7 +37,7 @@ const grammarRaw={},grammarBook={};  // {изучаемый:[уроки]}: ка�
 const grammarOf={};
 let grammarDone=load('grammar');  // {id урока:[верно с первого раза, всего]}, лучший результат
 let grammarPaused=load('grammarPaused');  // {id урока:{q:[номера оставшихся заданий],m:[номера, где была ошибка]}}, прерванные упражнения
-const hasGrammar=()=>GRAMMAR.includes(target)&&native!=='en';
+const hasGrammar=()=>!!LOCAL[target]?.[native];
 function grammarButton(){
   const b=withIcon(el('button',grammarText[native]),'book-open');
   if(hasGrammar()){b.onclick=grammarScreen;return}

@@ -1,6 +1,6 @@
 // Каждый урок каждого изучаемого языка на каждом родном: сначала все ответы неверные, потом все верные. Итог 0 из всех, потом повтор без ошибок
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();
-await Promise.all(['en ru','en uz','en tr','tr ru','tr uz'].map(async pair=>{const [g,n]=pair.split(' ');const p=await b.newPage({viewport:{width:360,height:740}});p.on('pageerror',e=>console.log('ERR',n,e.message));
+await Promise.all(['en ru','en uz','en tr','tr ru','tr uz','tr en'].map(async pair=>{const [g,n]=pair.split(' ');const p=await b.newPage({viewport:{width:360,height:740}});p.on('pageerror',e=>console.log('ERR',n,e.message));
 await p.addInitScript(()=>{const s=setTimeout;window.setTimeout=(f,t,...a)=>s(f,t===1100?0:t,...a)}); // не ждать секунду после верного ответа
 await p.route('**telegram.org/**',r=>r.abort());await p.route('**firebasedatabase**',r=>r.abort());await p.goto('http://127.0.0.1:8124/language/test/');await p.waitForSelector('footer');
 const r=await p.evaluate(async([g,n])=>{target=g;const bad=[];for(const m of [...Object.keys(LOCAL[g]),n]){native=m;await grammarScreen();if(!JSON.stringify(grammarBook[g].map(x=>x.examples)).includes(LOCAL[g][m].girl)||/\{\w+\}/.test(JSON.stringify(grammarBook[g])))bad.push('примеры не из местности ученика: '+m)} // родной язык меняют без перезапуска
