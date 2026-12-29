@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='12.1';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='12.2';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 // тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
 let timer,levels={},syn={},total=0,topics={},groups={},ipa=[],en=[];
@@ -146,11 +146,12 @@ function pickButton(text,lang,iconName){
   b.append(t);if(iconName)b.append(icon(iconName));
   return b;
 }
-function picker(label,value,set){
-  el('p',label);
+function picker(row,label,value,set){
+  const box=document.createElement('div'),name=document.createElement('p');
+  name.textContent=label;
   const b=pickButton(langs[value],value,'chevron-down');b.ariaLabel=`${label}: ${langs[value]}`;
   b.onclick=()=>choose(label,Object.keys(langs).map(k=>({value:k,text:langs[k],lang:k})),value,set);
-  app.append(b);
+  box.append(name,b);row.append(box);
 }
 // короткие названия (для кнопки «Продолжить») и полные (для списка)
 // эмодзи здесь только внутренние метки разделов (на них завязан сохранённый прогресс), на экране их значки из topicIcons
@@ -218,8 +219,9 @@ function projectScreen(){
 function menu(){
   stopAll();
   app.textContent='';nav.hidden=true;
-  picker({ru:"Мой язык",en:"My language",uz:"Mening tilim",tr:"Dilim"}[native],native,v=>{if(v===target)target=native;native=v;menu()});
-  picker({ru:"Учу",en:"Learning",uz:"O‘rganaman",tr:"Öğreniyorum"}[native],target,v=>{if(v===native)native=target;target=v;menu()});
+  const pair=el('div','','languages');  // два языка в один ряд
+  picker(pair,{ru:"Мой язык",en:"My language",uz:"Mening tilim",tr:"Dilim"}[native],native,v=>{if(v===target)target=native;native=v;menu()});
+  picker(pair,{ru:"Учу",en:"Learning",uz:"O‘rganaman",tr:"Öğreniyorum"}[native],target,v=>{if(v===native)native=target;target=v;menu()});
   try{localStorage[DISK+'native']=native;localStorage[DISK+'target']=target}catch(e){}
   const words=el('button','','named'),text=document.createElement('span'),amount=document.createElement('small');
   text.textContent=wordsText[native];amount.className='amount';amount.textContent=`${amountText[native]}: ${countWords()}`;
