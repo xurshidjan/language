@@ -50,7 +50,7 @@ function spellGame(){
     const pair=queue[done];
     spellTask(board,pair,known,n=>{
       mistakes++;clockRow.show();
-      if(n===SPELL_ERRORS)remember(pair[2],false,true);
+      if(n===SPELL_ERRORS)remember(pair[2],false,'s');
     },()=>{
       done++;clockRow.show();
       const total=clockRow.time();

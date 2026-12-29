@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='11.5';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='11.6';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 // тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
 let timer,levels={},syn={},total=0,topics={},groups={},ipa=[],en=[];
@@ -264,15 +264,17 @@ const go={ru:'Продолжить',en:'Continue',uz:'Davom etish',tr:'Devam et'
 const reviewText={ru:'Повторить ошибки',en:'Review mistakes',uz:'Xatolarni takrorlash',tr:'Hataları tekrarla'};
 // Ошибки: errors[язык][id слова]={n:сколько раз подряд вспомнили, t:когда повторить}
 const DAYS=[1,3,7];  // через сколько дней повторять; после последнего раза слово считается выученным
-// spell: ошибка из игры «Собери слово», такое слово и повторять нужно набором букв (поле s)
-function remember(id,good,spell){
+// kind: из какой игры ошибка, так её и повторяем. 's': «Собери слово», набором букв; 'f': «Вставь слово», вставкой в предложение.
+// Если есть обе отметки, слово нужно набрать
+function remember(id,good,kind){
   const list=errors[target]=errors[target]||{};
   const n=good?list[id].n+1:0;
   if(n>DAYS.length)delete list[id];
   else{
     const d=new Date();
     if(n){d.setHours(0,0,0,0);d.setDate(d.getDate()+DAYS[n-1])}
-    list[id]={n,t:+d,...(spell||list[id]?.s)&&{s:1}};
+    const old=list[id]||{};
+    list[id]={n,t:+d,...(kind==='s'||old.s)&&{s:1},...(kind==='f'||old.f)&&{f:1}};
   }
   store('errors',errors);
 }
@@ -515,12 +517,22 @@ function play(all,queue,score,mistakes){
   if(!current&&errors[target]?.[id]?.s){  // слово из «Собери слово»: повторяем набором букв
     const board=el('div','','spell');
     if(TEST)app.append(reportButton(queue[0]));
-    spellTask(board,queue[0],learnedWords(),n=>{if(n===1)remember(id,false,true)},wrong=>{
+    spellTask(board,queue[0],learnedWords(),n=>{if(n===1)remember(id,false,'s')},wrong=>{
       const good=!wrong,rest=queue.slice(1);
       if(good&&!repeat)remember(id,true);
       countWord(id,good);
       if(!good)rest.push([word,right,id,true]);
       timer=setTimeout(()=>play(all,rest,score+(good&&!repeat?1:0),mistakes+(good?0:1)),700);
+    });
+    return;
+  }
+  if(!current&&errors[target]?.[id]?.f){  // слово из «Вставь слово»: повторяем вставкой в предложение
+    fillTask(el('div','','spell fill'),queue[0],all,good=>{
+      const rest=queue.slice(1);
+      if(!good)remember(id,false,'f');else if(!repeat)remember(id,true);
+      countWord(id,good);
+      if(!good)rest.push([word,right,id,true]);
+      return ()=>play(all,rest,score+(good&&!repeat?1:0),mistakes+(good?0:1));
     });
     return;
   }
