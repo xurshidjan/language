@@ -254,3 +254,6 @@ progress::-moz-progress-bar{background:var(--ok)}
 .choices .no{background:var(--no);color:#fff}
 .result{text-align:center}
 .task-choices{grid-template-columns:repeat(3,minmax(0,1fr));align-content:end}
+.task-choices button{overflow-wrap:normal;hyphens:none}
+.task-choices.stacked{grid-template-columns:1fr}
+.task-choices.stacked button{min-height:48px}

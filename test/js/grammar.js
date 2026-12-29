@@ -28,6 +28,7 @@ function grammarButton(){
 }
 // текст с выделением: *изучаемый язык*, **важное**
 function rich(parent,text){
+  text=text.replace(/(^|[\s*(])-(?=\p{L})/gu,'$1-\u2060');  // окончание -lar не рвём после дефиса
   for(const part of text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/)){
     const strong=part.startsWith('**'),mark=!strong&&part.startsWith('*');
     if(!strong&&!mark){parent.append(part);continue}
@@ -112,7 +113,8 @@ function practice(x){
   next();
 }
 function pickTask(t,line,keys,finish){
-  const [a,b]=t.q.split('___'),gap=document.createElement('span');gap.className='gap';line.append(a,gap,b);
+  const [a,b]=t.q.split('___'),gap=document.createElement('span');gap.className='gap';
+  const tail=b.match(/^\S*/)[0],hold=document.createElement('span');hold.style.whiteSpace='nowrap';hold.append(gap,tail);line.append(a,hold,b.slice(tail.length));  // точка не уходит на новую строку
   keys.className='choices task-choices';
   for(const w of mix([...t.o])){
     const k=document.createElement('button');k.textContent=w;k.lang=target;keys.append(k);
@@ -122,6 +124,7 @@ function pickTask(t,line,keys,finish){
       gap.textContent=t.o[0];gap.classList.add('ok');finish(ok);
     };
   }
+  if([...keys.children].some(k=>k.scrollWidth>k.clientWidth))keys.classList.add('stacked');  // длинное слово не рвём, варианты столбиком
 }
 // слова переставляются нажатием: снизу в строку и обратно; когда стоят все, ответ проверяется
 function buildTask(t,line,keys,finish){
