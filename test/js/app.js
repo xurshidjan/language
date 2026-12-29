@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='11.1';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='11.4';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 // тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
 let timer,levels={},syn={},total=0,topics={},groups={},ipa=[],en=[];
@@ -56,6 +56,7 @@ function speak(text,lang,done){
 }
 // Новый пункт настроек: добавьте строку в options (values: варианты по кругу, с list:true выбор из списка)
 const options=[
+  {key:'scale',values:[70,80,90,100,110,120,130,140],step:true,normal:100,label:{ru:'Размер интерфейса',en:'Interface size',uz:'Interfeys o‘lchami',tr:'Arayüz boyutu'}},
   {key:'size',values:[20,30,40,50,60,70,80,90,100],list:true,label:{ru:'Карточек за раз',en:'Cards per set',uz:'Bir martada kartalar',tr:'Set başına kart'}},
   {key:'auto',values:[false,true],label:{ru:'Автовоспроизведение',en:'Autoplay audio',uz:'Avtomatik ovoz',tr:'Otomatik ses'}},
   {key:'listen',values:[false,true],label:{ru:'На слух (слово скрыто)',en:'Listening (word hidden)',uz:'Tinglab topish (so‘z yashirin)',tr:'Dinleme (kelime gizli)'}},
@@ -71,8 +72,16 @@ const sure={ru:'Нажмите ещё раз',en:'Tap again',uz:'Yana bosing',tr
 function load(k){try{return JSON.parse(localStorage[DISK+k]||'{}')}catch(e){return{}}}
 function store(k,v){try{localStorage[DISK+k]=JSON.stringify(v)}catch(e){}}
 let settings=load('settings'),progress=load('progress'),stats=load('stats'),wordStats=load('wordStats'),errors=load('errors'),paused=load('paused'),best=load('best'),topic='';
-for(const o of options)if(!o.values.includes(settings[o.key]))settings[o.key]=o.values[0];
-function applyTheme(){document.documentElement.dataset.theme=settings.theme}
+for(const o of options)if(!o.values.includes(settings[o.key]))settings[o.key]=o.normal||o.values[0];
+function applyTheme(){document.documentElement.dataset.theme=settings.theme;applyScale()}
+// Масштаб: zoom увеличивает всё сразу, шрифты и кнопки. Размеры экрана для css считаем сами (--H, --W),
+// потому что 100vh внутри zoom разные браузеры понимают по-разному
+function applyScale(){
+  const s=document.documentElement.style,z=settings.scale/100;
+  s.zoom=z;s.setProperty('--zoom',z);
+  s.setProperty('--H',innerHeight/z+'px');s.setProperty('--W',innerWidth/z+'px');
+}
+addEventListener('resize',applyScale);
 function show(v){
   const name={true:'toggle-right',false:'toggle-left',auto:'sun-moon',light:'sun',dark:'moon'}[v];
   if(!name){const e=document.createElement('span');e.textContent=v>=10?v:v+'×';return e}
@@ -83,6 +92,17 @@ function settingsScreen(){
   app.textContent='';
   withIcon(el('h1',titles[native]),'settings');
   for(const o of options){
+    if(o.step){  // меньше и больше: размер меняется сразу
+      const row=el('div','','option step'),name=document.createElement('span'),value=document.createElement('span'),keys=document.createElement('div');
+      name.textContent=o.label[native];value.textContent=settings[o.key]+'%';row.append(name,keys);
+      const button=(d,i)=>{
+        const b=document.createElement('button'),v=o.values[o.values.indexOf(settings[o.key])+d];
+        b.append(icon(i));b.ariaLabel=`${o.label[native]} ${d<0?'−':'+'}`;b.disabled=v===undefined;
+        b.onclick=()=>{settings[o.key]=v;store('settings',settings);applyTheme();settingsScreen()};keys.append(b);
+      };
+      button(-1,'minus');keys.append(value);button(1,'plus');
+      continue;
+    }
     if(o.list){  // у каждого размера набора своя статистика: размер входит в ключ набора (см. partsOf)
       const b=el('button',o.label[native],'option');b.append(show(settings[o.key]));
       b.onclick=()=>choose(o.label[native],o.values.map(v=>({value:v,text:v})),settings[o.key],v=>{
@@ -108,17 +128,17 @@ function settingsScreen(){
 // окно выбора внутри приложения вместо системного; items: {value,text,lang}, lang добавляет флаг
 function choose(title,items,value,set){
   const d=document.createElement('dialog'),h=document.createElement('h2');
-  h.textContent=title;d.append(h);d.ariaLabel=title;
+  const box=document.createElement('div');d.append(box);  // поля внутри box: нажатие по самому d это нажатие мимо окна
+  h.textContent=title;box.append(h);d.ariaLabel=title;
   for(const x of items){
     const b=pickButton(x.text,x.lang,x.value===value?'check':'');
     b.setAttribute('aria-pressed',x.value===value);b.autofocus=x.value===value;
-    b.onclick=()=>{d.close();if(x.value!==value)set(x.value)};d.append(b);
+    b.onclick=()=>{d.close();if(x.value!==value)set(x.value)};box.append(b);
   }
-  d.onclick=e=>{if(e.target===d&&!inside(d,e))d.close()};  // нажатие мимо окна закрывает его
+  d.onclick=e=>{if(e.target===d)d.close()};  // нажатие мимо окна закрывает его
   d.onclose=()=>d.remove();
   document.body.append(d);d.showModal();
 }
-function inside(d,e){const r=d.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom}
 function pickButton(text,lang,iconName){
   const b=document.createElement('button'),t=document.createElement('span');
   b.className='pick';t.textContent=text;
@@ -174,6 +194,7 @@ function wordsScreen(){
   reviewButton();
   named('button','📚').onclick=projectScreen;
   gamesButton();
+  if(TEST)reportsButton();
   backTo(menu);
 }
 function reviewButton(){
@@ -490,6 +511,7 @@ function play(all,queue,score,mistakes){
   const [word,right,id,repeat]=queue[0];
   backTo(()=>{stopAll();if(current)levelsScreen(current,listY,group);else wordsScreen()});
   withIcon(el('p',String(queue.length)),'layers');
+  if(TEST)app.append(reportButton(queue[0]));
   // режим «на слух»: слово, транскрипция и синоним видны только после ответа
   const listen=settings.listen,hints=[];
   const wordRow=el('div','','word'),wordBox=document.createElement('span');
