@@ -197,3 +197,24 @@ main:has(.spell){box-sizing:border-box;min-height:calc(var(--H) - var(--top));di
 .languages .flag{width:28px;height:21px}
 .languages .icon{width:16px;height:16px}
 @container (max-width:158px){.languages .icon{display:none}}
+
+/* уроки: разговорник */
+.title{font-size:min(30px,calc(var(--W)*.082));overflow-wrap:anywhere}
+.find{box-sizing:border-box;width:100%;margin:0 0 6px;padding:14px 16px;font:inherit;color:inherit;background:var(--card);border:2px solid transparent;border-radius:14px;outline:0}
+.find:focus{border-color:var(--accent)}
+.phrases .named>.icon{color:var(--accent)}
+.phrase{display:flex;align-items:center;gap:2px;margin:10px 0;padding-right:6px;background:var(--card);border-radius:14px}
+.phrase>button{margin:0;background:none}
+.phrase>button:first-child{flex:1;min-width:0;padding:14px 4px 14px 14px;font-weight:600;overflow-wrap:anywhere}
+.phrase small{display:block;margin-top:4px;font-size:15px;font-weight:400;opacity:.75}
+button.tool{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;color:var(--accent)}
+.tool .icon{margin:0;width:22px;height:22px}
+.star[aria-pressed=true] .icon{fill:currentColor}
+.large{overflow:hidden auto;width:calc(100% - 24px);height:calc(var(--H) - var(--top) - var(--bottom) - 24px)}
+.large>div{box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;text-align:center}
+.large .big{margin:auto 0 12px;padding-top:44px;font-size:min(40px,calc(var(--W)*.105));line-height:1.25;font-weight:700;overflow-wrap:anywhere;hyphens:auto}
+.large .big+p{margin:0 0 auto;font-size:19px;opacity:.75}
+.tools{display:flex;justify-content:center;gap:min(20px,4%);padding-top:20px}
+.tools .tool{flex:0 1 56px;min-width:0;height:56px;margin:0;background:var(--card)}
+.tools .icon{width:26px;height:26px}
+.nosound{position:fixed;left:50%;bottom:calc(100px + var(--bottom));transform:translateX(-50%);width:max-content;max-width:80%;margin:0;padding:10px 16px;font-size:15px;text-align:center;color:var(--bg);background:var(--ink);border-radius:12px;z-index:2}
