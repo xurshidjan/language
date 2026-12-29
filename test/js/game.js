@@ -56,14 +56,17 @@ const GAMES={
   // replay: ошибки исправляются так же, как в игре, поэтому повтор в «Мини-играх»
   // score: результат это очки, а не время; min: сколько изученных слов нужно, если не ROWS
   quiz:{icon:'list-checks',name:quizText,words:learnedWords,play:()=>quizGame(),best:'quiz@',score:true,min:QUIZ_MIN,note:quizNote},
-  fill:{icon:'text-cursor-input',name:fillText,found:filledText,words:learnedWords,play:()=>fillGame(),size:'fillSize',best:'fill@',min:QUIZ_MIN,note:fillNote,replay:true}
+  fill:{icon:'text-cursor-input',name:fillText,found:filledText,words:learnedWords,play:()=>fillGame(),size:'fillSize',best:'fill@',min:QUIZ_MIN,note:fillNote,replay:true},
+  // options: свои строки настройки (возвращает ключ лучших результатов), show: как показать результат, title: заголовок списка
+  memory:{icon:'brain',name:memoryText,words:()=>memoryWords(),play:()=>memoryGame(),get best(){return settings.memoryBacks==='same'?'memory1@':'memory2@'},
+    fit:'short',note:memoryNote,options:memoryOptions,show:memoryResult,title:bestScoreText}
 };
 // кнопка с подписью; закрытая показывает замок и сколько слов осталось выучить
 const needOf=g=>g.min||ROWS;
 function gameEntry(name,text,open,screen,n=learnedWords().length,fit,need=ROWS){
   const b=el('button','','named'),box=document.createElement('span'),row=document.createElement('small');
   box.textContent=text;row.className='amount';
-  row.textContent=n<need?lockedText[native](need-n)+(fit?' '+lettersText[native]:''):`${(fit?fitText:learnedText)[native]}: ${n}`;
+  row.textContent=n<need?lockedText[native](need-n)+(fit===true?' '+lettersText[native]:''):`${(fit?fitText:learnedText)[native]}: ${n}`;
   box.append(row);b.append(icon(name),box);
   if(n<need){const l=icon('lock');l.classList.add('lock');b.append(l);b.classList.add('locked')}
   if(open||n>=need)b.onclick=screen;else b.disabled=true;
@@ -87,11 +90,11 @@ const TOP=5;
 const bestKey=g=>g.best+native+'>'+target;
 const bestTimes=(g,n)=>[best[bestKey(g)]?.[n]??[]].flat();  // до версии 10.7 хранилось одно число
 const bestOf=(g,n)=>bestTimes(g,n)[0];
-const showResult=(g,v)=>g.score?String(v):clock(v,true);
+const showResult=(g,v)=>g.show?g.show(v):g.score?String(v):clock(v,true);
 // список лучших результатов; mark: номер строки, которую выделить
 function showBest(g,n,mark){
   const list=bestTimes(g,n);
-  withIcon(el('p',(g.score?bestScoreText:bestText)[native]+(list.length?'':': –'),'best'),'trophy');
+  withIcon(el('p',(g.title||(g.score?bestScoreText:bestText))[native]+(list.length?'':': –'),'best'),'trophy');
   if(!list.length)return;
   const ol=el('ol','','top');
   list.forEach((ms,i)=>{
@@ -122,7 +125,8 @@ function gameSetup(g=GAMES.pairs){
     const b=el('button',label,'option'),v=document.createElement('span');v.textContent=text;b.append(v);
     b.onclick=()=>choose(label,items,value,x=>{settings[key]=x;store('settings',settings);gameSetup(g)});
   };
-  if(g.score){
+  if(g.options)size=g.options(option,withBest,n,()=>gameSetup(g));
+  else if(g.score){
     size=quizTime();
     option(quizTimeText[native],secondsText[native](size),QUIZ_TIMES.map(k=>({value:k,text:withBest(secondsText[native](k),k)})),size,'quizTime');
   }else{
