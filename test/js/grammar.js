@@ -14,9 +14,9 @@ const LOCAL={en:{
   uz:{city:'Taşkent',cityda:'Taşkent’te',cityya:'Taşkent’e',citydan:'Taşkent’ten',girlin:'Laylo’nun',boyin:'Aziz’in',city2:'Semerkant',country:'Özbekistan',boy:'Aziz',girl:'Laylo',girl2:'Nodira',man:'Ali',dog:'Olapar'},
   en:{city:'Londra',cityda:'Londra’da',cityya:'Londra’ya',citydan:'Londra’dan',girlin:'Emma’nın',boyin:'Tom’un',city2:'Oxford',country:'İngiltere',boy:'Tom',girl:'Emma',girl2:'Kate',man:'Jack',dog:'Rex'}
 },ru:{
-  uz:{city:'Ташкент',cityin:'Ташкенте',city2:'Самарканд',city2in:'Самарканде',country:'Узбекистан',countryin:'Узбекистане',boy:'Азиз',boyof:'Азиза',girl:'Лайло',girlof:'Лайло',girl2:'Нодира',man:'Али',dog:'Олапар'},
-  en:{city:'Лондон',cityin:'Лондоне',city2:'Оксфорд',city2in:'Оксфорде',country:'Англия',countryin:'Англии',boy:'Том',boyof:'Тома',girl:'Эмма',girlof:'Эммы',girl2:'Кейт',man:'Джек',dog:'Рекс'},
-  tr:{city:'Стамбул',cityin:'Стамбуле',city2:'Анкара',city2in:'Анкаре',country:'Турция',countryin:'Турции',boy:'Эмре',boyof:'Эмре',girl:'Айше',girlof:'Айше',girl2:'Зейнеп',man:'Али',dog:'Карабаш'}
+  uz:{city:'Ташкент',cityin:'Ташкенте',city2:'Самарканд',city2in:'Самарканде',country:'Узбекистан',countryin:'Узбекистане',boy:'Азиз',boyof:'Азиза',girl:'Лайло',girlof:'Лайло',cityof:'Ташкента',city2to:'Самарканд',boyto:'Азизу',girlto:'Лайло',boywith:'Азизом',girlwith:'Лайло',girlacc:'Лайло',girl2:'Нодира',man:'Али',dog:'Олапар'},
+  en:{city:'Лондон',cityin:'Лондоне',city2:'Оксфорд',city2in:'Оксфорде',country:'Англия',countryin:'Англии',boy:'Том',boyof:'Тома',girl:'Эмма',girlof:'Эммы',cityof:'Лондона',city2to:'Оксфорд',boyto:'Тому',girlto:'Эмме',boywith:'Томом',girlwith:'Эммой',girlacc:'Эмму',girl2:'Кейт',man:'Джек',dog:'Рекс'},
+  tr:{city:'Стамбул',cityin:'Стамбуле',city2:'Анкара',city2in:'Анкаре',country:'Турция',countryin:'Турции',boy:'Эмре',boyof:'Эмре',girl:'Айше',girlof:'Айше',cityof:'Стамбула',city2to:'Анкару',boyto:'Эмре',girlto:'Айше',boywith:'Эмре',girlwith:'Айше',girlacc:'Айше',girl2:'Зейнеп',man:'Али',dog:'Карабаш'}
 },uz:{
   ru:{city:'Moskva',city2:'Qozon',country:'Rossiya',boy:'Anton',girl:'Anna',girl2:'Mariya',man:'Ivan',dog:'Sharik'},
   en:{city:'London',city2:'Oksford',country:'Angliya',boy:'Tom',girl:'Emma',girl2:'Keyt',man:'Jek',dog:'Reks'},
