@@ -5,7 +5,6 @@
 // id урока не менять: по нему хранится результат
 // Общие тексты на изучаемом языке (sample, examples, tasks) содержат подстановки: {city}, {boy}. Ученик видит города и имена своей страны,
 // переводы и объяснения на его языке пишутся сразу с ними. LOCAL[изучаемый][родной], имена пишутся так, как в изучаемом языке.
-// Уроки есть только для пар языков, которые здесь записаны
 const LOCAL={en:{
   ru:{city:'Moscow',city2:'Kazan',country:'Russia',boy:'Anton',girl:'Anna',girl2:'Maria',man:'Ivan',dog:'Sharik'},
   uz:{city:'Tashkent',city2:'Samarkand',country:'Uzbekistan',boy:'Aziz',girl:'Laylo',girl2:'Nodira',man:'Ali',dog:'Olapar'},
@@ -18,10 +17,13 @@ const LOCAL={en:{
   uz:{city:'Ташкент',cityin:'Ташкенте',city2:'Самарканд',city2in:'Самарканде',country:'Узбекистан',countryin:'Узбекистане',boy:'Азиз',boyof:'Азиза',girl:'Лайло',girlof:'Лайло',girl2:'Нодира',man:'Али',dog:'Олапар'},
   en:{city:'Лондон',cityin:'Лондоне',city2:'Оксфорд',city2in:'Оксфорде',country:'Англия',countryin:'Англии',boy:'Том',boyof:'Тома',girl:'Эмма',girlof:'Эммы',girl2:'Кейт',man:'Джек',dog:'Рекс'},
   tr:{city:'Стамбул',cityin:'Стамбуле',city2:'Анкара',city2in:'Анкаре',country:'Турция',countryin:'Турции',boy:'Эмре',boyof:'Эмре',girl:'Айше',girlof:'Айше',girl2:'Зейнеп',man:'Али',dog:'Карабаш'}
+},uz:{
+  ru:{city:'Moskva',city2:'Qozon',country:'Rossiya',boy:'Anton',girl:'Anna',girl2:'Mariya',man:'Ivan',dog:'Sharik'},
+  en:{city:'London',city2:'Oksford',country:'Angliya',boy:'Tom',girl:'Emma',girl2:'Keyt',man:'Jek',dog:'Reks'},
+  tr:{city:'Istanbul',city2:'Anqara',country:'Turkiya',boy:'Emre',girl:'Ayshe',girl2:'Zeynep',man:'Ali',dog:'Karabash'}
 }};
 const localize=list=>JSON.parse(JSON.stringify(list).replace(/\{(\w+)\}/g,(m,k)=>LOCAL[target][native]?.[k]||m));
 const grammarText={ru:'Грамматика',en:'Grammar',uz:'Grammatika',tr:'Dil Bilgisi'};
-const grammarSoon={ru:'Для этого языка уроков пока нет',en:'No lessons for this language yet',uz:'Bu til uchun darslar hali yo‘q',tr:'Bu dil için henüz ders yok'};
 const grammarOffline={ru:'Не удалось загрузить уроки. Проверьте интернет.',en:'Could not load the lessons. Check your connection.',uz:'Darslarni yuklab bo‘lmadi. Internetni tekshiring.',tr:'Dersler yüklenemedi. İnternetinizi kontrol edin.'};
 const examplesText={ru:'Примеры',en:'Examples',uz:'Misollar',tr:'Örnekler'};
 const practiceText={ru:'К упражнениям',en:'Practise',uz:'Mashqlarga o‘tish',tr:'Alıştırmalara geç'};
@@ -41,12 +43,7 @@ const grammarRaw={},grammarBook={};  // {изучаемый:[уроки]}: ка�
 const grammarOf={};
 let grammarDone=load('grammar');  // {id урока:[верно с первого раза, всего]}, лучший результат
 let grammarPaused=load('grammarPaused');  // {id урока:{q:[номера оставшихся заданий],m:[номера, где была ошибка]}}, прерванные упражнения
-const hasGrammar=()=>!!LOCAL[target]?.[native];
-function grammarButton(){
-  const b=withIcon(el('button',grammarText[native]),'book-open');
-  if(hasGrammar()){b.onclick=grammarScreen;return}
-  b.disabled=true;b.classList.add('soon');const n=document.createElement('small');n.textContent=grammarSoon[native];b.append(n);
-}
+function grammarButton(){withIcon(el('button',grammarText[native]),'book-open').onclick=grammarScreen}
 // текст с выделением: _изучаемый язык_, *ключевое слово на изучаемом*, **важное**. Знаки можно вкладывать: _I *live* here_
 const bare=s=>s.replace(/[*_]/g,'');
 function rich(parent,text){
