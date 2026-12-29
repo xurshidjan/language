@@ -1,0 +1,152 @@
+// «Уроки» → «Грамматика», пока только для тестовой версии. План тем лежит в docs/plan.md.
+// data/grammar/<изучаемый>.json: [{id,level,sample,title,rule,examples,tasks}], объяснения на каждом родном языке свои.
+// rule[родной]: строки и {table:[[изучаемый,родной]]}. В тексте *слово* это изучаемый язык, **слово** важное.
+// tasks: {q:'… ___ …',o:[верный,неверный,…],tr,why} выбрать слово, {build:[слова по порядку],end,tr,why} собрать предложение.
+// id урока не менять: по нему хранится результат
+const GRAMMAR=['en'];  // для каких изучаемых языков есть уроки
+const grammarText={ru:'Грамматика',en:'Grammar',uz:'Grammatika',tr:'Dil Bilgisi'};
+const lessonAmount={ru:'Уроков',en:'Lessons',uz:'Darslar',tr:'Ders'};
+const grammarSoon={ru:'Для этого языка уроков пока нет',en:'No lessons for this language yet',uz:'Bu til uchun darslar hali yo‘q',tr:'Bu dil için henüz ders yok'};
+const grammarOffline={ru:'Не удалось загрузить уроки. Проверьте интернет.',en:'Could not load the lessons. Check your connection.',uz:'Darslarni yuklab bo‘lmadi. Internetni tekshiring.',tr:'Dersler yüklenemedi. İnternetinizi kontrol edin.'};
+const examplesText={ru:'Примеры',en:'Examples',uz:'Misollar',tr:'Örnekler'};
+const practiceText={ru:'К упражнениям',en:'Practise',uz:'Mashqlarga o‘tish',tr:'Alıştırmalara geç'};
+const pickText={ru:'Выберите нужное слово',en:'Choose the right word',uz:'Kerakli so‘zni tanlang',tr:'Doğru kelimeyi seçin'};
+const buildText={ru:'Соберите предложение',en:'Build the sentence',uz:'Gapni tuzing',tr:'Cümleyi kurun'};
+const firstTryText={ru:'Верно с первого раза',en:'Right first time',uz:'Birinchi urinishda to‘g‘ri',tr:'İlk denemede doğru'};
+const nextLessonText={ru:'Следующий урок',en:'Next lesson',uz:'Keyingi dars',tr:'Sonraki ders'};
+const ruleText={ru:'Прочитать правило',en:'Read the rule',uz:'Qoidani o‘qish',tr:'Kuralı oku'};
+const moreText={ru:'Дальше',en:'Next',uz:'Keyingisi',tr:'Devam'};
+const practiceAgain={ru:'Повторить упражнения',en:'Practise again',uz:'Mashqlarni takrorlash',tr:'Alıştırmaları tekrarla'};
+const grammarBook={};  // {изучаемый:[уроки]}
+let grammarDone=load('grammar');  // {id урока:[верно с первого раза, всего]}, лучший результат
+const hasGrammar=()=>GRAMMAR.includes(target)&&native!=='en';
+function grammarButton(){
+  const b=withIcon(el('button',grammarText[native]),'book-open');
+  if(hasGrammar()){b.onclick=grammarScreen;return}
+  b.disabled=true;b.classList.add('soon');const n=document.createElement('small');n.textContent=grammarSoon[native];b.append(n);
+}
+// текст с выделением: *изучаемый язык*, **важное**
+function rich(parent,text){
+  for(const part of text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/)){
+    const strong=part.startsWith('**'),mark=!strong&&part.startsWith('*');
+    if(!strong&&!mark){parent.append(part);continue}
+    const e=document.createElement(strong?'b':'mark');e.textContent=part.replace(/\*/g,'');if(mark)e.lang=target;parent.append(e);
+  }
+  return parent;
+}
+async function grammarScreen(){
+  stopAll();const mine=++phraseScreen,book=target;
+  backTo(lessonsScreen);app.textContent='';scrollTo(0,0);
+  if(!grammarBook[book]){
+    let list;try{list=await get(`grammar/${book}.json`)}catch(e){}
+    if(mine!==phraseScreen||nav.hidden)return;  // пока грузилось, ушли на другой экран
+    if(!list){
+      withIcon(el('p',grammarOffline[native]),'triangle-alert');
+      withIcon(el('button',retryText[native],'start'),'rotate-ccw').onclick=grammarScreen;
+      return;
+    }
+    grammarBook[book]=list;
+  }
+  withIcon(el('h1',grammarText[native],'title'),'book-open');
+  let level='';
+  grammarBook[book].forEach((x,i)=>{
+    if(x.level!==level)el('h2',level=x.level,'level');
+    const b=el('button','','named lesson'),text=document.createElement('span'),sample=document.createElement('small'),n=document.createElement('b'),done=grammarDone[x.id];
+    n.textContent=i+1;text.textContent=x.title[native];sample.textContent=x.sample;sample.lang=target;text.append(sample);b.append(n,text);
+    if(done){const m=document.createElement('i');m.textContent=`${done[0]}/${done[1]}`;b.append(m,icon('check'))}
+    b.onclick=()=>lessonScreen(x);
+  });
+}
+function lessonScreen(x){
+  stopAll();phraseScreen++;app.textContent='';scrollTo(0,0);
+  el('h1',x.title[native],'title');
+  if(TEST){const b=reportButton([x.sample,x.title[native],x.id],'урок');b.classList.add('high');app.append(b)}
+  for(const part of x.rule[native]){
+    if(typeof part==='string'){rich(el('p','','rule'),part);continue}
+    const t=el('table','','forms');
+    for(const row of part.table){
+      const tr=t.insertRow();
+      for(const cell of row)tr.insertCell().textContent=cell;
+      tr.cells[0].lang=target;
+    }
+  }
+  el('h2',examplesText[native],'level');
+  const list=el('ul','','rows');
+  for(const e of x.examples){
+    const li=document.createElement('li'),d=document.createElement('div'),own=document.createElement('small');
+    d.lang=target;rich(d,e[target]);own.lang=native;own.textContent=e[native];d.append(own);li.append(d);list.append(li);
+  }
+  withIcon(el('button',practiceText[native],'start'),'play').onclick=()=>practice(x);
+  backTo(grammarScreen);
+}
+const sentence=t=>{const s=t.build.join(' ')+t.end;return s[0].toUpperCase()+s.slice(1)};
+// Упражнения: ошибочные задания возвращаются в конце, пока ответ не будет верным
+function practice(x){
+  const queue=mix(x.tasks.filter(t=>t.q)).concat(mix(x.tasks.filter(t=>t.build))),total=queue.length,missed=new Set();
+  let left=total;
+  backTo(()=>lessonScreen(x));
+  function next(){
+    stopAll();app.textContent='';scrollTo(0,0);
+    if(!queue.length){lessonResult(x,total-missed.size,total);return}
+    const t=queue[0],bar=el('progress','');bar.max=total;bar.value=total-left;bar.ariaLabel=`${total-left}/${total}`;
+    const board=el('div','','spell task'),head=document.createElement('p'),card=document.createElement('div'),own=document.createElement('p'),line=document.createElement('p'),keys=document.createElement('div');
+    head.className='hint';head.textContent=(t.q?pickText:buildText)[native];
+    card.className='claim';own.textContent=t.tr[native];own.lang=native;line.className='line';line.lang=target;card.append(line,own);
+    board.append(head,card,keys);
+    if(TEST)board.append(reportButton([t.q||sentence(t),t.tr[native],x.id],'упражнение'));
+    const finish=ok=>{
+      card.classList.add(ok?'good':'bad');
+      queue.shift();
+      if(ok)left--;else{missed.add(t);queue.push(t)}
+      if(ok){timer=setTimeout(next,1100);return}
+      const why=document.createElement('p');why.className='why';why.textContent=t.why[native];card.append(why);
+      keys.textContent='';keys.className='choices one';
+      const go=document.createElement('button');go.className='start';go.textContent=moreText[native];go.onclick=next;keys.append(withIcon(go,'play'));go.focus({preventScroll:true});
+    };
+    if(t.q)pickTask(t,line,keys,finish);else buildTask(t,line,keys,finish);
+  }
+  next();
+}
+function pickTask(t,line,keys,finish){
+  const [a,b]=t.q.split('___'),gap=document.createElement('span');gap.className='gap';line.append(a,gap,b);
+  keys.className='choices task-choices';
+  for(const w of mix([...t.o])){
+    const k=document.createElement('button');k.textContent=w;k.lang=target;keys.append(k);
+    k.onclick=()=>{
+      for(const e of keys.children)e.disabled=true;
+      const ok=w===t.o[0];k.className=ok?'ok':'no';
+      gap.textContent=t.o[0];gap.classList.add('ok');finish(ok);
+    };
+  }
+}
+// слова переставляются нажатием: снизу в строку и обратно; когда стоят все, ответ проверяется
+function buildTask(t,line,keys,finish){
+  let put=[];keys.className='bricks';line.classList.add('built');
+  const words=t.build.map((w,i)=>({w,i}));
+  do mix(words);while(words.length>2&&words.every((x,i)=>x.i===i));  // не показываем сразу готовый ответ
+  const brick=(x,click)=>{const b=document.createElement('button');b.textContent=x.w;b.lang=target;b.onclick=click;return b};
+  const draw=()=>{
+    line.textContent='';keys.textContent='';
+    for(const x of put)line.append(brick(x,()=>{put=put.filter(y=>y!==x);draw()}));
+    for(const x of words){const b=brick(x,()=>{put.push(x);draw()});if(put.includes(x))b.className='used';keys.append(b)}
+    if(put.length<words.length)return;
+    const said=put.map(x=>x.w).join(' '),ok=said===t.build.join(' ');
+    line.textContent='';line.classList.remove('built');
+    if(!ok){const s=document.createElement('s');s.textContent=said+t.end;line.append(s,document.createElement('br'))}
+    const r=document.createElement('span');r.className='right';r.textContent=sentence(t);line.append(r);
+    for(const b of keys.children)b.disabled=true;
+    finish(ok);
+  };
+  draw();
+}
+function lessonResult(x,good,total){
+  const list=grammarBook[target],after=list[list.indexOf(x)+1],old=grammarDone[x.id];
+  if(!old||good/total>=old[0]/old[1]){grammarDone[x.id]=[good,total];store('grammar',grammarDone)}
+  withIcon(el('div','','win'),good===total?'trophy':'check');
+  el('p',x.title[native],'result');
+  el('p',`${firstTryText[native]}: ${good} / ${total}`,'result');
+  if(after)withIcon(el('button',nextLessonText[native],'start'),'play').onclick=()=>lessonScreen(after);
+  withIcon(el('button',practiceAgain[native]),'rotate-ccw').onclick=()=>practice(x);
+  withIcon(el('button',ruleText[native]),'book-open').onclick=()=>lessonScreen(x);
+  backTo(grammarScreen);
+}
