@@ -10,7 +10,7 @@ const answer=async ok=>{const tr=document.querySelector('.line+p').textContent,m
  const t=m[0];if(t.q)btn('.choices button',ok?t.o[0]:t.o[1+count%(t.o.length-1)]).click();else for(const w of ok?t.build:[...t.build].reverse())btn('.bricks button:not(.used)',w).click();
  const good=!!document.querySelector('.claim.good');if(good!==ok)bad.push(`${x.id}: ответ принят неправильно «${tr}»`);
  const s=document.querySelector('.line').innerText.replace(/\s+/g,' ').trim(),full=t.q?t.q.replace('___',t.o[0]):sentence(t);if(!s.endsWith(full))bad.push(`${x.id}: показано «${s}» вместо «${full}»`);
- if(!ok&&document.querySelector('.why').textContent!==t.why[n])bad.push(`${x.id}: нет объяснения`);count++;await tick();return true};
+ if(!ok&&document.querySelector('.why').textContent.replaceAll('\u2060','')!==t.why[n])bad.push(`${x.id}: нет объяснения`);count++;await tick();return true};
 practice(x);for(let i=0;i<N;i++){if(!await answer(false))break;document.querySelector('.task .start').click()}
 for(let i=0;i<N&&document.querySelector('.task');i++)await answer(true);
 if(JSON.stringify(grammarDone[x.id])!==`[0,${N}]`)bad.push(`${x.id}: счёт ${JSON.stringify(grammarDone[x.id])}`);

@@ -84,14 +84,14 @@ function lessonScreen(x){
       el('h2',mistakesText[native],'level');const list=el('ul','','rows mistakes');
       for(const [no,yes,why] of part.mistakes){
         const li=document.createElement('li'),d=document.createElement('div'),s=document.createElement('s'),good=document.createElement('p'),own=document.createElement('small');
-        s.textContent=no;s.lang=good.lang=target;rich(good,yes);own.textContent=why;d.append(s,good,own);li.append(d);list.append(li);
+        s.textContent=no;s.lang=good.lang=target;rich(good,yes);rich(own,why);d.append(s,good,own);li.append(d);list.append(li);
       }
       continue;
     }
     const t=el('table','','forms');
     for(const row of part.table){
       const tr=t.insertRow();
-      for(const cell of row)tr.insertCell().textContent=cell;
+      for(const cell of row)rich(tr.insertCell(),cell);
       tr.cells[0].lang=target;
     }
   }
@@ -146,7 +146,7 @@ function practice(x){
       if(ok)left--;else{missed.add(t);queue.push(t)}
       grammarPaused[x.id]={q:queue.map(number),m:[...missed].map(number)};store('grammarPaused',grammarPaused);
       if(ok){timer=setTimeout(next,1100);return}
-      const why=document.createElement('p');why.className='why';why.textContent=t.why[native];card.append(why);
+      const why=document.createElement('p');why.className='why';rich(why,t.why[native]);card.append(why);
       keys.textContent='';keys.className='choices one';
       const go=document.createElement('button');go.className='start';go.textContent=moreText[native];go.onclick=next;keys.append(withIcon(go,'play'));go.focus({preventScroll:true});
     };
