@@ -50,6 +50,8 @@ for f in sorted(glob.glob('data/grammar/*.json')):
                 texts=[p] if isinstance(p,str) else [p['head']] if set(p)=={'head'} else [c for r in p['table'] for c in r] if set(p)=={'table'} else [y for _,y,_ in p['mistakes']] if set(p)=={'mistakes'} else no(f'непонятная часть правила: {p}') or []
                 for x in texts:
                     if any(len(re.findall(k,x))%2 for k in(r'\*\*',r'(?<!\*)\*(?!\*)','_')):no(f'непарные знаки ({n}): {x}')
+                for a,_ in p.get('table',[]) if isinstance(p,dict) else []:
+                    if re.search(r'[а-яё‘ğıçöü]',a.lower()) and not any(v in a for v in LOCAL[n].values()):no(f'в левом столбце не изучаемый язык ({n}): {a}')
                 if isinstance(p,dict) and 'mistakes' in p:
                     for a,y,_ in p['mistakes']:
                         if a==y.replace('*',''):no(f'ошибка не отличается от верного ({n}): {a}')
@@ -59,6 +61,7 @@ for f in sorted(glob.glob('data/grammar/*.json')):
         for n in own:
             for x in plain_parts(l,n):
                 w=unmarked(x,n)
+                if re.search(r'(?<!\d):|:(?!\d)',x):no(f'двоеточие, маленький ученик его не поймёт ({n}): {x}')
                 if w:no(f'слово изучаемого языка без разметки ({n}): «{w}» в «{x}»')
             for w in foreign([l['title'][n],l['rule'][n],[e[n] for e in l['examples']],[[t['tr'][n],t['why'][n]] for t in l['tasks']]],n):no(f'не из местности ученика ({n}): {w}')
         for s in[l['sample']]+[e[lang] for e in l['examples']]+[t.get('q') or ' '.join(t['build']) for t in l['tasks']]+[o for t in l['tasks'] for o in t.get('o',[])]:local(s,no)

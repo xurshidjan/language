@@ -200,7 +200,7 @@ function lessonResult(x,good,total){
   if(!old||good/total>=old[0]/old[1]){grammarDone[x.id]=[good,total];store('grammar',grammarDone)}
   withIcon(el('div','','win'),good===total?'trophy':'check');
   rich(el('p','','result'),x.title[native]);
-  el('p',`${firstTryText[native]}: ${good} / ${total}`,'result');
+  el('p',`${firstTryText[native]} ${good} / ${total}`,'result');
   nextLesson(x);
   withIcon(el('button',practiceAgain[native]),'rotate-ccw').onclick=()=>practice(x);
   withIcon(el('button',ruleText[native]),'book-open').onclick=()=>lessonScreen(x);
