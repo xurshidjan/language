@@ -9,6 +9,7 @@ await p.click('#back');console.log('прокрутка вернулась',await
 for(const q of['стоит','how much','ъъъ']){await p.fill('.find',q);console.log(q,await p.locator('.rows li').count())}await p.fill('.find','билет');await p.waitForTimeout(2000);await p.screenshot({path:o+'/P2.png'});
 await p.evaluate(async()=>{native='uz';target='tr';settings.theme='dark';applyTheme();phraseFind='';phraseY=0;await phrasesScreen()});await p.click('.phrases .named >> nth=20');await p.screenshot({path:o+'/P3.png'});};
 const fit=async([w,h,z])=>{const p=await mk(w,h);console.log(w,z,await p.evaluate(async z=>{settings.scale=z;applyTheme();await phrasesScreen();const bad=new Set(),d=document.documentElement;
+const home={ru:'Moscow',uz:'Tashkent',tr:'Istanbul',en:'London'};for(const n in home){native=n;target=n==='en'?'ru':'en';await phrasesScreen();const x=allPhrases().find(x=>x.id==='meet-07');if(!x.en.includes(home[n]))bad.add('ERR не из местности ученика '+n)}
 for(const n in langs)for(const t in langs)if(n!==t){native=n;target=t;await phrasesScreen();if(d.scrollWidth>d.clientWidth)bad.add('темы '+n);app.textContent='';app.append(phraseRows(allPhrases()));if(d.scrollWidth>d.clientWidth)bad.add(n+t);if(t==='en'||n==='en')for(const th of phraseBook.flatMap(g=>g.themes)){phraseList(th.name[n],th.icon,()=>[]);if(d.scrollWidth>d.clientWidth)bad.add(th.name[n])}}
 return [...bad].slice(0,8).join('; ')||'всё помещается'},z))};
 const plain=async()=>{const p=await mk(360,740,'');console.log('обычная, есть «Уроки»:',await p.locator('button:has-text("Уроки")').count())};

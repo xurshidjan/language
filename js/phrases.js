@@ -1,6 +1,7 @@
 // Раздел «Уроки», пока только для тестовой версии: внутри «Грамматика» (js/grammar.js) и «Разговорник».
 // data/phrases.json: группы [{id,name:{ru,en,uz,tr},themes:[{id,icon,name,items:[{id,en,ru,uz,tr}]}]}]. id фразы не менять:
 // по нему хранится избранное и называется файл озвучки audio/phrases/<язык>/<id>.mp3
+// by:{родной:{en,ru,uz,tr}}: та же фраза с городами и именами из местности ученика, озвучка <id>-<родной>.mp3
 const lessonsText={ru:'Уроки',en:'Lessons',uz:'Darslar',tr:'Dersler'};
 const phrasesText={ru:'Разговорник',en:'Phrasebook',uz:'So‘zlashgich',tr:'Konuşma Kılavuzu'};
 const phraseAmount={ru:'Фраз',en:'Phrases',uz:'Iboralar',tr:'İfade'};
@@ -11,7 +12,7 @@ const nothingText={ru:'Ничего не найдено.',en:'Nothing found.',uz
 const listenText={ru:'Послушать',en:'Listen',uz:'Tinglash',tr:'Dinle'};
 const noSoundText={ru:'Озвучка появится позже',en:'Audio is coming later',uz:'Ovoz keyinroq qo‘shiladi',tr:'Ses daha sonra eklenecek'};
 const phraseOffline={ru:'Не удалось загрузить фразы. Проверьте интернет.',en:'Could not load the phrases. Check your connection.',uz:'Iboralarni yuklab bo‘lmadi. Internetni tekshiring.',tr:'İfadeler yüklenemedi. İnternetinizi kontrol edin.'};
-let phraseBook=null,phraseFind='',phraseY=0,phraseScreen=0;
+let phraseRaw=null,phraseBook=null,phraseFor='',phraseFind='',phraseY=0,phraseScreen=0;
 let phraseFav=load('phrases');  // {id фразы:1}, для всех языков одно
 const themesAmount={ru:'Тем',en:'Topics',uz:'Mavzular',tr:'Konu'};
 // сколько тем и фраз в data/phrases.json: чтобы главный экран не загружал сам файл. Менять вместе с ним
@@ -36,7 +37,7 @@ const starts=(text,q)=>(' '+plain(text).replace(/-/g,' ')).includes(' '+q.replac
 async function phrasesScreen(){
   stopAll();const mine=++phraseScreen;
   backTo(lessonsScreen);
-  if(!phraseBook){
+  if(!phraseRaw){
     app.textContent='';
     let book;try{book=await get('phrases.json')}catch(e){}
     if(mine!==phraseScreen||nav.hidden)return;  // пока грузилось, ушли на другой экран
@@ -45,8 +46,9 @@ async function phrasesScreen(){
       withIcon(el('button',retryText[native],'start'),'rotate-ccw').onclick=phrasesScreen;
       return;
     }
-    phraseBook=book;
+    phraseRaw=book;
   }
+  if(phraseFor!==native){phraseBook=localPhrases(phraseRaw);phraseFor=native}
   app.textContent='';
   withIcon(el('h1',phrasesText[native],'title'),'languages');
   const input=el('input','','find');input.type='search';input.placeholder=input.ariaLabel=findText[native];input.value=phraseFind;
@@ -72,6 +74,7 @@ async function phrasesScreen(){
   };
   input.oninput=show;show();scrollTo(0,phraseY);
 }
+const localPhrases=book=>book.map(g=>({...g,themes:g.themes.map(t=>({...t,items:t.items.map(x=>x.by?.[native]?{id:x.id,sound:`${x.id}-${native}`,...x.by[native]}:x)}))}));
 const allPhrases=()=>phraseBook.flatMap(g=>g.themes).flatMap(t=>t.items);
 const favourites=()=>allPhrases().filter(x=>phraseFav[x.id]);
 function phraseList(title,iconName,items,empty){
@@ -106,7 +109,7 @@ function starButton(x){
 // Запись фразы. Пока её нет, читает голос телефона, а если нет и его, пишем, что озвучка будет позже
 function sayPhrase(x){
   stopAll();const lang=target;
-  const a=player=new Audio(`${TEST?'../':''}audio/phrases/${lang}/${x.id}.mp3`);
+  const a=player=new Audio(`${TEST?'../':''}audio/phrases/${lang}/${x.sound||x.id}.mp3`);
   a.playbackRate=settings.speed;
   a.play().catch(()=>{
     if(player!==a)return;

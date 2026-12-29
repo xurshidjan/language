@@ -56,4 +56,21 @@ for f in sorted(glob.glob('data/grammar/*.json')):
 th=[t for g in json.load(open('data/phrases.json',encoding='utf-8')) for t in g['themes']]
 have=re.search(r'themes:(\d+),phrases:(\d+)',open('js/phrases.js',encoding='utf-8').read()).groups()
 if have!=(str(len(th)),str(sum(len(t['items']) for t in th))):bad.append(f'PHRASE_COUNT в js/phrases.js: {have}')
+# разговорник: у ученика не должно быть мест и имён чужой местности ни на одном из языков
+PLACE={'uz':'Uzbek|O‘zbek|Özbek|узбек|Tashkent|Toshkent|Taşkent|Ташкент|Samar[kq]and|Semerkant|Самарканд|Bukhara|Buxoro|Buhara|Бухар|Laylo|Лайло',
+'ru':'Russia|Rossiya|Rusya|Росси|Rus(?:cha|ça| tili)|русск|Mos[ck]o[wv]|Moskva|Москв|Kazan|Qozon|Казан|Vladimir|Владимир',
+'tr':'Turk|Türk|турец|Турци|[Iİ]stanbul|Стамбул|An[kq]ara|Анкар|Bursa|Бурс|Ayşe|Ayshe|Айше','en':'England|Angliya|İngiltere|Англи|London|Londra|Лондон|Manchester|Манчестер|Oxford|Oksford|Оксфорд'}
+seen=set()
+for x in[x for t in th for x in t['items']]:
+    by=x.get('by',{})
+    if x['id'] in seen:bad.append(f'разговорник: id {x["id"]} повторяется')
+    seen.add(x['id'])
+    for n,v in[('общая',x),*by.items()]:
+        if set(v)-{'id','by'}!={'en','ru','uz','tr'} or n!='общая' and n not in PLACE:bad.append(f'разговорник {x["id"]} ({n}): не все языки')
+    for n in PLACE:
+        t=json.dumps({k:v for k,v in by.get(n,x).items() if k!='by'},ensure_ascii=False)
+        own=n in('ru','en') and 'Anna' in t
+        for m,w in PLACE.items():
+            if m!=n and (x['id'],n)!=('lang-04','en') and re.search(r'(?<!\w)(?:'+w+')',t):bad.append(f'разговорник {x["id"]}: не из местности ученика ({n}): {t}')
+        if 'Anna' in t and not own:bad.append(f'разговорник {x["id"]}: чужое имя ({n}): {t}')
 print('\n'.join('ОШИБКА '+x for x in bad) or 'данные уроков в порядке');raise SystemExit(bool(bad))
