@@ -2,14 +2,15 @@
 import glob,json,re
 bad=[]
 js=open('js/grammar.js',encoding='utf-8').read();block=js[js.index('const LOCAL={'):js.index('const localize')]
-LOCAL={n:dict(re.findall(r"(\w+):'([^']+)'",v)) for n,v in re.findall(r'^  (\w\w):\{(.*?)\}',block,re.M)}
+LOCALS={g:{n:dict(re.findall(r"(\w+):'([^']+)'",v)) for n,v in re.findall(r'^  (\w\w):\{(.*?)\}',b,re.M)} for g,b in re.findall(r'(\w\w):\{\n(.*?)\n\}',block,re.S)}
+LOCAL={}  # имена и места изучаемого языка, файл которого проверяется
 def local(s,no):
-    '''В общем английском тексте имена и места только подстановками'''
+    '''В общем тексте на изучаемом языке имена и места только подстановками'''
     for k in re.findall(r'\{(\w+)\}',s):
         for n,v in LOCAL.items():
             if k not in v:no(f'нет подстановки {k} для {n}')
-    if re.search(r'\b(London|Paris|Tashkent|Moscow|Istanbul|Turkey|Russia|Uzbekistan|Tom|Anna|Ali|dollars?)\b',s):no(f'место или имя без подстановки: {s}')
-    for m in re.finditer(r"(?<=[\w,] )[*]*([A-Z][\w’]*)",re.sub(r'\{\w+\}','x',s)):
+    if re.search(r'\b(London|Paris|Tashkent|Moscow|Istanbul|Turkey|Russia|Uzbekistan|Moskova|Taşkent|İstanbul|Türkiye|Rusya|Özbekistan|Tom|Anna|Ali|dollars?)\b',s):no(f'место или имя без подстановки: {s}')
+    for m in re.finditer(r"(?<=[\w,] )[*]*([A-ZÇĞİÖŞÜ][\w’]*)",re.sub(r'\{\w+\}','x',s)):
         if m[1] not in('I','I’m','English'):no(f'«{m[1]}»: имя или место без подстановки: {s}')
 def foreign(x,n):
     '''В тексте на родном языке и в правиле не должно быть городов, стран и имён из чужих наборов'''
@@ -18,7 +19,8 @@ def foreign(x,n):
     t=json.dumps(x,ensure_ascii=False).replace('_','')
     return [w for w in other|set(extra.split())|{'London','Paris','Tom','Laura','Rex','dollar'} if re.search(r'(?<!\w)'+re.escape(w)+(r'(?!\w)' if w in('Том','Tom','Anna') else ''),t)]
 ENGLISH=set("the a an am is are not isn’t aren’t i you he she it we they my your his its our their this that these those there have has do don’t and any of to in at under behind between near next what where whose who when why how much many can can’t does doesn’t because always usually often sometimes never every now let’s please yes no s".split())
-def unmarked(s,n):
+TURKISH=set("ben benim onlar bunlar şunlar ve ne var yok mi mu evet hayır kitap ev evde evler anne anneler araba değilim geliyorum".split())
+def unmarked(s,n,lang):
     '''Изучаемый язык внутри объяснения стоит в _…_ или *…*, чтобы ученик отличал его с первого взгляда'''
     out='';key=own=False
     for p in re.split(r'(\*\*|\*|_)',s):
@@ -26,7 +28,9 @@ def unmarked(s,n):
         elif p=='_':own=not own
         elif p!='**' and not key and not own:out+=p+' '
     for w in re.findall(r"(?<![\w’‘-])[^\W\d_]+(?:[’‘][^\W\d_]+)*",out):
-        if w not in('i','s') and re.fullmatch(r'[a-z]+(?:[’‘][a-z]+)*',w.lower()) and (n=='ru' or w.lower() in ENGLISH):return w
+        if lang=='tr':
+            if re.fullmatch(r'[a-zçğıöşü’]+',w.lower().replace('i̇','i')) and (n=='ru' or w.lower() in TURKISH or re.search('[çğışöü]',w.lower())):return w
+        elif w not in('i','s') and re.fullmatch(r'[a-z]+(?:[’‘][a-z]+)*',w.lower()) and (n=='ru' or w.lower() in ENGLISH):return w
 def plain_parts(l,n):
     yield l['title'][n]
     for p in l['rule'][n]:
@@ -36,7 +40,7 @@ def plain_parts(l,n):
             for r in p.get('table') or p['mistakes']:yield r[-1]
     for t in l['tasks']:yield t['why'][n]
 for f in sorted(glob.glob('data/grammar/*.json')):
-    lang=f.split('/')[-1][:-5];own={'ru','en','uz','tr'}-{lang};own-={'en'};ids=set()
+    lang=f.split('/')[-1][:-5];LOCAL=LOCALS[lang];own={'ru','en','uz','tr'}-{lang};own-={'en'};ids=set()
     for l in json.load(open(f,encoding='utf-8')):
         i=l['id']
         def no(x):bad.append(f'{i}: {x}')
@@ -51,7 +55,7 @@ for f in sorted(glob.glob('data/grammar/*.json')):
                 for x in texts:
                     if any(len(re.findall(k,x))%2 for k in(r'\*\*',r'(?<!\*)\*(?!\*)','_')):no(f'непарные знаки ({n}): {x}')
                 for a,_ in p.get('table',[]) if isinstance(p,dict) else []:
-                    if re.search(r'[а-яё‘ğıçöü]',a.lower()) and not any(v in a for v in LOCAL[n].values()):no(f'в левом столбце не изучаемый язык ({n}): {a}')
+                    if re.search(r'[а-яё‘]' if lang=='tr' else r'[а-яё‘ğıçöü]',a.lower()) and not any(v in a for v in LOCAL[n].values()):no(f'в левом столбце не изучаемый язык ({n}): {a}')
                 if isinstance(p,dict) and 'mistakes' in p:
                     for a,y,_ in p['mistakes']:
                         if a==y.replace('*',''):no(f'ошибка не отличается от верного ({n}): {a}')
@@ -60,7 +64,7 @@ for f in sorted(glob.glob('data/grammar/*.json')):
             if e.get(lang,'').count('*')%2 or '*' not in e.get(lang,''):no(f'выделение в примере: {e}')
         for n in own:
             for x in plain_parts(l,n):
-                w=unmarked(x,n)
+                w=unmarked(x,n,lang)
                 if re.search(r'(?<!\d):|:(?!\d)',x):no(f'двоеточие, маленький ученик его не поймёт ({n}): {x}')
                 if w:no(f'слово изучаемого языка без разметки ({n}): «{w}» в «{x}»')
             for w in foreign([l['title'][n],l['rule'][n],[e[n] for e in l['examples']],[[t['tr'][n],t['why'][n]] for t in l['tasks']]],n):no(f'не из местности ученика ({n}): {w}')
