@@ -52,10 +52,11 @@ function learnedWords(){
 // size: где в настройках хранится число слов, best: приставка к ключу лучших результатов
 const GAMES={
   pairs:{icon:'puzzle',name:gameText,found:foundText,words:learnedWords,play:()=>game(),size:'gameSize',best:'pairs2@',rows:true,note:pairsNote},
-  spell:{icon:'whole-word',name:spellText,found:spelledText,words:()=>spellWords(),play:()=>spellGame(),size:'spellSize',best:'spell@',fit:true},
+  spell:{icon:'whole-word',name:spellText,found:spelledText,words:()=>spellWords(),play:()=>spellGame(),size:'spellSize',best:'spell@',fit:true,replay:true},
+  // replay: ошибки исправляются так же, как в игре, поэтому повтор в «Мини-играх»
   // score: результат это очки, а не время; min: сколько изученных слов нужно, если не ROWS
   quiz:{icon:'list-checks',name:quizText,words:learnedWords,play:()=>quizGame(),best:'quiz@',score:true,min:QUIZ_MIN,note:quizNote},
-  fill:{icon:'text-cursor-input',name:fillText,found:filledText,words:learnedWords,play:()=>fillGame(),size:'fillSize',best:'fill@',min:QUIZ_MIN,note:fillNote}
+  fill:{icon:'text-cursor-input',name:fillText,found:filledText,words:learnedWords,play:()=>fillGame(),size:'fillSize',best:'fill@',min:QUIZ_MIN,note:fillNote,replay:true}
 };
 // кнопка с подписью; закрытая показывает замок и сколько слов осталось выучить
 const needOf=g=>g.min||ROWS;
@@ -76,8 +77,8 @@ function gamesScreen(){
   const ready=Object.values(GAMES).map(g=>gameEntry(g.icon,g.name[native],false,()=>gameSetup(g),g.words().length,g.fit,needOf(g)));
   if(ready.includes(false)){
     el('p',howText[native](Math.min(...Object.values(GAMES).filter((g,i)=>!ready[i]).map(needOf))),'hint');
-    continueButton();
   }
+  reviewButton(true);
   backTo(wordsScreen);
 }
 // Лучшие результаты: best['игра@родной>изучаемый'][сколько слов было в игре]=[миллисекунды], от лучшего к худшему;
@@ -183,7 +184,7 @@ function gameResult(g,key,value,lines){
   if(!place&&old.length>1)withIcon(el('p',recordText[native],'record'),'award');
   // «Повторить» сразу начинает игру с теми же настройками, «Назад» ведёт к настройкам
   if(g.words().length>=needOf(g))withIcon(el('button',againText[native]),'rotate-ccw').onclick=g.play;
-  reviewButton();
+  reviewButton(!!g.replay);  // исправить ошибки этой игры
   showBest(g,key,place);
 }
 function game(){

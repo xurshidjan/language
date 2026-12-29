@@ -2,6 +2,14 @@
 // При каждом обновлении добавляйте сюда то, что заметят ученики: NEWS[версия]=[[значок, название, пояснение]].
 // Ученик увидит всё, что новее его прошлой версии. То, что есть только в тестовой версии, сюда не пишем
 const NEWS={
+  '11.8':[
+    ['rotate-ccw',
+      {ru:'Ошибки из игр отдельно',en:'Game mistakes on their own',uz:'O‘yindagi xatolar alohida',tr:'Oyun hataları ayrı'},
+      {ru:'Ошибки из «Собери слово» и «Вставь слово» исправляются в «Мини-играх», остальные в разделе «Слова».',
+       en:'Fix mistakes from Build the word and Fill the gap in Mini-games, all others in Words.',
+       uz:'«So‘z tuzing» va «So‘zni qo‘ying» xatolari «Mini o‘yinlar»da, qolganlari «So‘zlar»da tuzatiladi.',
+       tr:'Kelimeyi kur ve Boşluğu doldur hataları Mini oyunlar’da, diğerleri Kelimeler’de düzeltilir.'}]
+  ],
   '11.7':[
     ['text-cursor-input',
       {ru:'Новая игра «Вставь слово»',en:'New game: Fill the gap',uz:'Yangi o‘yin: «So‘zni qo‘ying»',tr:'Yeni oyun: Boşluğu doldur'},
