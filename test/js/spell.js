@@ -25,6 +25,7 @@ function spellGame(){
     const other=[...new Set(known.filter(w=>w[1]===right&&w[0]!==word).map(w=>w[0]))];
     if(other.length)add(box,'small','','≠ '+other.join(', ')).lang=target;
     const hear=withIcon(add(head,'button','say'),'volume-2');hear.ariaLabel=sayText[native];hear.onclick=()=>{if(at<answer.length)say(word)};
+    if(TEST)board.append(reportButton(queue[done]));
     const cells=add(board,'div','cells'),tiles=add(board,'div','tiles');
     cells.lang=tiles.lang=target;
     const places=answer.map(()=>add(cells,'span',''));places[0].className='now';
