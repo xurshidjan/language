@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='11.8';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='11.9';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 // тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
 let timer,levels={},syn={},total=0,topics={},groups={},ipa=[],en=[];
@@ -188,7 +188,7 @@ const wordsText={ru:'Слова',en:'Words',uz:'So‘zlar',tr:'Kelimeler'};
 // Экран «Слова»: новый источник слов добавляйте кнопкой сюда
 function wordsScreen(){
   stopAll();
-  app.textContent='';
+  app.textContent='';scrollTo(0,0);
   withIcon(el('h1',wordsText[native]),'globe');
   continueButton();
   reviewButton();
@@ -208,7 +208,7 @@ function continueButton(){
   if(next)withIcon(el('button',`${go[native]}: ${sections[next.name]} · ${next.label}${pausedOf(next.key)?` · ${leftOf(next.key)}`:''}`),'play').onclick=()=>start(next);
 }
 function projectScreen(){
-  app.textContent='';
+  app.textContent='';scrollTo(0,0);
   named('h1','📚');
   for(const name of order)if(topics[name])named('button',name).onclick=()=>levelsScreen(name);
   backTo(wordsScreen);
@@ -225,7 +225,7 @@ function menu(){
   text.textContent=wordsText[native];amount.className='amount';amount.textContent=`${amountText[native]}: ${countWords()}`;
   text.append(amount);words.append(icon('globe'),text);words.onclick=wordsScreen;
   const head=el('h1','');head.append(words);
-  withIcon(el('button',titles[native]),'settings').onclick=settingsScreen;
+  withIcon(el('button',titles[native]),'settings').onclick=()=>{scrollTo(0,0);settingsScreen()};
   // внизу экрана мелко: версия и сколько человек сейчас учатся
   const foot=el('footer',''),version=document.createElement('p'),now=document.createElement('p');
   version.textContent=`Debira v${VERSION}${TEST?' · TEST':''}`;now.className='online';foot.append(version,now);showOnline();
@@ -270,6 +270,7 @@ const DAYS=[1,3,7];  // через сколько дней повторять; �
 // Если есть обе отметки, слово нужно набрать
 function remember(id,good,kind){
   const list=errors[target]=errors[target]||{};
+  if(good&&!list[id])return;  // слова уже нет в ошибках
   const n=good?list[id].n+1:0;
   if(n>DAYS.length)delete list[id];
   else{
@@ -328,7 +329,7 @@ function dueWords(inGame){
 let reviewHome=wordsScreen;  // куда вернуться из повторения
 function review(due,inGame){
   current=topic='';reviewHome=inGame?gamesScreen:wordsScreen;
-  const words=due.slice(0,settings.size);total=words.length;
+  const words=due.slice(0,settings.size);total=words.length;scrollTo(0,0);
   play([...allPairs().values()],mix(words),0,0);
 }
 let group;  // открытая группа (часть речи или категория)
@@ -427,8 +428,8 @@ const explainText={ru:'Объяснение',en:'Explanation',uz:'Izoh',tr:'Aç�
 const explainFiles={};
 function explain(id){
   const n=Math.floor(id/100);
-  explainFiles[n]=explainFiles[n]||get(`explain/${n}.json`).catch(()=>({}));
-  return explainFiles[n].then(d=>mergedOf(id)?d[id].neutral:d[id]);
+  explainFiles[n]=explainFiles[n]||get(`explain/${n}.json`).catch(()=>{delete explainFiles[n];return{}});  // не загрузилось: в следующий раз пробуем снова
+  return explainFiles[n].then(d=>mergedOf(id)?d[id]?.neutral:d[id]);
 }
 // Счётчики набора: n раз пройден до конца, ok верных с первого раза, no ошибок
 const statText={ru:['Повторов','Верно','Ошибок'],en:['Rounds','Correct','Wrong'],uz:['Takror','To‘g‘ri','Xato'],tr:['Tekrar','Doğru','Yanlış']};
@@ -544,6 +545,9 @@ function play(all,queue,score,mistakes){
   const listen=settings.listen,hints=[];
   const wordRow=el('div','','word'),wordBox=document.createElement('span');
   if(listen)wordBox.append(icon('headphones'));else wordBox.textContent=word;wordRow.append(wordBox);
+  // самое длинное слово должно поместиться в строку: место на экране делим на число букв
+  const longest=Math.max(...word.split(/[\s-]+/).map(x=>x.length));
+  if(longest>9)wordBox.style.fontSize=`min(1em,calc((var(--W) - 32px)/${longest}/.62))`;
   let go_on=null,held=false;  // go_on: переход дальше, появляется после ответа
   if(target==='en'&&settings.ipa){const i=en.indexOf(word);hints.push(el('p','['+ipa[i]+']','ipa'))}
   if(syn[target+word]){const s=el('p','≈ '+syn[target+word]);s.style.textAlign='center';hints.push(s)}
@@ -551,7 +555,8 @@ function play(all,queue,score,mistakes){
   const counter=el('div','','center');showStats(counter,wordStat(id));
   // объяснение и пример появляются только после ответа; *слово* в тексте выделяется
   const box=el('div','','def');box.hidden=true;
-  let info=null;explain(id).then(x=>{info=x});
+  let info=null;const ready=explain(id).then(x=>{info=x});
+  if(queue[1])explain(queue[1][2]);  // объяснение следующей карточки загружаем заранее
   const showInfo=()=>{
     held=true;box.hidden=false;box.textContent='';
     const line=(text,lang,cls)=>{
@@ -605,6 +610,13 @@ function play(all,queue,score,mistakes){
       }
     }
     const pause=good?(listen?1200:600):(listen?2000:1500);
+    if(!info&&settings.explain){  // медленный интернет: ждём объяснение, но не дольше 4 секунд
+      held=true;
+      Promise.race([ready,new Promise(r=>setTimeout(r,4000))]).then(()=>{
+        if(!box.isConnected)return;  // с карточки уже ушли
+        if(info)showInfo();else{held=false;timer=setTimeout(next,pause)}
+      });
+    }
     if(!settings.sayRight){if(!held)timer=setTimeout(next,pause);return}
     if(held){say(right,native);return}
     // ждём, пока ответ дозвучит; если звук завис, идём дальше через 6 секунд
@@ -640,6 +652,8 @@ if(!settings.resorted){
 // новый раздел: добавьте файл сюда, а значок в order, sections, fullNames, localNames и topicIcons
 const FILES={'📘':'ngsl.json','🗣':'ngsl-spoken.json','🎓':'tsl.json','🔬':'nawl.json','📅':'ngsl-supplemental.json','💼':'bsl.json','🏋':'fel.json','🧸':'ndl.json'};
 const get=f=>fetch('data/'+f,{cache:'no-cache'}).then(r=>r.json());
+const offlineText={ru:'Не удалось загрузить слова. Проверьте интернет.',en:'Could not load the words. Check your connection.',uz:'So‘zlarni yuklab bo‘lmadi. Internetni tekshiring.',tr:'Kelimeler yüklenemedi. İnternet bağlantınızı kontrol edin.'};
+const retryText={ru:'Попробовать ещё раз',en:'Try again',uz:'Qayta urinish',tr:'Tekrar dene'};
 Promise.all(Object.values(FILES).map(get)).then(lists=>{
   const seen=new Set();
   Object.keys(FILES).forEach((icon,n)=>{
@@ -654,4 +668,8 @@ Promise.all(Object.values(FILES).map(get)).then(lists=>{
     }
   });
   menu();showNews(returning);
-}).catch(()=>{app.textContent='';withIcon(el('p','json'),'triangle-alert')});
+}).catch(e=>{
+  console.error(e);app.textContent='';
+  withIcon(el('p',offlineText[native]),'triangle-alert');
+  withIcon(el('button',retryText[native],'start'),'rotate-ccw').onclick=()=>location.reload();
+});
