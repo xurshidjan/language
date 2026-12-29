@@ -3,15 +3,18 @@
 // rule[родной]: строки, {head:подзаголовок}, {table:[[изучаемый,родной]]} и {mistakes:[[неверно,верно,почему]]}. Разметка текста описана у rich().
 // tasks: {q:'… ___ …',o:[верный,неверный,…],tr,why} выбрать слово, {build:[слова по порядку],end,tr,why} собрать предложение.
 // id урока не менять: по нему хранится результат
-// Общие английские тексты (sample, examples, tasks) содержат подстановки: {city}, {boy}. Ученик видит города и имена своей страны,
-// переводы и объяснения на его языке пишутся сразу с ними
-const LOCAL={
+// Общие тексты на изучаемом языке (sample, examples, tasks) содержат подстановки: {city}, {boy}. Ученик видит города и имена своей страны,
+// переводы и объяснения на его языке пишутся сразу с ними. LOCAL[изучаемый][родной], имена пишутся так, как в изучаемом языке
+const LOCAL={en:{
   ru:{city:'Moscow',city2:'Kazan',country:'Russia',boy:'Anton',girl:'Anna',girl2:'Maria',man:'Ivan',dog:'Sharik'},
   uz:{city:'Tashkent',city2:'Samarkand',country:'Uzbekistan',boy:'Aziz',girl:'Laylo',girl2:'Nodira',man:'Ali',dog:'Olapar'},
   tr:{city:'Istanbul',city2:'Ankara',country:'Turkey',boy:'Emre',girl:'Ayşe',girl2:'Zeynep',man:'Ali',dog:'Karabaş'}
-};
-const localize=list=>JSON.parse(JSON.stringify(list).replace(/\{(\w+)\}/g,(m,k)=>LOCAL[native]?.[k]||m));
-const GRAMMAR=['en'];  // для каких изучаемых языков есть уроки
+},tr:{
+  ru:{city:'Moskova',city2:'Kazan',country:'Rusya',boy:'Anton',girl:'Anna',girl2:'Mariya',man:'İvan',dog:'Şarik'},
+  uz:{city:'Taşkent',city2:'Semerkant',country:'Özbekistan',boy:'Aziz',girl:'Laylo',girl2:'Nodira',man:'Ali',dog:'Olapar'}
+}};
+const localize=list=>JSON.parse(JSON.stringify(list).replace(/\{(\w+)\}/g,(m,k)=>LOCAL[target][native]?.[k]||m));
+const GRAMMAR=['en','tr'];  // для каких изучаемых языков есть уроки
 const grammarText={ru:'Грамматика',en:'Grammar',uz:'Grammatika',tr:'Dil Bilgisi'};
 const grammarSoon={ru:'Для этого языка уроков пока нет',en:'No lessons for this language yet',uz:'Bu til uchun darslar hali yo‘q',tr:'Bu dil için henüz ders yok'};
 const grammarOffline={ru:'Не удалось загрузить уроки. Проверьте интернет.',en:'Could not load the lessons. Check your connection.',uz:'Darslarni yuklab bo‘lmadi. Internetni tekshiring.',tr:'Dersler yüklenemedi. İnternetinizi kontrol edin.'};
@@ -128,7 +131,7 @@ function needPractice(x){
   d.onclose=()=>d.remove();
   document.body.append(d);d.showModal();
 }
-const sentence=t=>{const s=t.build.join(' ')+t.end;return s[0].toUpperCase()+s.slice(1)};
+const sentence=t=>{const s=t.build.join(' ')+t.end;return s[0].toLocaleUpperCase(target)+s.slice(1)};
 // Упражнения: ошибочные задания возвращаются в конце, пока ответ не будет верным
 function practice(x){
   const total=x.tasks.length,old=grammarPaused[x.id],fits=old&&[...old.q,...old.m].every(i=>x.tasks[i]);
