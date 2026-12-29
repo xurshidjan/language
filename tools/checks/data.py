@@ -11,6 +11,15 @@ for f in sorted(glob.glob('data/grammar/*.json')):
         for k in('title','rule'):
             if set(l[k])!=own:no(f'{k}: не те языки {set(l[k])}')
         if len({tuple(isinstance(p,str) for p in r) for r in l['rule'].values()})>1:print(i,'разное число абзацев или таблиц у родных языков (это не всегда ошибка)')
+        for n,parts in l['rule'].items():
+            for p in parts:
+                texts=[p] if isinstance(p,str) else [p['head']] if set(p)=={'head'} else [c for r in p['table'] for c in r] if set(p)=={'table'} else [y for _,y,_ in p['mistakes']] if set(p)=={'mistakes'} else no(f'непонятная часть правила: {p}') or []
+                for x in texts:
+                    marked=isinstance(p,str) or 'mistakes' in p
+                    if x.count('*')%2 or '*' in re.sub(r'\*\*[^*]+\*\*|\*[^*]+\*','',x) or not marked and '*' in x:no(f'звёздочки ({n}): {x}')
+                if isinstance(p,dict) and 'mistakes' in p:
+                    for a,y,_ in p['mistakes']:
+                        if a==y.replace('*',''):no(f'ошибка не отличается от верного ({n}): {a}')
         for e in l['examples']:
             if set(e)!=own|{lang}:no(f'пример без перевода: {e}')
             if e.get(lang,'').count('*')%2 or '*' not in e.get(lang,''):no(f'выделение в примере: {e}')

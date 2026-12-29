@@ -1,12 +1,17 @@
 const {chromium}=require('playwright');const o=process.argv[2];(async()=>{const b=await chromium.launch();
 const mk=async(w,h,u='test/')=>{const p=await b.newPage({viewport:{width:w,height:h}});p.setDefaultTimeout(12000);p.on('pageerror',e=>console.log('ERR',e.message));await p.route('**telegram.org/**',r=>r.abort());await p.route('**firebasedatabase**',r=>r.abort());await p.goto('http://127.0.0.1:8124/language/'+u);await p.waitForSelector('footer');return p};
-const flow=async()=>{const p=await mk(360,740);await p.click('button:has-text("Уроки")');await p.click('button:has-text("Грамматика")');await p.click('.lesson >> nth=1');await p.screenshot({path:o+'/G1.png',fullPage:true});await p.click('.start');
+const flow=async()=>{const p=await mk(360,740);await p.click('button:has-text("Уроки")');await p.click('button:has-text("Грамматика")');await p.click('.lesson >> nth=1');await p.screenshot({path:o+'/G1.png',fullPage:true});
+await p.click('.after');console.log('предупреждение:',(await p.locator('dialog.must').innerText()).replace(/\n+/g,' | '));await p.screenshot({path:o+'/G6.png'});
+await p.click('dialog button:not(.start)');await p.waitForTimeout(150);if(await p.locator('dialog').count()||await p.locator('.title').innerText()!=='am, is, are')console.log('ERR «Остаться» не оставляет в уроке');
+await p.click('.after');await p.click('dialog .start');
 let n=0,wrong=0,shots=0;while(await p.locator('.task').count()){n++;const t=await p.evaluate(()=>{const q=document.querySelector('.line').textContent+'|'+document.querySelector('.line+p').textContent;const L=grammarBook.en[1].tasks;return L.find(t=>document.querySelector('.line+p').textContent===t.tr.ru)});
 const bad=wrong<2&&(t.q?n===2:shots<3);
 if(t.q){if(n===1)await p.screenshot({path:o+'/G2.png'});await p.locator('.choices button',{hasText:new RegExp('^'+(bad?t.o[1]:t.o[0])+'$')}).click()}
 else{const seq=bad?[...t.build].reverse():t.build;for(const[i,w]of seq.entries()){if(i===2&&shots<3){await p.screenshot({path:o+'/G3.png'})}await p.locator('.bricks button:not(.used)',{hasText:new RegExp('^'+w+'$')}).first().click()}}
 if(bad){wrong++;await p.waitForTimeout(700);if(!t.q){shots=3;await p.screenshot({path:o+'/G4.png'})}await p.click('.task .start')}else await p.waitForTimeout(1250);if(n>30)break}
 console.log('заданий пройдено',n,'ошибок',wrong,'|',await p.locator('.result').allTextContents());await p.screenshot({path:o+'/G5.png'});
+await p.click('.after');console.log('следующий урок:',await p.locator('.title').innerText(),'| окон',await p.locator('dialog').count());
+await p.evaluate(()=>lessonScreen(grammarBook.en.at(-1)));if(await p.locator('.after').count())console.log('ERR лишняя кнопка в последнем уроке');
 await p.click('#back');console.log(await p.locator('.lesson').allTextContents());await p.screenshot({path:o+'/G0.png'});await p.reload();await p.waitForSelector('footer');console.log('сохранилось',await p.evaluate(()=>JSON.stringify(grammarDone)));
 await p.evaluate(()=>{target='tr';lessonsScreen()});console.log('другой язык:',await p.locator('.soon').innerText())};
 const fit=async([w,h,z])=>{const p=await mk(w,h);console.log(w,z,await p.evaluate(async z=>{settings.scale=z;applyTheme();target='en';const bad=new Set(),d=document.documentElement;
