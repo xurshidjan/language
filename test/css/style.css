@@ -189,3 +189,11 @@ main:has(.spell){box-sizing:border-box;min-height:calc(var(--H) - var(--top));di
 .learned li+li{border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
 .learned b,.learned span{min-width:0;overflow-wrap:anywhere}
 .learned span{text-align:right}
+/* выбор языков в один ряд; если не помещаются, друг под другом */
+.languages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(138px,100%),1fr));gap:0 10px}
+.languages>div{min-width:0;container-type:inline-size}
+.languages p{margin:12px 2px 8px}
+.languages .pick{width:100%;margin:0;padding-left:10px;padding-right:8px;gap:7px;font-size:16.5px}
+.languages .flag{width:28px;height:21px}
+.languages .icon{width:16px;height:16px}
+@container (max-width:158px){.languages .icon{display:none}}
