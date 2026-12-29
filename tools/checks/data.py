@@ -11,7 +11,7 @@ def local(s,no):
             if k not in v:no(f'нет подстановки {k} для {n}')
     if re.search(r'\b(London|Paris|Tashkent|Moscow|Istanbul|Turkey|Russia|Uzbekistan|Moskova|Taşkent|İstanbul|Türkiye|Rusya|Özbekistan|Tom|Anna|Ali|dollars?|Москв\w*|Росси\w*|Ташкент\w*|Самарканд\w*|Лондон\w*|Стамбул\w*|Анна|Антон|Toshkent|Samarqand|Moskva|Rossiya|Angliya|Turkiya|Emma|Ayshe)\b',s):no(f'место или имя без подстановки: {s}')
     for m in re.finditer(r"(?<=[\w,] )[*]*([A-ZÇĞİÖŞÜА-ЯЁ][\w’]*)",re.sub(r'\{\w+\}','x',s)):
-        if m[1] not in('I','I’m','I’ll','English','TV','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday','January','February','March','April','May','June','July','August','September','October','November','December'):no(f'«{m[1]}»: имя или место без подстановки: {s}')
+        if m[1] not in('I','I’m','I’ll','I’ve','I’d','English','TV','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday','January','February','March','April','May','June','July','August','September','October','November','December'):no(f'«{m[1]}»: имя или место без подстановки: {s}')
 def foreign(x,n):
     '''В тексте на родном языке и в правиле не должно быть городов, стран и имён из чужих наборов'''
     other={w for m,v in LOCAL.items() if m!=n for w in v.values()}-set(LOCAL[n].values())
