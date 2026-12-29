@@ -14,6 +14,10 @@ const LOCAL={en:{
   ru:{city:'Moskova',cityda:'Moskova’da',cityya:'Moskova’ya',citydan:'Moskova’dan',girlin:'Anna’nın',boyin:'Anton’un',city2:'Kazan',country:'Rusya',boy:'Anton',girl:'Anna',girl2:'Mariya',man:'İvan',dog:'Şarik'},
   uz:{city:'Taşkent',cityda:'Taşkent’te',cityya:'Taşkent’e',citydan:'Taşkent’ten',girlin:'Laylo’nun',boyin:'Aziz’in',city2:'Semerkant',country:'Özbekistan',boy:'Aziz',girl:'Laylo',girl2:'Nodira',man:'Ali',dog:'Olapar'},
   en:{city:'Londra',cityda:'Londra’da',cityya:'Londra’ya',citydan:'Londra’dan',girlin:'Emma’nın',boyin:'Tom’un',city2:'Oxford',country:'İngiltere',boy:'Tom',girl:'Emma',girl2:'Kate',man:'Jack',dog:'Rex'}
+},ru:{
+  uz:{city:'Ташкент',cityin:'Ташкенте',city2:'Самарканд',city2in:'Самарканде',country:'Узбекистан',countryin:'Узбекистане',boy:'Азиз',boyof:'Азиза',girl:'Лайло',girlof:'Лайло',girl2:'Нодира',man:'Али',dog:'Олапар'},
+  en:{city:'Лондон',cityin:'Лондоне',city2:'Оксфорд',city2in:'Оксфорде',country:'Англия',countryin:'Англии',boy:'Том',boyof:'Тома',girl:'Эмма',girlof:'Эммы',girl2:'Кейт',man:'Джек',dog:'Рекс'},
+  tr:{city:'Стамбул',cityin:'Стамбуле',city2:'Анкара',city2in:'Анкаре',country:'Турция',countryin:'Турции',boy:'Эмре',boyof:'Эмре',girl:'Айше',girlof:'Айше',girl2:'Зейнеп',man:'Али',dog:'Карабаш'}
 }};
 const localize=list=>JSON.parse(JSON.stringify(list).replace(/\{(\w+)\}/g,(m,k)=>LOCAL[target][native]?.[k]||m));
 const grammarText={ru:'Грамматика',en:'Grammar',uz:'Grammatika',tr:'Dil Bilgisi'};

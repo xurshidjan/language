@@ -9,15 +9,15 @@ def local(s,no):
     for k in re.findall(r'\{(\w+)\}',s):
         for n,v in LOCAL.items():
             if k not in v:no(f'нет подстановки {k} для {n}')
-    if re.search(r'\b(London|Paris|Tashkent|Moscow|Istanbul|Turkey|Russia|Uzbekistan|Moskova|Taşkent|İstanbul|Türkiye|Rusya|Özbekistan|Tom|Anna|Ali|dollars?)\b',s):no(f'место или имя без подстановки: {s}')
-    for m in re.finditer(r"(?<=[\w,] )[*]*([A-ZÇĞİÖŞÜ][\w’]*)",re.sub(r'\{\w+\}','x',s)):
+    if re.search(r'\b(London|Paris|Tashkent|Moscow|Istanbul|Turkey|Russia|Uzbekistan|Moskova|Taşkent|İstanbul|Türkiye|Rusya|Özbekistan|Tom|Anna|Ali|dollars?|Москв\w*|Росси\w*|Ташкент\w*|Самарканд\w*|Лондон\w*|Стамбул\w*|Анна|Антон)\b',s):no(f'место или имя без подстановки: {s}')
+    for m in re.finditer(r"(?<=[\w,] )[*]*([A-ZÇĞİÖŞÜА-ЯЁ][\w’]*)",re.sub(r'\{\w+\}','x',s)):
         if m[1] not in('I','I’m','English'):no(f'«{m[1]}»: имя или место без подстановки: {s}')
 def foreign(x,n):
     '''В тексте на родном языке и в правиле не должно быть городов, стран и имён из чужих наборов'''
     other={w for m,v in LOCAL.items() if m!=n for w in v.values()}-set(LOCAL[n].values())
     extra={'ru':'Ташкент Самарканд Стамбул Анкар Турци Узбекистан Лондон Париж Том Томом','uz':'Moskva Istanbul Turkiya Rossiya London Parij Tom Anna','en':'Moscow Tashkent Samarkand Istanbul Ankara Russia Uzbekistan Maria','tr':'Moskova Taşkent Semerkant Özbekistan Rusya Londra Paris Tom Anna'}[n]
     t=json.dumps(x,ensure_ascii=False).replace('_','')
-    return [w for w in other|set(extra.split())|({'Paris','Laura','dollar'} if n=='en' else {'London','Paris','Tom','Laura','Rex','dollar'}) if re.search(r'(?<!\w)'+re.escape(w)+(r'(?!\w)' if w in('Том','Tom','Anna') else ''),t)]
+    return [w for w in other|set(extra.split())|({'Paris','Laura','dollar'} if n=='en' else {'London','Paris','Tom','Laura','Rex','dollar'}) if re.search(r'(?<!\w)'+re.escape(w)+(r'(?!\w)' if w in('Том','Tom','Anna') else '(?!n)' if w=='Russia' else ''),t)]
 ENGLISH=set("the a an am is are not isn’t aren’t i you he she it we they my your his its our their this that these those there have has do don’t and any of to in at under behind between near next what where whose who when why how much many can can’t does doesn’t because always usually often sometimes never every now let’s please yes no s".split())
 TURKISH=set("ben benim onlar bunlar şunlar ve ne var yok mi mu evet hayır kitap ev evde evler anne anneler araba değilim geliyorum".split())
 def unmarked(s,n,lang):
@@ -28,7 +28,9 @@ def unmarked(s,n,lang):
         elif p=='_':own=not own
         elif p!='**' and not key and not own:out+=p+' '
     for w in re.findall(r"(?<![\w’‘-])[^\W\d_]+(?:[’‘][^\W\d_]+)*",out):
-        if lang=='tr':
+        if lang=='ru':
+            if re.search('[а-яё]',w.lower()):return w
+        elif lang=='tr':
             if re.fullmatch(r'[a-zçğıöşü’]+',w.lower().replace('i̇','i')) and (n=='ru' or w.lower() in TURKISH or n=='en' and w.lower() in('bu','kim','sen','biz','siz','o') or re.search('[çğışöü]',w.lower())):return w
         elif w not in('i','s') and re.fullmatch(r'[a-z]+(?:[’‘][a-z]+)*',w.lower()) and (n=='ru' or w.lower() in ENGLISH):return w
 def plain_parts(l,n):
@@ -55,7 +57,7 @@ for f in sorted(glob.glob('data/grammar/*.json')):
                 for x in texts:
                     if any(len(re.findall(k,x))%2 for k in(r'\*\*',r'(?<!\*)\*(?!\*)','_')):no(f'непарные знаки ({n}): {x}')
                 for a,_ in p.get('table',[]) if isinstance(p,dict) else []:
-                    if re.search(r'[а-яё‘]' if lang=='tr' else r'[а-яё‘ğıçöü]',a.lower()) and not any(v in a for v in LOCAL[n].values()):no(f'в левом столбце не изучаемый язык ({n}): {a}')
+                    if re.search(r'[a-zçğıöşü‘]' if lang=='ru' else r'[а-яё‘]' if lang=='tr' else r'[а-яё‘ğıçöü]',a.lower()) and not any(v in a for v in LOCAL[n].values()):no(f'в левом столбце не изучаемый язык ({n}): {a}')
                 if isinstance(p,dict) and 'mistakes' in p:
                     for a,y,_ in p['mistakes']:
                         if a==y.replace('*',''):no(f'ошибка не отличается от верного ({n}): {a}')
