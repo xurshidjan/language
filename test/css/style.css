@@ -15,6 +15,13 @@ nav .icon{width:26px;height:26px;margin:0}
 nav button:focus-visible{border-color:var(--ink)}
 button{display:block;width:100%;text-align:left;margin:10px 0;padding:16px;font:inherit;color:inherit;background:var(--card);border:2px solid transparent;border-radius:14px;cursor:pointer}
 button:focus-visible{border-color:var(--accent)}
+/* смена темы: вверху справа на каждом экране, флажок тестовой версии левее, а в играх слева, чтобы посередине помещался счёт */
+#theme{position:absolute;top:calc(var(--top) + 6px);right:max(16px,calc(50% - 210px));z-index:1;display:grid;place-items:center;width:40px;height:40px;margin:0;padding:0;color:var(--accent)}
+main>h1:first-child:not(:has(button)){margin-top:28px}
+.languages{margin-top:12px}
+#theme .icon{width:20px;height:20px;margin:0}
+.stats.center:first-child{padding:0 44px}
+.stats.center+.spell .report{left:16px;right:auto}
 .word~button{text-align:center}
 h1:has(button){margin:24px 0 10px}
 h1:has(button)+h1{margin-top:10px}
@@ -126,7 +133,7 @@ main:has(.spell){box-sizing:border-box;min-height:calc(var(--H) - var(--top));di
 .step .icon{width:22px;height:22px;margin:0;opacity:1}
 .step div span{width:3.2em;text-align:center;font-variant-numeric:tabular-nums}
 /* только в тестовой версии: отметить слово с ошибкой */
-.report{position:absolute;top:14px;right:16px;display:grid;place-items:center;width:40px;height:40px;margin:0;padding:0}
+.report{position:absolute;top:6px;right:64px;display:grid;place-items:center;width:40px;height:40px;margin:0;padding:0}
 .report .icon{width:20px;height:20px;margin:0;opacity:.6}
 .report[aria-pressed=true]{background:var(--no);color:#fff}
 .report[aria-pressed=true] .icon{color:inherit;opacity:1}
@@ -231,8 +238,7 @@ button.tool{flex:none;display:grid;place-items:center;width:42px;height:44px;mar
 .forms td{padding:9px 14px;overflow-wrap:anywhere}
 .forms tr+tr td{border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
 .forms td:first-child{width:45%;color:var(--accent);font-weight:700}
-.report.high{top:4px}
-progress{display:block;appearance:none;width:calc(100% - 56px);height:8px;margin:2px 0 0;border:0;border-radius:4px;overflow:hidden;background:var(--card)}
+progress{display:block;appearance:none;width:calc(100% - 104px);height:8px;margin:2px 0 0;border:0;border-radius:4px;overflow:hidden;background:var(--card)}
 progress::-webkit-progress-bar{background:var(--card)}
 progress::-webkit-progress-value{background:var(--ok);transition:inline-size .3s}
 progress::-moz-progress-bar{background:var(--ok)}
@@ -257,3 +263,11 @@ progress::-moz-progress-bar{background:var(--ok)}
 .task-choices button{overflow-wrap:normal;hyphens:none}
 .task-choices.stacked{grid-template-columns:1fr}
 .task-choices.stacked button{min-height:48px}
+.mistakes s{color:color-mix(in srgb,var(--no) 72%,var(--ink));font-weight:400}
+.mistakes p{margin:4px 0 0}
+.rule+.level,.forms+.level{margin-top:30px}
+.after>.icon{color:var(--accent)}
+.after small{margin:0 0 3px}
+.after>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.must h2 .icon{color:var(--no)}
+.must p{margin:4px;line-height:1.45}

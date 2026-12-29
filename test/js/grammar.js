@@ -1,6 +1,6 @@
 // «Уроки» → «Грамматика», пока только для тестовой версии. План тем лежит в docs/plan.md.
 // data/grammar/<изучаемый>.json: [{id,level,sample,title,rule,examples,tasks}], объяснения на каждом родном языке свои.
-// rule[родной]: строки и {table:[[изучаемый,родной]]}. В тексте *слово* это изучаемый язык, **слово** важное.
+// rule[родной]: строки, {head:подзаголовок}, {table:[[изучаемый,родной]]} и {mistakes:[[неверно,верно,почему]]}. В тексте *слово* это изучаемый язык, **слово** важное.
 // tasks: {q:'… ___ …',o:[верный,неверный,…],tr,why} выбрать слово, {build:[слова по порядку],end,tr,why} собрать предложение.
 // id урока не менять: по нему хранится результат
 const GRAMMAR=['en'];  // для каких изучаемых языков есть уроки
@@ -14,6 +14,10 @@ const pickText={ru:'Выберите нужное слово',en:'Choose the rig
 const buildText={ru:'Соберите предложение',en:'Build the sentence',uz:'Gapni tuzing',tr:'Cümleyi kurun'};
 const firstTryText={ru:'Верно с первого раза',en:'Right first time',uz:'Birinchi urinishda to‘g‘ri',tr:'İlk denemede doğru'};
 const nextLessonText={ru:'Следующий урок',en:'Next lesson',uz:'Keyingi dars',tr:'Sonraki ders'};
+const mistakesText={ru:'Частые ошибки',en:'Common mistakes',uz:'Ko‘p uchraydigan xatolar',tr:'Sık yapılan hatalar'};
+const mustText={ru:'Сначала упражнения',en:'Exercises first',uz:'Avval mashqlar',tr:'Önce alıştırmalar'};
+const mustWhy={ru:'Упражнения обязательны. Сделайте их, и следующий урок откроется.',en:'The exercises are required. Finish them to open the next lesson.',uz:'Mashqlarni bajarish shart. Ularni tugatsangiz, keyingi dars ochiladi.',tr:'Alıştırmaları yapmak zorunludur. Bitirince sonraki ders açılır.'};
+const stayText={ru:'Остаться в уроке',en:'Stay in this lesson',uz:'Shu darsda qolish',tr:'Bu derste kal'};
 const ruleText={ru:'Прочитать правило',en:'Read the rule',uz:'Qoidani o‘qish',tr:'Kuralı oku'};
 const moreText={ru:'Дальше',en:'Next',uz:'Keyingisi',tr:'Devam'};
 const practiceAgain={ru:'Повторить упражнения',en:'Practise again',uz:'Mashqlarni takrorlash',tr:'Alıştırmaları tekrarla'};
@@ -62,9 +66,18 @@ async function grammarScreen(){
 function lessonScreen(x){
   stopAll();phraseScreen++;app.textContent='';scrollTo(0,0);
   el('h1',x.title[native],'title');
-  if(TEST){const b=reportButton([x.sample,x.title[native],x.id],'урок');b.classList.add('high');app.append(b)}
+  if(TEST){const b=reportButton([x.sample,x.title[native],x.id],'урок');app.append(b)}
   for(const part of x.rule[native]){
     if(typeof part==='string'){rich(el('p','','rule'),part);continue}
+    if(part.head){el('h2',part.head,'level');continue}
+    if(part.mistakes){
+      el('h2',mistakesText[native],'level');const list=el('ul','','rows mistakes');
+      for(const [no,yes,why] of part.mistakes){
+        const li=document.createElement('li'),d=document.createElement('div'),s=document.createElement('s'),good=document.createElement('p'),own=document.createElement('small');
+        s.textContent=no;s.lang=good.lang=target;rich(good,yes);own.textContent=why;d.append(s,good,own);li.append(d);list.append(li);
+      }
+      continue;
+    }
     const t=el('table','','forms');
     for(const row of part.table){
       const tr=t.insertRow();
@@ -79,7 +92,26 @@ function lessonScreen(x){
     d.lang=target;rich(d,e[target]);own.lang=native;own.textContent=e[native];d.append(own);li.append(d);list.append(li);
   }
   withIcon(el('button',(grammarPaused[x.id]?goOnText:practiceText)[native],'start'),'play').onclick=()=>practice(x);
+  nextLesson(x);
   backTo(grammarScreen);
+}
+// Кнопка с названием следующего урока. Упражнения обязательны: пока их не сделали, вместо перехода предупреждение
+function nextLesson(x){
+  const list=grammarBook[target],after=list[list.indexOf(x)+1];
+  if(!after)return;
+  const b=el('button','','named after'),text=document.createElement('span'),small=document.createElement('small');
+  small.textContent=nextLessonText[native];text.append(small,after.title[native]);b.append(text,icon('arrow-right'));
+  b.onclick=()=>grammarDone[x.id]?lessonScreen(after):needPractice(x);
+}
+function needPractice(x){
+  const d=document.createElement('dialog'),box=document.createElement('div'),h=document.createElement('h2'),p=document.createElement('p');
+  const button=(text,cls,iconName,click)=>{const b=document.createElement('button');b.className=cls;b.textContent=text;if(iconName)withIcon(b,iconName);b.onclick=()=>{d.close();click?.()};box.append(b);return b};
+  d.className='must';h.textContent=mustText[native];withIcon(h,'triangle-alert');p.textContent=mustWhy[native];box.append(h,p);d.append(box);d.ariaLabel=mustText[native];
+  button((grammarPaused[x.id]?goOnText:practiceText)[native],'start','play',()=>practice(x)).autofocus=true;
+  button(stayText[native],'','');
+  d.onclick=e=>{if(e.target===d)d.close()};
+  d.onclose=()=>d.remove();
+  document.body.append(d);d.showModal();
 }
 const sentence=t=>{const s=t.build.join(' ')+t.end;return s[0].toUpperCase()+s.slice(1)};
 // Упражнения: ошибочные задания возвращаются в конце, пока ответ не будет верным
@@ -148,12 +180,12 @@ function buildTask(t,line,keys,finish){
 }
 function lessonResult(x,good,total){
   delete grammarPaused[x.id];store('grammarPaused',grammarPaused);
-  const list=grammarBook[target],after=list[list.indexOf(x)+1],old=grammarDone[x.id];
+  const old=grammarDone[x.id];
   if(!old||good/total>=old[0]/old[1]){grammarDone[x.id]=[good,total];store('grammar',grammarDone)}
   withIcon(el('div','','win'),good===total?'trophy':'check');
   el('p',x.title[native],'result');
   el('p',`${firstTryText[native]}: ${good} / ${total}`,'result');
-  if(after)withIcon(el('button',nextLessonText[native],'start'),'play').onclick=()=>lessonScreen(after);
+  nextLesson(x);
   withIcon(el('button',practiceAgain[native]),'rotate-ccw').onclick=()=>practice(x);
   withIcon(el('button',ruleText[native]),'book-open').onclick=()=>lessonScreen(x);
   backTo(grammarScreen);

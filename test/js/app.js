@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='12.8';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='12.9';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 // тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
 let timer,levels={},syn={},total=0,topics={},groups={},ipa=[],en=[];
@@ -73,7 +73,19 @@ function load(k){try{return JSON.parse(localStorage[DISK+k]||'{}')}catch(e){retu
 function store(k,v){try{localStorage[DISK+k]=JSON.stringify(v)}catch(e){}}
 let settings=load('settings'),progress=load('progress'),stats=load('stats'),wordStats=load('wordStats'),errors=load('errors'),paused=load('paused'),best=load('best'),topic='';
 for(const o of options)if(!o.values.includes(settings[o.key]))settings[o.key]=o.normal||o.values[0];
-function applyTheme(){document.documentElement.dataset.theme=settings.theme;applyScale()}
+function applyTheme(){document.documentElement.dataset.theme=settings.theme;applyScale();themeButton()}
+// Кнопка темы вверху справа, одна на все экраны. Показывает тему, которая включится по нажатию; «как в телефоне» есть в настройках
+const themeText={ru:'Сменить тему',en:'Switch theme',uz:'Mavzuni almashtirish',tr:'Temayı değiştir'};
+const systemDark=matchMedia('(prefers-color-scheme:dark)');
+function themeButton(){
+  const b=document.getElementById('theme'),dark=settings.theme==='auto'?systemDark.matches:settings.theme==='dark';
+  b.textContent='';b.append(icon(dark?'sun':'moon'));b.ariaLabel=b.title=themeText[native];
+  b.onclick=()=>{
+    settings.theme=dark?'light':'dark';store('settings',settings);applyTheme();
+    document.querySelector('.option.theme')?.lastChild.replaceWith(show(settings.theme));  // открыты настройки
+  };
+}
+systemDark.addEventListener?.('change',themeButton);
 // Масштаб: zoom увеличивает всё сразу, шрифты и кнопки. Размеры экрана для css считаем сами (--H, --W),
 // потому что 100vh внутри zoom разные браузеры понимают по-разному
 function applyScale(){
@@ -111,7 +123,7 @@ function settingsScreen(){
       continue;
     }
     const b=el('button',o.label[native],'option');b.append(show(settings[o.key]));
-    if(o.values.includes(true))b.setAttribute('aria-pressed',settings[o.key]);
+    if(o.key==='theme')b.classList.add('theme');if(o.values.includes(true))b.setAttribute('aria-pressed',settings[o.key]);
     b.onclick=()=>{
       settings[o.key]=o.values[(o.values.indexOf(settings[o.key])+1)%o.values.length];
       store('settings',settings);applyTheme();settingsScreen();
@@ -218,7 +230,7 @@ function projectScreen(){
 // Главный экран: новые разделы бота добавляйте рядом с кнопкой «Слова»
 function menu(){
   stopAll();
-  app.textContent='';nav.hidden=true;
+  app.textContent='';nav.hidden=true;themeButton();
   const pair=el('div','','languages');  // два языка в один ряд
   picker(pair,{ru:"Мой язык",en:"My language",uz:"Mening tilim",tr:"Dilim"}[native],native,v=>{if(v===target)target=native;native=v;menu()});
   picker(pair,{ru:"Учу",en:"Learning",uz:"O‘rganaman",tr:"Öğreniyorum"}[native],target,v=>{if(v===native)native=target;target=v;menu()});
