@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='11.9';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='12.0';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 // тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
 let timer,levels={},syn={},total=0,topics={},groups={},ipa=[],en=[];
@@ -547,7 +547,7 @@ function play(all,queue,score,mistakes){
   if(listen)wordBox.append(icon('headphones'));else wordBox.textContent=word;wordRow.append(wordBox);
   // самое длинное слово должно поместиться в строку: место на экране делим на число букв
   const longest=Math.max(...word.split(/[\s-]+/).map(x=>x.length));
-  if(longest>9)wordBox.style.fontSize=`min(1em,calc((var(--W) - 32px)/${longest}/.62))`;
+  if(longest>5)wordBox.style.fontSize=`min(1em,calc((var(--W) - 32px)/${longest}/.62))`;
   let go_on=null,held=false;  // go_on: переход дальше, появляется после ответа
   if(target==='en'&&settings.ipa){const i=en.indexOf(word);hints.push(el('p','['+ipa[i]+']','ipa'))}
   if(syn[target+word]){const s=el('p','≈ '+syn[target+word]);s.style.textAlign='center';hints.push(s)}
