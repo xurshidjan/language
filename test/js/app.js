@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='11.7';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='11.8';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 // тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
 let timer,levels={},syn={},total=0,topics={},groups={},ipa=[],en=[];
@@ -197,9 +197,11 @@ function wordsScreen(){
   if(TEST)reportsButton();
   backTo(menu);
 }
-function reviewButton(){
-  const due=dueWords();
-  if(due.length)withIcon(el('button',`${reviewText[native]} · ${due.length}`),'rotate-ccw').onclick=()=>review(due);
+// inGame: ошибки, которые исправляются как в игре (набор букв, вставка), их повтор в «Мини-играх»;
+// ошибки с выбором перевода повторяются в разделе «Слова»
+function reviewButton(inGame=false){
+  const due=dueWords(inGame);
+  if(due.length)withIcon(el('button',`${reviewText[native]} · ${due.length}`),'rotate-ccw').onclick=()=>review(due,inGame);
 }
 function continueButton(){
   const next=nextPart();
@@ -316,15 +318,16 @@ function allPairs(){
 function countWords(name){
   return name?wordsOf(name).length:new Set([...allPairs().values()].map(p=>p[0]+'='+p[1])).size;
 }
-function dueWords(){
+function dueWords(inGame){
   const list=errors[target]||{},now=Date.now();
-  const ids=Object.keys(list).filter(id=>list[id].t<=now).sort((a,b)=>list[a].t-list[b].t);
+  const ids=Object.keys(list).filter(id=>list[id].t<=now&&!!(list[id].s||list[id].f)===inGame).sort((a,b)=>list[a].t-list[b].t);
   if(!ids.length)return[];
   const byId=allPairs();
   return ids.filter(id=>byId.has(id)).map(id=>byId.get(id));
 }
-function review(due){
-  current=topic='';
+let reviewHome=wordsScreen;  // куда вернуться из повторения
+function review(due,inGame){
+  current=topic='';reviewHome=inGame?gamesScreen:wordsScreen;
   const words=due.slice(0,settings.size);total=words.length;
   play([...allPairs().values()],mix(words),0,0);
 }
@@ -508,11 +511,11 @@ function play(all,queue,score,mistakes){
     const win=withIcon(el('h1','','win'),'award');win.setAttribute('aria-label','OK');
     withIcon(el('p',`${statText[native][1]}: ${score}/${total}`),'check');
     withIcon(el('p',`${statText[native][2]}: ${mistakes}`),'x');
-    backTo(wordsScreen);
+    backTo(current?wordsScreen:reviewHome);
     return;
   }
   const [word,right,id,repeat]=queue[0];
-  backTo(()=>{stopAll();if(current)levelsScreen(current,listY,group);else wordsScreen()});
+  backTo(()=>{stopAll();if(current)levelsScreen(current,listY,group);else reviewHome()});
   withIcon(el('p',String(queue.length)),'layers');
   if(!current&&errors[target]?.[id]?.s){  // слово из «Собери слово»: повторяем набором букв
     const board=el('div','','spell');
