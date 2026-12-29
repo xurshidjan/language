@@ -47,7 +47,7 @@ function grammarButton(){withIcon(el('button',grammarText[native]),'book-open').
 // текст с выделением: _изучаемый язык_, *ключевое слово на изучаемом*, **важное**. Знаки можно вкладывать: _I *live* here_
 const bare=s=>s.replace(/[*_]/g,'');
 function rich(parent,text){
-  text=text.replace(/(^|[\s*_(])-(?=\p{L})/gu,'$1-\u2060');  // окончание -lar не рвём после дефиса
+  text=text.replace(/(^|[\s*_(«“])-(?=\p{L})/gu,'$1-\u2060');  // окончание -lar не рвём после дефиса
   const on={};
   for(const part of text.split(/(\*\*|\*|_)/)){
     if(part==='**'||part==='*'||part==='_'){on[part]=!on[part];continue}
