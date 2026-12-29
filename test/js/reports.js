@@ -3,12 +3,13 @@
 let reports=load('reports');
 const reportKey=id=>`${native}>${target}:${id}`;
 // флажок на карточке: отметить слово или снять отметку
-function reportButton([word,right,id]){
+// note: что было на экране, если это не просто слово и перевод
+function reportButton([word,right,id],shown=''){
   const b=document.createElement('button'),key=reportKey(id);
   b.className='report';b.append(icon('flag'));b.ariaLabel=b.title='В слове ошибка';
   const show=()=>b.setAttribute('aria-pressed',!!reports[key]);
   b.onclick=()=>{
-    if(reports[key])delete reports[key];else reports[key]={w:word,r:right,note:''};
+    if(reports[key])delete reports[key];else reports[key]={w:word,r:right,note:shown};
     store('reports',reports);show();
   };
   show();return b;

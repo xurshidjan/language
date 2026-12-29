@@ -133,3 +133,19 @@ main:has(.spell){box-sizing:border-box;min-height:calc(var(--H) - var(--top));di
 .item button{flex:none;display:grid;place-items:center;width:38px;height:38px;margin:0;padding:0;background:var(--bg)}
 .item button .icon{margin:0}
 .item input{box-sizing:border-box;width:100%;margin-top:8px;padding:10px;font:inherit;font-size:16px;color:inherit;background:var(--bg);border:0;border-radius:10px}
+/* игра «Верно или нет»: слово посередине, две кнопки там же, где буквы в «Собери слово» */
+.claim{margin:auto 0;padding:26px 14px;display:grid;gap:14px;text-align:center;background:var(--card);border-radius:20px;overflow-wrap:anywhere;hyphens:auto}
+.claim b{font-size:36px}
+.claim span{font-size:24px}
+.claim .crossed{text-decoration:line-through;opacity:.55}
+.claim .right{color:var(--ok);font-weight:700}
+.quiz.good .claim{animation:good .35s}
+.quiz.bad .claim{animation:bad .5s}
+@keyframes good{from{box-shadow:0 0 0 4px var(--ok)}to{box-shadow:0 0 0 4px transparent}}
+@keyframes bad{0%,60%{box-shadow:0 0 0 4px var(--no)}to{box-shadow:0 0 0 4px transparent}}
+.keys{display:flex;gap:12px;margin-top:20px}
+.keys button{flex:1;min-width:0;min-height:76px;margin:0;padding:8px 4px;font-size:20px;font-weight:600;text-align:center;color:#fff;touch-action:manipulation}
+.keys .icon{color:inherit}
+.keys .yes{background:var(--ok)}
+.keys .not{background:var(--no)}
+.keys.wait{opacity:.4;pointer-events:none}
