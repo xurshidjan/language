@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='11.3';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='11.4';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 // тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
 let timer,levels={},syn={},total=0,topics={},groups={},ipa=[],en=[];
@@ -194,6 +194,7 @@ function wordsScreen(){
   reviewButton();
   named('button','📚').onclick=projectScreen;
   gamesButton();
+  if(TEST)reportsButton();
   backTo(menu);
 }
 function reviewButton(){
@@ -224,7 +225,6 @@ function menu(){
   const head=el('h1','');head.append(words);
   withIcon(el('button',titles[native]),'settings').onclick=settingsScreen;
   // внизу экрана мелко: версия и сколько человек сейчас учатся
-  if(TEST)reportsButton();
   const foot=el('footer',''),version=document.createElement('p'),now=document.createElement('p');
   version.textContent=`Debira v${VERSION}${TEST?' · TEST':''}`;now.className='online';foot.append(version,now);showOnline();
 }
