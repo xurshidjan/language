@@ -1,0 +1,19 @@
+const {chromium}=require('playwright');const o=process.argv[2];(async()=>{const b=await chromium.launch();
+const mk=async(w,h,u='test/')=>{const p=await b.newPage({viewport:{width:w,height:h}});p.setDefaultTimeout(12000);p.on('pageerror',e=>console.log('ERR',e.message));await p.route('**telegram.org/**',r=>r.abort());await p.route('**firebasedatabase**',r=>r.abort());await p.goto('http://127.0.0.1:8124/language/'+u);await p.waitForSelector('footer');return p};
+const flow=async()=>{const p=await mk(360,740);await p.click('button:has-text("Уроки")');await p.click('button:has-text("Грамматика")');await p.click('.lesson >> nth=1');await p.screenshot({path:o+'/G1.png',fullPage:true});await p.click('.start');
+let n=0,wrong=0,shots=0;while(await p.locator('.task').count()){n++;const t=await p.evaluate(()=>{const q=document.querySelector('.line').textContent+'|'+document.querySelector('.line+p').textContent;const L=grammarBook.en[1].tasks;return L.find(t=>document.querySelector('.line+p').textContent===t.tr.ru)});
+const bad=wrong<2&&(t.q?n===2:shots<3);
+if(t.q){if(n===1)await p.screenshot({path:o+'/G2.png'});await p.locator('.choices button',{hasText:new RegExp('^'+(bad?t.o[1]:t.o[0])+'$')}).click()}
+else{const seq=bad?[...t.build].reverse():t.build;for(const[i,w]of seq.entries()){if(i===2&&shots<3){await p.screenshot({path:o+'/G3.png'})}await p.locator('.bricks button:not(.used)',{hasText:new RegExp('^'+w+'$')}).first().click()}}
+if(bad){wrong++;await p.waitForTimeout(700);if(!t.q){shots=3;await p.screenshot({path:o+'/G4.png'})}await p.click('.task .start')}else await p.waitForTimeout(1250);if(n>30)break}
+console.log('заданий пройдено',n,'ошибок',wrong,'|',await p.locator('.result').allTextContents());await p.screenshot({path:o+'/G5.png'});
+await p.click('#back');console.log(await p.locator('.lesson').allTextContents());await p.screenshot({path:o+'/G0.png'});await p.reload();await p.waitForSelector('footer');console.log('сохранилось',await p.evaluate(()=>JSON.stringify(grammarDone)));
+await p.evaluate(()=>{target='tr';lessonsScreen()});console.log('другой язык:',await p.locator('.soon').innerText())};
+const fit=async([w,h,z])=>{const p=await mk(w,h);console.log(w,z,await p.evaluate(async z=>{settings.scale=z;applyTheme();target='en';const bad=new Set(),d=document.documentElement;
+for(const n of['ru','uz','tr']){native=n;await grammarScreen();if(d.scrollWidth>d.clientWidth)bad.add('список '+n);for(const x of grammarBook.en){lessonScreen(x);if(d.scrollWidth>d.clientWidth)bad.add(x.id+n);
+for(const t of x.tasks){practice({...x,tasks:[t]});if(d.scrollWidth>d.clientWidth)bad.add('шире '+(t.q||t.build)+n);const btn=[...document.querySelectorAll('.bricks button,.choices button')].map(b=>b.getBoundingClientRect().bottom),nv=nav.children[0].getBoundingClientRect().top;if(Math.max(...btn)>nv)bad.add('под кнопками '+n+(t.q||t.build.join(' ')));
+if(t.q)[...document.querySelectorAll('.choices button')].find(b=>b.textContent!==t.o[0]).click();else for(const w of [...t.build].reverse())[...document.querySelectorAll('.bricks button:not(.used)')].find(b=>b.textContent===w).click();
+if(d.scrollHeight>d.clientHeight+1)bad.add('прокрутка после ошибки '+n)}}}
+return [...bad].slice(0,8).join('; ')||'всё помещается'},z))};
+const plain=async()=>{const p=await mk(360,740,'');console.log('обычная, есть «Уроки»:',await p.locator('button:has-text("Уроки")').count())};
+await Promise.all([flow(),plain(),fit([360,740,100]),fit([320,568,100]),fit([390,844,140])]);await b.close()})()
