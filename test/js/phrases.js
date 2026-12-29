@@ -1,4 +1,4 @@
-// Раздел «Уроки», пока только для тестовой версии: внутри «Разговорник».
+// Раздел «Уроки», пока только для тестовой версии: внутри «Грамматика» (js/grammar.js) и «Разговорник».
 // data/phrases.json: группы [{id,name:{ru,en,uz,tr},themes:[{id,icon,name,items:[{id,en,ru,uz,tr}]}]}]. id фразы не менять:
 // по нему хранится избранное и называется файл озвучки audio/phrases/<язык>/<id>.mp3
 const lessonsText={ru:'Уроки',en:'Lessons',uz:'Darslar',tr:'Dersler'};
@@ -26,6 +26,7 @@ function lessonsButton(){  // такая же, как «Слова»
 function lessonsScreen(){
   stopAll();phraseScreen++;app.textContent='';scrollTo(0,0);phraseFind='';phraseY=0;
   withIcon(el('h1',lessonsText[native],'title'),'graduation-cap');
+  grammarButton();
   withIcon(el('button',phrasesText[native]),'languages').onclick=phrasesScreen;
   backTo(menu);
 }

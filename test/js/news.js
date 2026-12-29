@@ -2,6 +2,14 @@
 // При каждом обновлении добавляйте сюда то, что заметят ученики: NEWS[версия]=[[значок, название, пояснение]].
 // Ученик увидит всё, что новее его прошлой версии. То, что есть только в тестовой версии, сюда не пишем
 const NEWS={
+  '12.9':[
+    ['sun-moon',
+      {ru:'Тема на каждом экране',en:'Theme switch on every screen',uz:'Mavzu har bir ekranda',tr:'Tema her ekranda'},
+      {ru:'Светлая и тёмная тема меняются значком вверху справа.',
+       en:'Switch between light and dark with the icon at the top right.',
+       uz:'Yorug‘ va qorong‘i mavzu yuqori o‘ngdagi belgi bilan almashadi.',
+       tr:'Açık ve koyu tema sağ üstteki simgeyle değişir.'}]
+  ],
   '12.1':[
     ['brain',
       {ru:'Новая игра «Память»',en:'New game: Memory',uz:'Yangi o‘yin: «Xotira»',tr:'Yeni oyun: Hafıza'},
