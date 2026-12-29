@@ -2,6 +2,14 @@
 // При каждом обновлении добавляйте сюда то, что заметят ученики: NEWS[версия]=[[значок, название, пояснение]].
 // Ученик увидит всё, что новее его прошлой версии. То, что есть только в тестовой версии, сюда не пишем
 const NEWS={
+  '12.1':[
+    ['brain',
+      {ru:'Новая игра «Память»',en:'New game: Memory',uz:'Yangi o‘yin: «Xotira»',tr:'Yeni oyun: Hafıza'},
+      {ru:'Открывайте карточки по две и находите слово и его перевод. Игра в разделе «Слова» → «Мини-игры».',
+       en:'Turn over two cards at a time and match each word with its translation. Find it in Words → Mini-games.',
+       uz:'Kartochkalarni ikkitadan oching, so‘z va uning tarjimasini toping. O‘yin «So‘zlar» → «Mini o‘yinlar» bo‘limida.',
+       tr:'Kartları ikişer ikişer açın, kelimeyi çevirisiyle eşleştirin. Oyun: Kelimeler → Mini oyunlar.'}]
+  ],
   '11.8':[
     ['rotate-ccw',
       {ru:'Ошибки из игр отдельно',en:'Game mistakes on their own',uz:'O‘yindagi xatolar alohida',tr:'Oyun hataları ayrı'},
