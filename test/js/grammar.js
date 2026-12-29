@@ -5,11 +5,11 @@
 // id урока не менять: по нему хранится результат
 const GRAMMAR=['en'];  // для каких изучаемых языков есть уроки
 const grammarText={ru:'Грамматика',en:'Grammar',uz:'Grammatika',tr:'Dil Bilgisi'};
-const lessonAmount={ru:'Уроков',en:'Lessons',uz:'Darslar',tr:'Ders'};
 const grammarSoon={ru:'Для этого языка уроков пока нет',en:'No lessons for this language yet',uz:'Bu til uchun darslar hali yo‘q',tr:'Bu dil için henüz ders yok'};
 const grammarOffline={ru:'Не удалось загрузить уроки. Проверьте интернет.',en:'Could not load the lessons. Check your connection.',uz:'Darslarni yuklab bo‘lmadi. Internetni tekshiring.',tr:'Dersler yüklenemedi. İnternetinizi kontrol edin.'};
 const examplesText={ru:'Примеры',en:'Examples',uz:'Misollar',tr:'Örnekler'};
 const practiceText={ru:'К упражнениям',en:'Practise',uz:'Mashqlarga o‘tish',tr:'Alıştırmalara geç'};
+const goOnText={ru:'Продолжить упражнения',en:'Continue practising',uz:'Mashqlarni davom ettirish',tr:'Alıştırmalara devam et'};
 const pickText={ru:'Выберите нужное слово',en:'Choose the right word',uz:'Kerakli so‘zni tanlang',tr:'Doğru kelimeyi seçin'};
 const buildText={ru:'Соберите предложение',en:'Build the sentence',uz:'Gapni tuzing',tr:'Cümleyi kurun'};
 const firstTryText={ru:'Верно с первого раза',en:'Right first time',uz:'Birinchi urinishda to‘g‘ri',tr:'İlk denemede doğru'};
@@ -19,6 +19,7 @@ const moreText={ru:'Дальше',en:'Next',uz:'Keyingisi',tr:'Devam'};
 const practiceAgain={ru:'Повторить упражнения',en:'Practise again',uz:'Mashqlarni takrorlash',tr:'Alıştırmaları tekrarla'};
 const grammarBook={};  // {изучаемый:[уроки]}
 let grammarDone=load('grammar');  // {id урока:[верно с первого раза, всего]}, лучший результат
+let grammarPaused=load('grammarPaused');  // {id урока:{q:[номера оставшихся заданий],m:[номера, где была ошибка]}}, прерванные упражнения
 const hasGrammar=()=>GRAMMAR.includes(target)&&native!=='en';
 function grammarButton(){
   const b=withIcon(el('button',grammarText[native]),'book-open');
@@ -76,14 +77,16 @@ function lessonScreen(x){
     const li=document.createElement('li'),d=document.createElement('div'),own=document.createElement('small');
     d.lang=target;rich(d,e[target]);own.lang=native;own.textContent=e[native];d.append(own);li.append(d);list.append(li);
   }
-  withIcon(el('button',practiceText[native],'start'),'play').onclick=()=>practice(x);
+  withIcon(el('button',(grammarPaused[x.id]?goOnText:practiceText)[native],'start'),'play').onclick=()=>practice(x);
   backTo(grammarScreen);
 }
 const sentence=t=>{const s=t.build.join(' ')+t.end;return s[0].toUpperCase()+s.slice(1)};
 // Упражнения: ошибочные задания возвращаются в конце, пока ответ не будет верным
 function practice(x){
-  const queue=mix(x.tasks.filter(t=>t.q)).concat(mix(x.tasks.filter(t=>t.build))),total=queue.length,missed=new Set();
-  let left=total;
+  const total=x.tasks.length,old=grammarPaused[x.id],fits=old&&[...old.q,...old.m].every(i=>x.tasks[i]);
+  const queue=fits?old.q.map(i=>x.tasks[i]):mix(x.tasks.filter(t=>t.q)).concat(mix(x.tasks.filter(t=>t.build)));
+  const missed=new Set(fits?old.m.map(i=>x.tasks[i]):[]),number=t=>x.tasks.indexOf(t);
+  let left=queue.length;
   backTo(()=>lessonScreen(x));
   function next(){
     stopAll();app.textContent='';scrollTo(0,0);
@@ -93,11 +96,12 @@ function practice(x){
     head.className='hint';head.textContent=(t.q?pickText:buildText)[native];
     card.className='claim';own.textContent=t.tr[native];own.lang=native;line.className='line';line.lang=target;card.append(line,own);
     board.append(head,card,keys);
-    if(TEST)board.append(reportButton([t.q||sentence(t),t.tr[native],x.id],'упражнение'));
+    if(TEST)board.append(reportButton([t.q||sentence(t),t.tr[native],`${x.id}-${number(t)+1}`],'упражнение'));
     const finish=ok=>{
       card.classList.add(ok?'good':'bad');
       queue.shift();
       if(ok)left--;else{missed.add(t);queue.push(t)}
+      grammarPaused[x.id]={q:queue.map(number),m:[...missed].map(number)};store('grammarPaused',grammarPaused);
       if(ok){timer=setTimeout(next,1100);return}
       const why=document.createElement('p');why.className='why';why.textContent=t.why[native];card.append(why);
       keys.textContent='';keys.className='choices one';
@@ -140,6 +144,7 @@ function buildTask(t,line,keys,finish){
   draw();
 }
 function lessonResult(x,good,total){
+  delete grammarPaused[x.id];store('grammarPaused',grammarPaused);
   const list=grammarBook[target],after=list[list.indexOf(x)+1],old=grammarDone[x.id];
   if(!old||good/total>=old[0]/old[1]){grammarDone[x.id]=[good,total];store('grammar',grammarDone)}
   withIcon(el('div','','win'),good===total?'trophy':'check');
