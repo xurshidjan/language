@@ -1,6 +1,22 @@
 """Проверка файлов уроков: data/grammar/*.json и число тем и фраз в js/phrases.js."""
 import glob,json,re
 bad=[]
+js=open('js/grammar.js',encoding='utf-8').read();block=js[js.index('const LOCAL={'):js.index('const localize')]
+LOCAL={n:dict(re.findall(r"(\w+):'([^']+)'",v)) for n,v in re.findall(r'^  (\w\w):\{(.*?)\}',block,re.M)}
+def local(s,no):
+    '''В общем английском тексте имена и места только подстановками'''
+    for k in re.findall(r'\{(\w+)\}',s):
+        for n,v in LOCAL.items():
+            if k not in v:no(f'нет подстановки {k} для {n}')
+    if re.search(r'\b(London|Paris|Tashkent|Moscow|Istanbul|Turkey|Russia|Uzbekistan|Tom|Anna|Ali|dollars?)\b',s):no(f'место или имя без подстановки: {s}')
+    for m in re.finditer(r"(?<=[\w,] )[*]*([A-Z][\w’]*)",re.sub(r'\{\w+\}','x',s)):
+        if m[1] not in('I','I’m'):no(f'«{m[1]}»: имя или место без подстановки: {s}')
+def foreign(x,n):
+    '''В тексте на родном языке и в правиле не должно быть городов, стран и имён из чужих наборов'''
+    other={w for m,v in LOCAL.items() if m!=n for w in v.values()}-set(LOCAL[n].values())
+    extra={'ru':'Ташкент Самарканд Стамбул Анкар Турци Узбекистан Лондон Париж Том Томом','uz':'Moskva Istanbul Turkiya Rossiya London Parij Tom Anna','tr':'Moskova Taşkent Semerkant Özbekistan Rusya Londra Paris Tom Anna'}[n]
+    t=json.dumps(x,ensure_ascii=False)
+    return [w for w in other|set(extra.split())|{'London','Paris','Tom','Laura','Rex','dollar'} if re.search(r'(?<!\w)'+re.escape(w)+(r'(?!\w)' if w in('Том','Tom','Anna') else ''),t)]
 for f in sorted(glob.glob('data/grammar/*.json')):
     lang=f.split('/')[-1][:-5];own={'ru','en','uz','tr'}-{lang};own-={'en'};ids=set()
     for l in json.load(open(f,encoding='utf-8')):
@@ -23,6 +39,9 @@ for f in sorted(glob.glob('data/grammar/*.json')):
         for e in l['examples']:
             if set(e)!=own|{lang}:no(f'пример без перевода: {e}')
             if e.get(lang,'').count('*')%2 or '*' not in e.get(lang,''):no(f'выделение в примере: {e}')
+        for n in own:
+            for w in foreign([l['title'][n],l['rule'][n],[e[n] for e in l['examples']],[[t['tr'][n],t['why'][n]] for t in l['tasks']]],n):no(f'не из местности ученика ({n}): {w}')
+        for s in[l['sample']]+[e[lang] for e in l['examples']]+[t.get('q') or ' '.join(t['build']) for t in l['tasks']]+[o for t in l['tasks'] for o in t.get('o',[])]:local(s,no)
         seen=set()
         for t in l['tasks']:
             n=t.get('q') or ' '.join(t['build'])

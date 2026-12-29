@@ -3,7 +3,8 @@ const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(
 await Promise.all(['ru','uz','tr'].map(async n=>{const p=await b.newPage({viewport:{width:360,height:740}});p.on('pageerror',e=>console.log('ERR',n,e.message));
 await p.addInitScript(()=>{const s=setTimeout;window.setTimeout=(f,t,...a)=>s(f,t===1100?0:t,...a)}); // не ждать секунду после верного ответа
 await p.route('**telegram.org/**',r=>r.abort());await p.route('**firebasedatabase**',r=>r.abort());await p.goto('http://127.0.0.1:8124/language/test/');await p.waitForSelector('footer');
-const r=await p.evaluate(async n=>{native=n;target='en';await grammarScreen();const bad=[],tick=()=>new Promise(r=>setTimeout(r,5)),btn=(s,w)=>[...document.querySelectorAll(s)].find(b=>b.textContent===w);let count=0;
+const r=await p.evaluate(async n=>{target='en';const bad=[];for(const m of ['ru','uz','tr',n]){native=m;await grammarScreen();if(!app.innerText.includes(`My name is ${LOCAL[m].girl}.`)||/\{\w+\}/.test(JSON.stringify(grammarBook.en)))bad.push('примеры не из местности ученика: '+m)} // родной язык меняют без перезапуска
+const tick=()=>new Promise(r=>setTimeout(r,5)),btn=(s,w)=>[...document.querySelectorAll(s)].find(b=>b.textContent===w);let count=0;
 for(const x of grammarBook.en){const N=x.tasks.length;
 const answer=async ok=>{const tr=document.querySelector('.line+p').textContent,m=x.tasks.filter(t=>t.tr[n]===tr);if(m.length!==1){bad.push(`${x.id}: одинаковый перевод «${tr}»`);return false}
  const t=m[0];if(t.q)btn('.choices button',ok?t.o[0]:t.o[1+count%(t.o.length-1)]).click();else for(const w of ok?t.build:[...t.build].reverse())btn('.bricks button:not(.used)',w).click();

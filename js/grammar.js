@@ -3,6 +3,14 @@
 // rule[родной]: строки, {head:подзаголовок}, {table:[[изучаемый,родной]]} и {mistakes:[[неверно,верно,почему]]}. В тексте *слово* это изучаемый язык, **слово** важное.
 // tasks: {q:'… ___ …',o:[верный,неверный,…],tr,why} выбрать слово, {build:[слова по порядку],end,tr,why} собрать предложение.
 // id урока не менять: по нему хранится результат
+// Общие английские тексты (sample, examples, tasks) содержат подстановки: {city}, {boy}. Ученик видит города и имена своей страны,
+// переводы и объяснения на его языке пишутся сразу с ними
+const LOCAL={
+  ru:{city:'Moscow',city2:'Kazan',country:'Russia',boy:'Anton',girl:'Anna',girl2:'Maria',man:'Ivan',dog:'Sharik'},
+  uz:{city:'Tashkent',city2:'Samarkand',country:'Uzbekistan',boy:'Aziz',girl:'Laylo',girl2:'Nodira',man:'Ali',dog:'Olapar'},
+  tr:{city:'Istanbul',city2:'Ankara',country:'Turkey',boy:'Emre',girl:'Ayşe',girl2:'Zeynep',man:'Ali',dog:'Karabaş'}
+};
+const localize=list=>JSON.parse(JSON.stringify(list).replace(/\{(\w+)\}/g,(m,k)=>LOCAL[native]?.[k]||m));
 const GRAMMAR=['en'];  // для каких изучаемых языков есть уроки
 const grammarText={ru:'Грамматика',en:'Grammar',uz:'Grammatika',tr:'Dil Bilgisi'};
 const grammarSoon={ru:'Для этого языка уроков пока нет',en:'No lessons for this language yet',uz:'Bu til uchun darslar hali yo‘q',tr:'Bu dil için henüz ders yok'};
@@ -21,7 +29,8 @@ const stayText={ru:'Остаться в уроке',en:'Stay in this lesson',uz:
 const ruleText={ru:'Прочитать правило',en:'Read the rule',uz:'Qoidani o‘qish',tr:'Kuralı oku'};
 const moreText={ru:'Дальше',en:'Next',uz:'Keyingisi',tr:'Devam'};
 const practiceAgain={ru:'Повторить упражнения',en:'Practise again',uz:'Mashqlarni takrorlash',tr:'Alıştırmaları tekrarla'};
-const grammarBook={};  // {изучаемый:[уроки]}
+const grammarRaw={},grammarBook={};  // {изучаемый:[уроки]}: как в файле и с подстановками для grammarOf[изучаемый]
+const grammarOf={};
 let grammarDone=load('grammar');  // {id урока:[верно с первого раза, всего]}, лучший результат
 let grammarPaused=load('grammarPaused');  // {id урока:{q:[номера оставшихся заданий],m:[номера, где была ошибка]}}, прерванные упражнения
 const hasGrammar=()=>GRAMMAR.includes(target)&&native!=='en';
@@ -43,7 +52,7 @@ function rich(parent,text){
 async function grammarScreen(){
   stopAll();const mine=++phraseScreen,book=target;
   backTo(lessonsScreen);app.textContent='';scrollTo(0,0);
-  if(!grammarBook[book]){
+  if(!grammarRaw[book]){
     let list;try{list=await get(`grammar/${book}.json`)}catch(e){}
     if(mine!==phraseScreen||nav.hidden)return;  // пока грузилось, ушли на другой экран
     if(!list){
@@ -51,8 +60,9 @@ async function grammarScreen(){
       withIcon(el('button',retryText[native],'start'),'rotate-ccw').onclick=grammarScreen;
       return;
     }
-    grammarBook[book]=list;
+    grammarRaw[book]=list;
   }
+  if(grammarOf[book]!==native){grammarBook[book]=localize(grammarRaw[book]);grammarOf[book]=native}
   withIcon(el('h1',grammarText[native],'title'),'book-open');
   let level='';
   grammarBook[book].forEach((x,i)=>{
