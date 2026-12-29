@@ -12,6 +12,7 @@ await p.evaluate(()=>{target='tr';lessonsScreen()});console.log('другой я
 const fit=async([w,h,z])=>{const p=await mk(w,h);console.log(w,z,await p.evaluate(async z=>{settings.scale=z;applyTheme();target='en';const bad=new Set(),d=document.documentElement;
 for(const n of['ru','uz','tr']){native=n;await grammarScreen();if(d.scrollWidth>d.clientWidth)bad.add('список '+n);for(const x of grammarBook.en){lessonScreen(x);if(d.scrollWidth>d.clientWidth)bad.add(x.id+n);
 for(const t of x.tasks){practice({...x,tasks:[t]});if(d.scrollWidth>d.clientWidth)bad.add('шире '+(t.q||t.build)+n);const btn=[...document.querySelectorAll('.bricks button,.choices button')].map(b=>b.getBoundingClientRect().bottom),nv=nav.children[0].getBoundingClientRect().top;if(Math.max(...btn)>nv)bad.add('под кнопками '+n+(t.q||t.build.join(' ')));
+for(const q of document.querySelectorAll('.bricks button,.choices button')){const x=q.firstChild;for(const m of x.data.matchAll(/\S+/g)){const g=document.createRange();g.setStart(x,m.index);g.setEnd(x,m.index+m[0].length);if(g.getClientRects().length>1)bad.add('слово разорвано '+m[0]+' '+n)}}
 if(t.q)[...document.querySelectorAll('.choices button')].find(b=>b.textContent!==t.o[0]).click();else for(const w of [...t.build].reverse())[...document.querySelectorAll('.bricks button:not(.used)')].find(b=>b.textContent===w).click();
 if(d.scrollHeight>d.clientHeight+1)bad.add('прокрутка после ошибки '+n)}}}
 return [...bad].slice(0,8).join('; ')||'всё помещается'},z))};
