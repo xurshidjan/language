@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='12.2';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='12.3';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 // тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
 let timer,levels={},syn={},total=0,topics={},groups={},ipa=[],en=[];
@@ -227,6 +227,7 @@ function menu(){
   text.textContent=wordsText[native];amount.className='amount';amount.textContent=`${amountText[native]}: ${countWords()}`;
   text.append(amount);words.append(icon('globe'),text);words.onclick=wordsScreen;
   const head=el('h1','');head.append(words);
+  if(TEST)lessonsButton();
   withIcon(el('button',titles[native]),'settings').onclick=()=>{scrollTo(0,0);settingsScreen()};
   // внизу экрана мелко: версия и сколько человек сейчас учатся
   const foot=el('footer',''),version=document.createElement('p'),now=document.createElement('p');
