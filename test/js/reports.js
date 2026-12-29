@@ -59,5 +59,5 @@ function reportsScreen(){
       reports={};store('reports',reports);reportsScreen();
     };
   }
-  backTo(menu);
+  backTo(wordsScreen);
 }
