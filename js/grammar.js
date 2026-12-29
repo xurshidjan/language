@@ -156,7 +156,8 @@ function pickTask(t,line,keys,finish){
       gap.textContent=t.o[0];gap.classList.add('ok');finish(ok);
     };
   }
-  if([...keys.children].some(k=>k.scrollWidth>k.clientWidth))keys.classList.add('stacked');  // длинное слово не рвём, варианты столбиком
+  const torn=k=>[...k.textContent.matchAll(/\S+/g)].some(m=>{const r=document.createRange();r.setStart(k.firstChild,m.index);r.setEnd(k.firstChild,m.index+m[0].length);return r.getClientRects().length>1});
+  if([...keys.children].some(k=>k.scrollWidth>k.clientWidth||torn(k)))keys.classList.add('stacked');  // длинное слово не рвём, варианты столбиком
 }
 // слова переставляются нажатием: снизу в строку и обратно; когда стоят все, ответ проверяется
 function buildTask(t,line,keys,finish){

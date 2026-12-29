@@ -20,6 +20,6 @@ for(const t of x.tasks){practice({...x,tasks:[t]});if(d.scrollWidth>d.clientWidt
 for(const q of document.querySelectorAll('.bricks button,.choices button')){const x=q.firstChild;for(const m of x.data.matchAll(/\S+/g)){const g=document.createRange();g.setStart(x,m.index);g.setEnd(x,m.index+m[0].length);if(g.getClientRects().length>1)bad.add('слово разорвано '+m[0]+' '+n)}}
 if(t.q)[...document.querySelectorAll('.choices button')].find(b=>b.textContent!==t.o[0]).click();else for(const w of [...t.build].reverse())[...document.querySelectorAll('.bricks button:not(.used)')].find(b=>b.textContent===w).click();
 if(d.scrollHeight>d.clientHeight+1)bad.add('прокрутка после ошибки '+n)}}}
-return [...bad].slice(0,8).join('; ')||'всё помещается'},z))};
+return bad.size?'\nERR '+[...bad].slice(0,8).join('; '):'всё помещается'},z))};
 const plain=async()=>{const p=await mk(360,740,'');console.log('обычная, есть «Уроки»:',await p.locator('button:has-text("Уроки")').count())};
 await Promise.all([flow(),plain(),fit([360,740,100]),fit([320,568,100]),fit([390,844,140])]);await b.close()})()
