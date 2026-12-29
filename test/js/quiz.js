@@ -33,14 +33,18 @@ function quizWords(){
   });
   return quizData;
 }
-function wrongTranslation([word,right,id],all){
+// слова из all, которые точно не подходят к этому, но похожи: сначала та же тема, потом та же часть речи
+function similar([word,right,id],all,need){
   const data=quizWords(),me=data.get(id),synonym=syn[target+word];
   const fits=([w,t,other])=>{
     const x=data.get(other);
     return x.pos===me.pos&&t!==right&&w!==word&&w!==synonym&&![...x.parts].some(p=>me.parts.has(p));
   };
   const same=all.filter(fits),near=same.filter(w=>data.get(w[2]).cat===me.cat);
-  const list=near.length>3?near:same.length?same:all.filter(w=>w[0]!==word&&w[1]!==right);
+  return near.length>=need?near:same.length>=need?same:null;
+}
+function wrongTranslation(pair,all){
+  const list=similar(pair,all,4)||similar(pair,all,1)||all.filter(w=>w[0]!==pair[0]&&w[1]!==pair[1]);
   return list[Math.floor(Math.random()*list.length)][1];
 }
 function quizGame(){

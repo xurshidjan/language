@@ -54,7 +54,8 @@ const GAMES={
   pairs:{icon:'puzzle',name:gameText,found:foundText,words:learnedWords,play:()=>game(),size:'gameSize',best:'pairs2@',rows:true,note:pairsNote},
   spell:{icon:'whole-word',name:spellText,found:spelledText,words:()=>spellWords(),play:()=>spellGame(),size:'spellSize',best:'spell@',fit:true},
   // score: результат это очки, а не время; min: сколько изученных слов нужно, если не ROWS
-  quiz:{icon:'list-checks',name:quizText,words:learnedWords,play:()=>quizGame(),best:'quiz@',score:true,min:QUIZ_MIN,note:quizNote}
+  quiz:{icon:'list-checks',name:quizText,words:learnedWords,play:()=>quizGame(),best:'quiz@',score:true,min:QUIZ_MIN,note:quizNote},
+  fill:{icon:'text-cursor-input',name:fillText,found:filledText,words:learnedWords,play:()=>fillGame(),size:'fillSize',best:'fill@',min:QUIZ_MIN,note:fillNote}
 };
 // кнопка с подписью; закрытая показывает замок и сколько слов осталось выучить
 const needOf=g=>g.min||ROWS;
@@ -160,7 +161,8 @@ function gameStatus(status,board,values,onTick){
     show();onTick?.(time());
   },100);
   show();
-  return {time,show,hold};
+  const add=ms=>{spent+=ms};  // штрафное время
+  return {time,show,hold,add};
 }
 // строка для игр на время: секундомер, сколько осталось, ошибки
 const raceStatus=(ms,left,mistakes)=>[['timer','time',clock(ms)],['layers','',left],['x','no',`${statText[native][2]} ${mistakes}`]];

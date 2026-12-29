@@ -1,0 +1,43 @@
+// Окно «Что нового»: один раз после обновления показывает, что изменилось.
+// При каждом обновлении добавляйте сюда то, что заметят ученики: NEWS[версия]=[[значок, название, пояснение]].
+// Ученик увидит всё, что новее его прошлой версии. То, что есть только в тестовой версии, сюда не пишем
+const NEWS={
+  '11.7':[
+    ['text-cursor-input',
+      {ru:'Новая игра «Вставь слово»',en:'New game: Fill the gap',uz:'Yangi o‘yin: «So‘zni qo‘ying»',tr:'Yeni oyun: Boşluğu doldur'},
+      {ru:'Выберите слово, которого не хватает в предложении. Игра в разделе «Слова» → «Мини-игры».',
+       en:'Choose the word missing from the sentence. Find it in Words → Mini-games.',
+       uz:'Gapda yetishmayotgan so‘zni tanlang. O‘yin «So‘zlar» → «Mini o‘yinlar» bo‘limida.',
+       tr:'Cümlede eksik olan kelimeyi seçin. Oyun: Kelimeler → Mini oyunlar.'}],
+    ['rotate-ccw',
+      {ru:'Повторение ошибок',en:'Reviewing mistakes',uz:'Xatolarni takrorlash',tr:'Hataları tekrarlama'},
+      {ru:'Слова с ошибкой из «Вставь слово» повторяются так же: вставкой в предложение.',
+       en:'Words you miss in Fill the gap are reviewed the same way, inside a sentence.',
+       uz:'«So‘zni qo‘ying» o‘yinida xato qilingan so‘zlar xuddi shunday, gap ichida takrorlanadi.',
+       tr:'Boşluğu doldur oyununda yanlış yaptığınız kelimeler aynı şekilde, cümle içinde tekrarlanır.'}]
+  ]
+};
+const newsText={ru:'Что нового',en:'What’s new',uz:'Yangiliklar',tr:'Yenilikler'};
+const gotItText={ru:'Понятно',en:'Got it',uz:'Tushunarli',tr:'Anladım'};
+const NEWS_MAX=8;  // после долгого перерыва показываем только самое свежее
+const newer=(a,b)=>{const [x,y]=[a,b].map(v=>v.split('.').map(Number));return x[0]-y[0]||x[1]-y[1]};
+// returning: человек уже пользовался приложением. Новичку окно не показываем: для него всё новое
+function showNews(returning){
+  const seen=settings.news||(returning?'11.5':VERSION);  // до 11.7 прочитанная версия не записывалась
+  const items=Object.keys(NEWS).filter(v=>newer(v,seen)>0&&newer(v,VERSION)<=0)
+    .sort((a,b)=>newer(b,a)).flatMap(v=>NEWS[v]).slice(0,NEWS_MAX);
+  const done=()=>{if(settings.news!==VERSION){settings.news=VERSION;store('settings',settings)}};
+  if(!items.length){done();return}
+  const add=(parent,tag,text='')=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
+  const d=document.createElement('dialog'),box=add(d,'div');
+  d.className='news';d.tabIndex=-1;d.ariaLabel=newsText[native];d.lang=native;
+  withIcon(add(box,'h2',newsText[native]),'megaphone');
+  for(const [name,title,text] of items){
+    const row=add(box,'div'),words=document.createElement('div');row.className='new';
+    row.append(icon(name),words);add(words,'b',title[native]);add(words,'span',text[native]);
+  }
+  const ok=add(box,'button',gotItText[native]);ok.className='start';ok.onclick=()=>d.close();
+  d.onclick=e=>{if(e.target===d)d.close()};
+  d.onclose=()=>{d.remove();done()};  // прочитано, только когда окно закрыли
+  document.body.append(d);d.showModal();d.focus();d.scrollTop=0;  // длинный список открывается с начала, а не с кнопки
+}

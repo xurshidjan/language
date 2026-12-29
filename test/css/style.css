@@ -149,3 +149,29 @@ main:has(.spell){box-sizing:border-box;min-height:calc(var(--H) - var(--top));di
 .keys .yes{background:var(--ok)}
 .keys .not{background:var(--no)}
 .keys.wait{opacity:.4;pointer-events:none}
+/* игра «Вставь слово»: предложение посередине, четыре слова внизу */
+.fill .claim{gap:8px;padding:16px 14px}
+.fill .claim p{margin:0}
+.fill .sentence{font-size:24px;line-height:1.45;font-weight:600}
+.fill .meaning{font-size:17px;opacity:.75}
+.fill .meaning .mean{font-weight:700}
+.gap{display:inline-block;min-width:3.4em;color:inherit;background:none;border-bottom:3px solid var(--accent)}
+.gap:empty::before{content:'\00a0'}
+.gap.ok,.gap.right{min-width:0;color:var(--ok);border-color:var(--ok)}
+.fill .claim .pick{display:block;font-size:16px;font-weight:400}
+.fill .claim .pick:not(.wrong){margin-top:4px}
+.fill .claim p>*{font-size:inherit}
+.fill .wrong b{color:var(--no)}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:134px;margin-top:16px}
+.choices button{min-width:0;min-height:62px;margin:0;padding:6px 8px;font-size:19px;line-height:1.2;text-align:center;overflow-wrap:anywhere;hyphens:auto;touch-action:manipulation}
+.choices .ok{background:var(--ok);color:#fff}
+.choices.one{grid-template-columns:1fr;min-height:0}
+/* окно «Что нового» после обновления */
+.news h2 .icon{color:var(--accent)}
+.new{display:flex;gap:12px;margin:10px 0;padding:14px;background:var(--card);border-radius:14px}
+.new>.icon{width:24px;height:24px;color:var(--accent)}
+.news{outline:0}
+.new div{min-width:0;overflow-wrap:anywhere;hyphens:auto}
+.new b,.new span{display:block}
+.new span{margin-top:4px;font-size:15px;line-height:1.4;opacity:.8}
+.news .start{margin-bottom:0}
