@@ -13,7 +13,15 @@ const noSoundText={ru:'Озвучка появится позже',en:'Audio is 
 const phraseOffline={ru:'Не удалось загрузить фразы. Проверьте интернет.',en:'Could not load the phrases. Check your connection.',uz:'Iboralarni yuklab bo‘lmadi. Internetni tekshiring.',tr:'İfadeler yüklenemedi. İnternetinizi kontrol edin.'};
 let phraseBook=null,phraseFind='',phraseY=0,phraseScreen=0;
 let phraseFav=load('phrases');  // {id фразы:1}, для всех языков одно
-function lessonsButton(){withIcon(el('button',lessonsText[native]),'graduation-cap').onclick=lessonsScreen}
+const themesAmount={ru:'Тем',en:'Topics',uz:'Mavzular',tr:'Konu'};
+// сколько тем и фраз в data/phrases.json: чтобы главный экран не загружал сам файл. Менять вместе с ним
+const PHRASE_COUNT={themes:93,phrases:1615};
+function lessonsButton(){  // такая же, как «Слова»
+  const head=el('h1',''),b=document.createElement('button'),text=document.createElement('span'),n=document.createElement('small');
+  b.className='named';text.textContent=lessonsText[native];
+  n.textContent=`${themesAmount[native]}: ${PHRASE_COUNT.themes} · ${phraseAmount[native]}: ${PHRASE_COUNT.phrases}`;
+  text.append(n);b.append(icon('graduation-cap'),text);b.onclick=lessonsScreen;head.append(b);
+}
 // новый вид уроков добавляйте кнопкой сюда
 function lessonsScreen(){
   stopAll();phraseScreen++;app.textContent='';scrollTo(0,0);phraseFind='';phraseY=0;
