@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='12.6';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='12.7';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 // тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
 let timer,levels={},syn={},total=0,topics={},groups={},ipa=[],en=[];
@@ -121,7 +121,7 @@ function settingsScreen(){
   let armed=false;
   r.onclick=()=>{
     if(!armed){armed=true;r.textContent=sure[native];withIcon(r,'triangle-alert');return}
-    progress={};store('progress',progress);errors={};store('errors',errors);stats={};store('stats',stats);wordStats={};store('wordStats',wordStats);paused={};store('paused',paused);best={};store('best',best);r.textContent='';withIcon(r,'check');
+    progress={};store('progress',progress);errors={};store('errors',errors);stats={};store('stats',stats);wordStats={};store('wordStats',wordStats);paused={};store('paused',paused);best={};store('best',best);grammarDone={};store('grammar',grammarDone);grammarPaused={};store('grammarPaused',grammarPaused);r.textContent='';withIcon(r,'check');
   };
   backTo(menu);
 }
