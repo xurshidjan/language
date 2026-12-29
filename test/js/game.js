@@ -52,43 +52,48 @@ function learnedWords(){
 // size: где в настройках хранится число слов, best: приставка к ключу лучших результатов
 const GAMES={
   pairs:{icon:'puzzle',name:gameText,found:foundText,words:learnedWords,play:()=>game(),size:'gameSize',best:'pairs2@',rows:true,note:pairsNote},
-  spell:{icon:'whole-word',name:spellText,found:spelledText,words:()=>spellWords(),play:()=>spellGame(),size:'spellSize',best:'spell@',fit:true}
+  spell:{icon:'whole-word',name:spellText,found:spelledText,words:()=>spellWords(),play:()=>spellGame(),size:'spellSize',best:'spell@',fit:true},
+  // score: результат это очки, а не время; min: сколько изученных слов нужно, если не ROWS
+  quiz:{icon:'list-checks',name:quizText,words:learnedWords,play:()=>quizGame(),best:'quiz@',score:true,min:QUIZ_MIN,note:quizNote}
 };
 // кнопка с подписью; закрытая показывает замок и сколько слов осталось выучить
-function gameEntry(name,text,open,screen,n=learnedWords().length,fit){
+const needOf=g=>g.min||ROWS;
+function gameEntry(name,text,open,screen,n=learnedWords().length,fit,need=ROWS){
   const b=el('button','','named'),box=document.createElement('span'),row=document.createElement('small');
   box.textContent=text;row.className='amount';
-  row.textContent=n<ROWS?lockedText[native](ROWS-n)+(fit?' '+lettersText[native]:''):`${(fit?fitText:learnedText)[native]}: ${n}`;
+  row.textContent=n<need?lockedText[native](need-n)+(fit?' '+lettersText[native]:''):`${(fit?fitText:learnedText)[native]}: ${n}`;
   box.append(row);b.append(icon(name),box);
-  if(n<ROWS){const l=icon('lock');l.classList.add('lock');b.append(l);b.classList.add('locked')}
-  if(open||n>=ROWS)b.onclick=screen;else b.disabled=true;
-  return n>=ROWS;
+  if(n<need){const l=icon('lock');l.classList.add('lock');b.append(l);b.classList.add('locked')}
+  if(open||n>=need)b.onclick=screen;else b.disabled=true;
+  return n>=need;
 }
 const gamesButton=()=>gameEntry('gamepad-2',gamesText[native],true,gamesScreen);
 // Экран «Мини-игры»: список игр берётся из GAMES
 function gamesScreen(){
   stopAll();app.textContent='';scrollTo(0,0);
   withIcon(el('h1',gamesText[native]),'gamepad-2');
-  const ready=Object.values(GAMES).map(g=>gameEntry(g.icon,g.name[native],false,()=>gameSetup(g),g.words().length,g.fit));
+  const ready=Object.values(GAMES).map(g=>gameEntry(g.icon,g.name[native],false,()=>gameSetup(g),g.words().length,g.fit,needOf(g)));
   if(ready.includes(false)){
-    el('p',howText[native](ROWS),'hint');
+    el('p',howText[native](Math.min(...Object.values(GAMES).filter((g,i)=>!ready[i]).map(needOf))),'hint');
     continueButton();
   }
   backTo(wordsScreen);
 }
-// Лучшие результаты: best['игра@родной>изучаемый'][сколько слов было в игре]=[миллисекунды], от лучшего к худшему
+// Лучшие результаты: best['игра@родной>изучаемый'][сколько слов было в игре]=[миллисекунды], от лучшего к худшему;
+// у игр на очки best[...][секунд в игре]=[очки]
 const TOP=5;
 const bestKey=g=>g.best+native+'>'+target;
 const bestTimes=(g,n)=>[best[bestKey(g)]?.[n]??[]].flat();  // до версии 10.7 хранилось одно число
 const bestOf=(g,n)=>bestTimes(g,n)[0];
+const showResult=(g,v)=>g.score?String(v):clock(v,true);
 // список лучших результатов; mark: номер строки, которую выделить
 function showBest(g,n,mark){
   const list=bestTimes(g,n);
-  withIcon(el('p',bestText[native]+(list.length?'':': –'),'best'),'trophy');
+  withIcon(el('p',(g.score?bestScoreText:bestText)[native]+(list.length?'':': –'),'best'),'trophy');
   if(!list.length)return;
   const ol=el('ol','','top');
   list.forEach((ms,i)=>{
-    const li=document.createElement('li');li.textContent=clock(ms,true);
+    const li=document.createElement('li');li.textContent=showResult(g,ms);
     if(i===mark)li.className='mine';
     ol.append(li);
   });
@@ -106,62 +111,78 @@ function gameSize(g,n=g.words().length){
 function gameSetup(g=GAMES.pairs){
   stopAll();app.textContent='';scrollTo(0,0);
   const n=g.words().length;
-  if(n<ROWS){gamesScreen();return}
+  if(n<needOf(g)){gamesScreen();return}
   withIcon(el('h1',g.name[native]),g.icon);
-  const size=gameSize(g,n),all=`${allText[native]} (${n})`;
+  let size;  // от чего зависит список лучших: число слов или секунд
   const rows=GAME_ROWS.includes(settings.gameRows)?settings.gameRows:GAME_ROWS[0];
-  const withBest=(text,k)=>bestOf(g,k)?`${text} · ${clock(bestOf(g,k),true)}`:text;
+  const withBest=(text,k)=>bestOf(g,k)?`${text} · ${showResult(g,bestOf(g,k))}`:text;
   const option=(label,text,items,value,key)=>{
     const b=el('button',label,'option'),v=document.createElement('span');v.textContent=text;b.append(v);
     b.onclick=()=>choose(label,items,value,x=>{settings[key]=x;store('settings',settings);gameSetup(g)});
   };
-  const fixed=size===settings[g.size];
-  option(sizeText[native],fixed?size:all,
-    [...GAME_SIZES.filter(k=>k<=n).map(k=>({value:k,text:withBest(String(k),k)})),{value:'all',text:withBest(all,n)}],fixed?size:'all',g.size);
+  if(g.score){
+    size=quizTime();
+    option(quizTimeText[native],secondsText[native](size),QUIZ_TIMES.map(k=>({value:k,text:withBest(secondsText[native](k),k)})),size,'quizTime');
+  }else{
+    size=gameSize(g,n);
+    const all=`${allText[native]} (${n})`,fixed=size===settings[g.size];
+    option(sizeText[native],fixed?size:all,
+      [...GAME_SIZES.filter(k=>k<=n).map(k=>({value:k,text:withBest(String(k),k)})),{value:'all',text:withBest(all,n)}],fixed?size:'all',g.size);
+  }
   if(g.rows)option(rowsText[native],rows,GAME_ROWS.map(k=>({value:k,text:String(k)})),rows,'gameRows');
   if(g.note)el('p',g.note[native],'hint');
   const b=withIcon(el('button',startText[native],'start'),'play');b.onclick=g.play;
   showBest(g,size);
   backTo(gamesScreen);
 }
-// Верхняя строка игры: секундомер, сколько осталось, ошибки. board: пока он на экране, часы идут
-function gameStatus(status,board,values){
-  // секундомер стоит, пока приложение свёрнуто
-  let spent=0,since=performance.now(),shown='';
+// Верхняя строка игры. values(мс от начала)=[[значок, класс, текст]]. board: пока он на экране, часы идут
+function gameStatus(status,board,values,onTick){
+  // часы стоят, пока приложение свёрнуто или игра сама их остановила: hold(true)
+  let held=false,spent=0,since=performance.now(),shown='';
   const time=()=>spent+(since===null?0:performance.now()-since);
   const onHide=()=>{
-    if(document.hidden){spent=time();since=null}else if(since===null)since=performance.now();
+    if(document.hidden){spent=time();since=null}else if(since===null&&!held)since=performance.now();
+  };
+  const hold=on=>{
+    held=on;spent=time();since=on||document.hidden?null:performance.now();
   };
   document.addEventListener('visibilitychange',onHide);
   const show=()=>{
-    const {left,mistakes}=values();
-    status.textContent='';shown=clock(time());
-    [['timer','time',shown],['layers','',left],['x','no',`${statText[native][2]} ${mistakes}`]].forEach(([name,cls,t])=>{
+    const items=values(time()),text=items.join();
+    if(text===shown)return;
+    shown=text;status.textContent='';
+    for(const [name,cls,t] of items){
       const x=document.createElement('span');x.className=cls;x.textContent=t;status.append(withIcon(x,name));
-    });
+    }
   };
   const tick=setInterval(()=>{
     if(!board.isConnected){clearInterval(tick);document.removeEventListener('visibilitychange',onHide);return}
-    if(clock(time())!==shown)show();
-  },200);
+    show();onTick?.(time());
+  },100);
   show();
-  return {time,show};
+  return {time,show,hold};
 }
-// Итог игры
-function gameResult(g,size,mistakes,ms){
-  const old=bestTimes(g,size),place=old.filter(x=>x<=ms).length,key=bestKey(g);
-  old.splice(place,0,Math.round(ms));
-  (best[key]=best[key]||{})[size]=old.slice(0,TOP);store('best',best);
+// строка для игр на время: секундомер, сколько осталось, ошибки
+const raceStatus=(ms,left,mistakes)=>[['timer','time',clock(ms)],['layers','',left],['x','no',`${statText[native][2]} ${mistakes}`]];
+const timeResult=(g,size,mistakes,ms)=>gameResult(g,size,Math.round(ms),[
+  ['check',`${g.found[native]}: ${size}`],['x',`${statText[native][2]}: ${mistakes}`],['timer',`${timeText[native]}: ${clock(ms,true)}`]]);
+// Итог игры. key: число слов или секунд, value: время в мс или очки, lines: строки итога [[значок, текст]]
+function gameResult(g,key,value,lines){
+  const old=bestTimes(g,key),pair=bestKey(g);
+  let place=-1;
+  if(!g.score||value>0){  // ноль очков в лучшие не записываем
+    place=old.filter(x=>g.score?x>=value:x<=value).length;
+    old.splice(place,0,value);
+    (best[pair]=best[pair]||{})[key]=old.slice(0,TOP);store('best',best);
+  }
   app.textContent='';scrollTo(0,0);
   withIcon(el('h1','','win'),'award').setAttribute('aria-label','OK');
-  withIcon(el('p',`${g.found[native]}: ${size}`),'check');
-  withIcon(el('p',`${statText[native][2]}: ${mistakes}`),'x');
-  withIcon(el('p',`${timeText[native]}: ${clock(ms,true)}`),'timer');
+  for(const [name,text] of lines)withIcon(el('p',text),name);
   if(!place&&old.length>1)withIcon(el('p',recordText[native],'record'),'award');
   // «Повторить» сразу начинает игру с теми же настройками, «Назад» ведёт к настройкам
-  if(g.words().length>=ROWS)withIcon(el('button',againText[native]),'rotate-ccw').onclick=g.play;
+  if(g.words().length>=needOf(g))withIcon(el('button',againText[native]),'rotate-ccw').onclick=g.play;
   reviewButton();
-  showBest(g,size,place);
+  showBest(g,key,place);
 }
 function game(){
   stopAll();app.textContent='';scrollTo(0,0);
@@ -232,10 +253,10 @@ function game(){
       if(!board.isConnected)return;  // из игры уже вышли
       for(const x of pair){x.busy=false;if(good){x.word=null;x.b.className='gone'}else if(!chosen.includes(x))x.b.className=''}
       if(!good)return;
-      if(found===size)gameResult(GAMES.pairs,size,mistakes,total);else fill();  // освободившиеся места заполняются сразу
+      if(found===size)timeResult(GAMES.pairs,size,mistakes,total);else fill();  // освободившиеся места заполняются сразу
     },good?150:600);
   }
   fill();
-  const clockRow=gameStatus(status,board,()=>({left:size-found,mistakes}));
+  const clockRow=gameStatus(status,board,ms=>raceStatus(ms,size-found,mistakes));
   backTo(()=>gameSetup());
 }

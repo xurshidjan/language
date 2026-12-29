@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='11.4';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='11.5';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 // тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
 let timer,levels={},syn={},total=0,topics={},groups={},ipa=[],en=[];
@@ -264,14 +264,15 @@ const go={ru:'Продолжить',en:'Continue',uz:'Davom etish',tr:'Devam et'
 const reviewText={ru:'Повторить ошибки',en:'Review mistakes',uz:'Xatolarni takrorlash',tr:'Hataları tekrarla'};
 // Ошибки: errors[язык][id слова]={n:сколько раз подряд вспомнили, t:когда повторить}
 const DAYS=[1,3,7];  // через сколько дней повторять; после последнего раза слово считается выученным
-function remember(id,good){
+// spell: ошибка из игры «Собери слово», такое слово и повторять нужно набором букв (поле s)
+function remember(id,good,spell){
   const list=errors[target]=errors[target]||{};
   const n=good?list[id].n+1:0;
   if(n>DAYS.length)delete list[id];
   else{
     const d=new Date();
     if(n){d.setHours(0,0,0,0);d.setDate(d.getDate()+DAYS[n-1])}
-    list[id]={n,t:+d};
+    list[id]={n,t:+d,...(spell||list[id]?.s)&&{s:1}};
   }
   store('errors',errors);
 }
@@ -288,8 +289,8 @@ const mergedOf=id=>genderless()?MERGED.find(m=>m.id.includes(id)):undefined;
 // слова раздела для выбранной пары языков: {pair:[слово, перевод, id], level}
 function wordsOf(name){
   const i=Object.keys(langs),out=[],seen=new Set();
-  (topics[name]||'').split(';').forEach((p,k)=>{
-    const w=p.split(',');
+  (topics[name]||'').split('\n').forEach((p,k)=>{
+    const w=p.split('\t');
     if(w.length<=i.length)return;
     let id=w[i.length],pair=[w[i.indexOf(target)],w[i.indexOf(native)],id];
     if(ABSENT[id]?.some(l=>l===target||l===native))return;
@@ -511,6 +512,18 @@ function play(all,queue,score,mistakes){
   const [word,right,id,repeat]=queue[0];
   backTo(()=>{stopAll();if(current)levelsScreen(current,listY,group);else wordsScreen()});
   withIcon(el('p',String(queue.length)),'layers');
+  if(!current&&errors[target]?.[id]?.s){  // слово из «Собери слово»: повторяем набором букв
+    const board=el('div','','spell');
+    if(TEST)app.append(reportButton(queue[0]));
+    spellTask(board,queue[0],learnedWords(),n=>{if(n===1)remember(id,false,true)},wrong=>{
+      const good=!wrong,rest=queue.slice(1);
+      if(good&&!repeat)remember(id,true);
+      countWord(id,good);
+      if(!good)rest.push([word,right,id,true]);
+      timer=setTimeout(()=>play(all,rest,score+(good&&!repeat?1:0),mistakes+(good?0:1)),700);
+    });
+    return;
+  }
   if(TEST)app.append(reportButton(queue[0]));
   // режим «на слух»: слово, транскрипция и синоним видны только после ответа
   const listen=settings.listen,hints=[];
@@ -614,7 +627,7 @@ Promise.all(Object.values(FILES).map(get)).then(lists=>{
   const seen=new Set();
   Object.keys(FILES).forEach((icon,n)=>{
     const ws=lists[n];
-    topics[icon]=ws.map(w=>[...Object.keys(langs).map(k=>w[k]),w.id].join(',')).join(';');
+    topics[icon]=ws.map(w=>[...Object.keys(langs).map(k=>w[k]),w.id].join('\t')).join('\n');  // в переводах бывают запятые, поэтому табуляция
     groups[icon]=ws.map(w=>({pos:w.pos,cat:w.cat}));
     levels[icon]=ws.map(w=>icon==='🗣'||icon==='🧸'?'A1':icon==='🔬'?'B2':w.level);
     for(const w of ws){
