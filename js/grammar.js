@@ -11,9 +11,9 @@ const LOCAL={en:{
   uz:{city:'Tashkent',city2:'Samarkand',country:'Uzbekistan',boy:'Aziz',girl:'Laylo',girl2:'Nodira',man:'Ali',dog:'Olapar'},
   tr:{city:'Istanbul',city2:'Ankara',country:'Turkey',boy:'Emre',girl:'Ayşe',girl2:'Zeynep',man:'Ali',dog:'Karabaş'}
 },tr:{
-  ru:{city:'Moskova',city2:'Kazan',country:'Rusya',boy:'Anton',girl:'Anna',girl2:'Mariya',man:'İvan',dog:'Şarik'},
-  uz:{city:'Taşkent',city2:'Semerkant',country:'Özbekistan',boy:'Aziz',girl:'Laylo',girl2:'Nodira',man:'Ali',dog:'Olapar'},
-  en:{city:'Londra',city2:'Oxford',country:'İngiltere',boy:'Tom',girl:'Emma',girl2:'Kate',man:'Jack',dog:'Rex'}
+  ru:{city:'Moskova',cityda:'Moskova’da',cityya:'Moskova’ya',citydan:'Moskova’dan',city2:'Kazan',country:'Rusya',boy:'Anton',girl:'Anna',girl2:'Mariya',man:'İvan',dog:'Şarik'},
+  uz:{city:'Taşkent',cityda:'Taşkent’te',cityya:'Taşkent’e',citydan:'Taşkent’ten',city2:'Semerkant',country:'Özbekistan',boy:'Aziz',girl:'Laylo',girl2:'Nodira',man:'Ali',dog:'Olapar'},
+  en:{city:'Londra',cityda:'Londra’da',cityya:'Londra’ya',citydan:'Londra’dan',city2:'Oxford',country:'İngiltere',boy:'Tom',girl:'Emma',girl2:'Kate',man:'Jack',dog:'Rex'}
 }};
 const localize=list=>JSON.parse(JSON.stringify(list).replace(/\{(\w+)\}/g,(m,k)=>LOCAL[target][native]?.[k]||m));
 const grammarText={ru:'Грамматика',en:'Grammar',uz:'Grammatika',tr:'Dil Bilgisi'};
@@ -103,6 +103,7 @@ function lessonScreen(x){
       for(const cell of row)rich(tr.insertCell(),cell);
       tr.cells[0].lang=target;
     }
+    for(let s=.95;t.scrollWidth>t.parentNode.clientWidth-32&&s>.6;s-=.05)t.style.fontSize=s+'em';  // длинные слова не рвём, а пишем мельче
   }
   el('h2',examplesText[native],'level');
   const list=el('ul','','rows');
