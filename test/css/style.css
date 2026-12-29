@@ -166,3 +166,12 @@ main:has(.spell){box-sizing:border-box;min-height:calc(var(--H) - var(--top));di
 .choices button{min-width:0;min-height:62px;margin:0;padding:6px 8px;font-size:19px;line-height:1.2;text-align:center;overflow-wrap:anywhere;hyphens:auto;touch-action:manipulation}
 .choices .ok{background:var(--ok);color:#fff}
 .choices.one{grid-template-columns:1fr;min-height:0}
+/* окно «Что нового» после обновления */
+.news h2 .icon{color:var(--accent)}
+.new{display:flex;gap:12px;margin:10px 0;padding:14px;background:var(--card);border-radius:14px}
+.new>.icon{width:24px;height:24px;color:var(--accent)}
+.news{outline:0}
+.new div{min-width:0;overflow-wrap:anywhere;hyphens:auto}
+.new b,.new span{display:block}
+.new span{margin-top:4px;font-size:15px;line-height:1.4;opacity:.8}
+.news .start{margin-bottom:0}
