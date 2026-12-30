@@ -1,7 +1,7 @@
 // «Уроки» → «Грамматика», пока только для тестовой версии. План тем лежит в docs/plan.md.
 // data/grammar/<изучаемый>.json: [{id,level,sample,title,rule,examples,tasks}], объяснения на каждом родном языке свои.
 // rule[родной]: строки, {head:подзаголовок}, {table:[[изучаемый,родной]]} и {mistakes:[[неверно,верно,почему]]}. Разметка текста описана у rich().
-// tasks: {q:'… ___ …',o:[верный,неверный,…],tr,why} выбрать слово, {build:[слова по порядку],end,tr,why} собрать предложение.
+// tasks: {q:'… ___ …',o:[верный,неверный,…],tr,why} выбрать слово, {build:[слова по порядку],end,tr,why,alt?:['другой верный порядок']} собрать предложение.
 // id урока не менять: по нему хранится результат
 // Общие тексты на изучаемом языке (sample, examples, tasks) содержат подстановки: {city}, {boy}. Ученик видит города и имена своей страны,
 // переводы и объяснения на его языке пишутся сразу с ними. LOCAL[изучаемый][родной], имена пишутся так, как в изучаемом языке.
@@ -134,7 +134,7 @@ function needPractice(x){
   d.onclose=()=>d.remove();
   document.body.append(d);d.showModal();
 }
-const sentence=t=>{const s=t.build.join(' ')+t.end;return s[0].toLocaleUpperCase(target)+s.slice(1)};
+const sentence=(t,words=t.build.join(' '))=>{const s=words+t.end;return s[0].toLocaleUpperCase(target)+s.slice(1)};
 // Упражнения: ошибочные задания возвращаются в конце, пока ответ не будет верным
 function practice(x){
   const total=x.tasks.length,old=grammarPaused[x.id],fits=old&&[...old.q,...old.m].every(i=>x.tasks[i]);
@@ -191,10 +191,10 @@ function buildTask(t,line,keys,finish){
     for(const x of put)line.append(brick(x,()=>{put=put.filter(y=>y!==x);draw()}));
     for(const x of words){const b=brick(x,()=>{put.push(x);draw()});if(put.includes(x))b.className='used';keys.append(b)}
     if(put.length<words.length)return;
-    const said=put.map(x=>x.w).join(' '),ok=said===t.build.join(' ');
+    const said=put.map(x=>x.w).join(' '),other=t.alt?.includes(said),ok=other||said===t.build.join(' ');  // другой верный порядок слов тоже засчитываем
     line.textContent='';line.classList.remove('built');
     if(!ok){const s=document.createElement('s');s.textContent=said+t.end;line.append(s,document.createElement('br'))}
-    const r=document.createElement('span');r.className='right';r.textContent=sentence(t);line.append(r);
+    const r=document.createElement('span');r.className='right';r.textContent=sentence(t,other?said:undefined);line.append(r);
     for(const b of keys.children)b.disabled=true;
     finish(ok);
   };

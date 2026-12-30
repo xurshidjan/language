@@ -17,7 +17,7 @@ def foreign(x,n):
     other={w for m,v in LOCAL.items() if m!=n for w in v.values()}-set(LOCAL[n].values())
     extra={'ru':'Ташкент Самарканд Стамбул Анкар Турци Узбекистан Лондон Париж Том Томом','uz':'Moskva Istanbul Turkiya Rossiya London Parij Tom Anna','en':'Moscow Tashkent Samarkand Istanbul Ankara Russia Uzbekistan Maria','tr':'Moskova Taşkent Semerkant Özbekistan Rusya Londra Paris Tom Anna'}[n]
     t=json.dumps(x,ensure_ascii=False).replace('_','')
-    return [w for w in other|set(extra.split())|({'Paris','Laura','dollar'} if n=='en' else {'London','Paris','Tom','Laura','Rex','dollar'}) if re.search(r'(?<!\w)'+re.escape(w)+(r'(?!\w)' if w in('Том','Tom','Anna') else '(?!n)' if w=='Russia' else ''),t)]
+    return [w for w in other|set(extra.split())|({'Paris','Laura','dollar'} if n=='en' else {'London','Paris','Tom','Laura','Rex','dollar'}) if re.search(r'(?<!\w)'+re.escape(w)+(r'(?!\w)' if w in('Том','Tom','Anna') else '(?!n)' if w=='Russia' else '(?![a-zçğıöşü])' if w=='Kazan' else ''),t)]
 ENGLISH=set("the a an am is are not isn’t aren’t i you he she it we they my your his its our their this that these those there have has do don’t and any of to in at under behind between near next what where whose who when why how much many can can’t does doesn’t because always usually often sometimes never every now let’s please yes no s was were wasn’t weren’t did didn’t went saw had ago yesterday".split())
 TURKISH=set("ben benim onlar bunlar şunlar ve ne var yok mi mu evet hayır kitap ev evde evler anne anneler araba değilim geliyorum".split())
 UZBEK=set("men sen u biz ular kitob uy choy bor yo‘q emas kim nima qayerda qayerga qayerdan qachon nega qanday nechta qancha bu shu bular menda menga mendan meni mening maktab ona onam keling kel".split())
@@ -35,7 +35,7 @@ def unmarked(s,n,lang):
             if re.fullmatch(r'[a-zçğıöşü’]+',w.lower().replace('i̇','i')) and (n=='ru' or w.lower() in TURKISH or n=='en' and w.lower() in('bu','kim','sen','biz','siz','o') or re.search('[çğışöü]',w.lower())):return w
         elif lang=='uz':
             if n=='ru' and re.search('[a-z]',w.lower()) or n!='ru' and '‘' in w or n=='en' and w.lower() in UZBEK or n=='tr' and w.lower() in UZBEK-{'ona','sen','biz','kim','bu','men','kel'}:return w
-        elif w not in('i','s') and re.fullmatch(r'[a-z]+(?:[’‘][a-z]+)*',w.lower()) and (n=='ru' or w.lower() in ENGLISH):return w
+        elif w not in('i','s') and not(n=='uz' and w=='his') and re.fullmatch(r'[a-z]+(?:[’‘][a-z]+)*',w.lower()) and (n=='ru' or w.lower() in ENGLISH):return w
 def plain_parts(l,n):
     yield l['title'][n]
     for p in l['rule'][n]:
@@ -86,6 +86,8 @@ for f in sorted(glob.glob('data/grammar/*.json')):
                 if t['q'].count('___')!=1:no(f'пропуск: {n}')
                 if len(set(t['o']))!=len(t['o']) or len(t['o'])<2:no(f'варианты: {n}')
             elif t['end'] not in list('.?!') or len(t['build'])<3:no(f'сборка: {n}')
+            for a in t.get('alt',[]):   # другой верный порядок тех же слов
+                if sorted(a.split())!=sorted(n.split()) or a in(n,' '.join(n.split()[::-1])) or t['alt'].count(a)>1:no(f'другой порядок слов: {a}')
         print(i,'заданий',len(l['tasks']),'примеров',len(l['examples']))
 th=[t for g in json.load(open('data/phrases.json',encoding='utf-8')) for t in g['themes']]
 have=re.search(r'themes:(\d+),phrases:(\d+)',open('js/phrases.js',encoding='utf-8').read()).groups()
