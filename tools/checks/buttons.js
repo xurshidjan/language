@@ -14,7 +14,7 @@ for(const k in S){S[k]();await wait(60);check(k)}
 await phrasesScreen();check('разговорник');
 for(const g of Object.values(GAMES)){gameSetup(g);check('настройка '+g.name.ru);const n=g.score?30:g.size===undefined?0:20;try{gameResult(g,g.score?30:20,g.score?12:65000,['1','2']);check('итог '+g.name.ru)}catch(e){bad.add('итог '+g.name.ru+' '+e.message)}}
 for(const [k,f] of Object.entries({пары:()=>game(),собери:()=>spellGame(),верно:()=>quizGame(),вставь:()=>fillGame(),память:()=>memoryGame()})){f();await wait(500);check('игра '+k);if(k==='вставь'||k==='верно'){for(let i=0;i<4;i++){const q=[...document.querySelectorAll('.choices button,.keys button')];q[i%q.length]?.click();await wait(150);check('игра '+k+' ответ');await wait(100)}}}
-start(partsOf('📘')[0]);await wait(200);check('карточка');[...document.querySelectorAll('.word~button')][0]?.click();await wait(900);check('карточка ответ');
+app.textContent='';current='📘';topic=partsOf('📘')[0].key;total=20;cardsResult(18,2);check('конец карточек');start(partsOf('📘')[0]);await wait(200);check('карточка');[...document.querySelectorAll('.word~button')][0]?.click();await wait(900);check('карточка ответ');
 stopAll();app.textContent='';choose('x',Object.keys(langs).map(k=>({value:k,text:langs[k],lang:k})),'ru',()=>{});await wait(50);check('выбор');document.querySelector('dialog').close();
 settings.news='11.5';showNews(true);await wait(50);check('новости');document.querySelector('dialog')?.close();
 return 'кнопок '+seen+'\n  '+([...bad].join('\n  ')||'всё ровно')},[n,t,th,z]));

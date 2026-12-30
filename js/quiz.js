@@ -68,6 +68,7 @@ function quizGame(){
     board.querySelector('.report')?.remove();
     if(TEST)board.append(reportButton(pair,`игра: показано «${shown}»`));
     if(settings.auto)say(word);
+    onSound=()=>{if(settings.auto)say(word)};
     answer=yes=>{
       answer=null;
       const ok=yes===truth;
@@ -83,7 +84,7 @@ function quizGame(){
     };
   }
   const clockRow=gameStatus(status,board,
-    ms=>[['timer','time',clock(Math.max(0,Math.ceil(seconds-ms/1000))*1000)],['award','',`${pointsText[native]} ${points}`],['x','no',`${statText[native][2]} ${mistakes}`]],
+    ms=>[['timer','time',clock(Math.max(0,Math.ceil(seconds-ms/1000))*1000)],['award','',points,pointsText[native]],['x','no',mistakes,statText[native][2]]],
     ms=>{
       if(ms<seconds*1000||!answer)return;  // во время показа ошибки часы стоят, игра закончится после неё
       answer=null;stopAll();
