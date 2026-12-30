@@ -4,7 +4,7 @@ const flow=async()=>{const p=await mk(360,740);await p.click('button:has-text("�
 console.log('тем',await p.locator('.phrases .named').count()-1,'групп',await p.locator('.phrases h2').count(),'значков пустых',await p.evaluate(()=>[...document.querySelectorAll('.icon')].filter(i=>!i.children.length).length));
 await p.click('button:has-text("Аптека")');await p.screenshot({path:o+'/P1.png'});
 await p.click('.rows div >> nth=0');console.log('окно по нажатию',await p.locator('dialog').count());
-await p.click('.rows .star >> nth=1');await p.click('.rows .report >> nth=1');await p.click('.rows button[title="Послушать"] >> nth=0');await p.waitForTimeout(400);console.log('звук:',await p.evaluate(()=>document.querySelector('.nosound')?.textContent),'|',await p.evaluate(()=>reportsText().split('\n')[1]));
+await p.click('.rows .star >> nth=1');await p.click('.rows .report >> nth=1');await p.click('.rows button[title="Послушать"] >> nth=0');await p.waitForTimeout(400);console.log('звук:',await p.evaluate(()=>document.querySelector('.notice')?.textContent),'|',await p.evaluate(()=>reportsText().split('\n')[1]));
 await p.click('#back');console.log('прокрутка вернулась',await p.evaluate(()=>scrollY)>100);await p.click('button:has-text("Избранное")');console.log('избранное',await p.locator('.rows li').count());await p.click('#back');
 for(const q of['стоит','how much','ъъъ']){await p.fill('.find',q);console.log(q,await p.locator('.rows li').count())}await p.fill('.find','билет');await p.waitForTimeout(2000);await p.screenshot({path:o+'/P2.png'});
 await p.evaluate(async()=>{native='uz';target='tr';settings.theme='dark';applyTheme();phraseFind='';phraseY=0;await phrasesScreen()});await p.click('.phrases .named >> nth=20');await p.screenshot({path:o+'/P3.png'});};
