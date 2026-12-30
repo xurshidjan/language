@@ -35,7 +35,7 @@ function reportsScreen(){
   stopAll();app.textContent='';
   withIcon(el('h1','Слова с ошибками'),'flag');
   const keys=Object.keys(reports);
-  if(!keys.length)el('p','Пока пусто. Нажмите флажок в правом верхнем углу карточки, если в слове ошибка.','hint');
+  if(!keys.length)el('p','Пока пусто. Нажмите флажок на карточке, если в слове ошибка.','hint');
   else{
     const copy=withIcon(el('button','Копировать список','start'),'copy');
     copy.onclick=async()=>{

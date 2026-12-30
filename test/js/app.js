@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='12.9';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='15.6';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 // тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
 let timer,levels={},syn={},total=0,topics={},groups={},ipa=[],en=[];
@@ -28,10 +28,16 @@ function fileName(text){
   return text.replace(/[<>:"\/\\|?*]/g,'').replace(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?=\.|$)/i,'$1_');
 }
 let player=null;
+let onSound=null;  // что сделать на открытом экране, когда звук включили или выключили
 function stopAll(){  // остановить звук и переход к следующей карточке
-  clearTimeout(timer);
+  clearTimeout(timer);onSound=null;
   const a=player;player=null;
   if(a)a.pause();
+  if(window.speechSynthesis)speechSynthesis.cancel();
+}
+// звук выключили: обрываем то, что звучит, и идём дальше, как будто оно дозвучало
+function quiet(){
+  while(player){const a=player;a.pause();if(a.onended)a.onended();else player=null}
   if(window.speechSynthesis)speechSynthesis.cancel();
 }
 // done вызывается, когда слово дозвучало
@@ -42,9 +48,9 @@ function say(word,lang=target,done){
   // эти файлы названы с маленькой буквы, а GitHub различает регистр
   const text=word.replace(/ \(.*\)/,'').replace(/^(March|May|Земля|Yer|Dünya)$/,m=>m.toLowerCase());
   const a=player=new Audio(`${TEST?'../':''}audio/${lang}/${encodeURIComponent(fileName(text))}.mp3`);
-  a.playbackRate=settings.speed;
-  a.onended=()=>{if(player===a&&done)done()};
-  a.play().catch(()=>{if(player===a)speak(text,lang,done)});
+  const end=()=>{if(player!==a)return;player=null;if(done)done()};  // звук могли остановить раньше, тогда done не нужен
+  a.playbackRate=settings.speed;a.onended=end;
+  a.play().catch(()=>{if(player===a)speak(text,lang,end)});
 }
 function speak(text,lang,done){
   if(!window.speechSynthesis){if(done)done();return}
@@ -54,13 +60,15 @@ function speak(text,lang,done){
   if(done)u.onend=u.onerror=done;
   u.rate=.85*settings.speed;speechSynthesis.speak(u);
 }
-// Новый пункт настроек: добавьте строку в options (values: варианты по кругу, с list:true выбор из списка)
+const soundText={ru:'Звук',en:'Sound',uz:'Ovoz',tr:'Ses'};
+// Новый пункт настроек: добавьте строку в options (values: варианты по кругу, с list:true выбор из списка;
+// с sound:true работает, только когда включён звук)
 const options=[
   {key:'scale',values:[70,80,90,100,110,120,130,140],step:true,normal:100,label:{ru:'Размер интерфейса',en:'Interface size',uz:'Interfeys o‘lchami',tr:'Arayüz boyutu'}},
   {key:'size',values:[20,30,40,50,60,70,80,90,100],list:true,label:{ru:'Карточек за раз',en:'Cards per set',uz:'Bir martada kartalar',tr:'Set başına kart'}},
-  {key:'auto',values:[false,true],label:{ru:'Автовоспроизведение',en:'Autoplay audio',uz:'Avtomatik ovoz',tr:'Otomatik ses'}},
-  {key:'listen',values:[false,true],label:{ru:'На слух (слово скрыто)',en:'Listening (word hidden)',uz:'Tinglab topish (so‘z yashirin)',tr:'Dinleme (kelime gizli)'}},
-  {key:'sayRight',values:[false,true],label:{ru:'Озвучивать правильный ответ',en:'Read the correct answer aloud',uz:'To‘g‘ri javobni ovozli aytish',tr:'Doğru cevabı seslendir'}},
+  {key:'auto',values:[false,true],label:soundText},
+  {key:'listen',values:[false,true],sound:true,label:{ru:'На слух (слово скрыто)',en:'Listening (word hidden)',uz:'Tinglab topish (so‘z yashirin)',tr:'Dinleme (kelime gizli)'}},
+  {key:'sayRight',values:[false,true],sound:true,label:{ru:'Озвучивать правильный ответ',en:'Read the correct answer aloud',uz:'To‘g‘ri javobni ovozli aytish',tr:'Doğru cevabı seslendir'}},
   {key:'explain',values:[true,false],label:{ru:'Объяснение после ответа',en:'Explanation after the answer',uz:'Javobdan keyin izoh',tr:'Cevaptan sonra açıklama'}},
   {key:'speed',values:[1,1.25,0.75],label:{ru:'Скорость озвучки',en:'Audio speed',uz:'Ovoz tezligi',tr:'Ses hızı'}},
   {key:'ipa',values:[true,false],label:{ru:'Транскрипция',en:'Transcription',uz:'Transkripsiya',tr:'Transkripsiyon'}},
@@ -73,7 +81,9 @@ function load(k){try{return JSON.parse(localStorage[DISK+k]||'{}')}catch(e){retu
 function store(k,v){try{localStorage[DISK+k]=JSON.stringify(v)}catch(e){}}
 let settings=load('settings'),progress=load('progress'),stats=load('stats'),wordStats=load('wordStats'),errors=load('errors'),paused=load('paused'),best=load('best'),topic='';
 for(const o of options)if(!o.values.includes(settings[o.key]))settings[o.key]=o.normal||o.values[0];
-function applyTheme(){document.documentElement.dataset.theme=settings.theme;applyScale();themeButton()}
+// До 15.6 звук включался в нескольких местах. Был включён хоть в одном, остаётся включённым
+if(!settings.oneSound){settings.auto=[settings.auto,settings.listen,settings.sayRight,settings.memorySound].includes(true);delete settings.memorySound;settings.oneSound=1}
+function applyTheme(){document.documentElement.dataset.theme=settings.theme;applyScale();themeButton();muteButton()}
 // Кнопка темы вверху справа, одна на все экраны. Показывает тему, которая включится по нажатию; «как в телефоне» есть в настройках
 const themeText={ru:'Сменить тему',en:'Switch theme',uz:'Mavzuni almashtirish',tr:'Temayı değiştir'};
 const systemDark=matchMedia('(prefers-color-scheme:dark)');
@@ -86,6 +96,19 @@ function themeButton(){
   };
 }
 systemDark.addEventListener?.('change',themeButton);
+// Кнопка звука рядом с темой, одна на всё приложение, та же, что «Звук» в настройках (settings.auto).
+// Звук выключен: слова сами не звучат ни в карточках, ни в играх, а кнопка «Прослушать» работает всегда
+function muteButton(){
+  const b=document.getElementById('sound');
+  if(!b)return;  // браузер ещё показывает старую страницу без этой кнопки
+  b.textContent='';b.append(icon(settings.auto?'volume-2':'volume-x'));b.ariaLabel=b.title=soundText[native];b.setAttribute('aria-pressed',settings.auto);
+  b.onclick=()=>{
+    settings.auto=!settings.auto;store('settings',settings);muteButton();
+    if(!settings.auto)quiet();
+    onSound?.();
+    if(document.querySelector('.option.theme'))settingsScreen();  // открыты настройки
+  };
+}
 // Масштаб: zoom увеличивает всё сразу, шрифты и кнопки. Размеры экрана для css считаем сами (--H, --W),
 // потому что 100vh внутри zoom разные браузеры понимают по-разному
 function applyScale(){
@@ -122,10 +145,12 @@ function settingsScreen(){
       });
       continue;
     }
-    const b=el('button',o.label[native],'option');b.append(show(settings[o.key]));
-    if(o.key==='theme')b.classList.add('theme');if(o.values.includes(true))b.setAttribute('aria-pressed',settings[o.key]);
+    const now=o.sound&&!settings.auto?false:settings[o.key];
+    const b=el('button',o.label[native],'option');b.append(show(now));
+    if(o.key==='theme')b.classList.add('theme');if(o.values.includes(true))b.setAttribute('aria-pressed',now);
     b.onclick=()=>{
-      settings[o.key]=o.values[(o.values.indexOf(settings[o.key])+1)%o.values.length];
+      settings[o.key]=o.values[(o.values.indexOf(now)+1)%o.values.length];
+      if(o.sound&&settings[o.key])settings.auto=true;
       store('settings',settings);applyTheme();settingsScreen();
     };
   }
@@ -218,8 +243,10 @@ function reviewButton(inGame=false){
 }
 function continueButton(){
   const next=nextPart();
-  if(next)withIcon(el('button',`${go[native]}: ${sections[next.name]} · ${next.label}${pausedOf(next.key)?` · ${leftOf(next.key)}`:''}`),'play').onclick=()=>start(next);
+  if(next)withIcon(el('button',`${go[native]}: ${nameOf(next)}`),'play').onclick=()=>start(next);
 }
+// раздел и набор, а у прерванного ещё сколько слов осталось
+const nameOf=part=>`${sections[part.name]} · ${part.label}${pausedOf(part.key)?` · ${leftOf(part.key)}`:''}`;
 function projectScreen(){
   app.textContent='';scrollTo(0,0);
   named('h1','📚');
@@ -230,7 +257,7 @@ function projectScreen(){
 // Главный экран: новые разделы бота добавляйте рядом с кнопкой «Слова»
 function menu(){
   stopAll();
-  app.textContent='';nav.hidden=true;themeButton();
+  app.textContent='';nav.hidden=true;themeButton();muteButton();
   const pair=el('div','','languages');  // два языка в один ряд
   picker(pair,{ru:"Мой язык",en:"My language",uz:"Mening tilim",tr:"Dilim"}[native],native,v=>{if(v===target)target=native;native=v;menu()});
   picker(pair,{ru:"Учу",en:"Learning",uz:"O‘rganaman",tr:"Öğreniyorum"}[native],target,v=>{if(v===native)native=target;target=v;menu()});
@@ -397,17 +424,19 @@ function keep(queue,score,mistakes){
 // последний прерванный набор для выбранной пары языков
 function pausedPart(){
   const ids=Object.keys(paused).filter(k=>k.startsWith(native+'>'+target)).sort((a,b)=>paused[b].t-paused[a].t);
-  const {sort,size}=settings;
-  try{
-    for(const id of ids){
-      const p=paused[id];settings.sort=p.sort;settings.size=p.size;
-      const part=partsOf(p.name).find(x=>native+'>'+x.key===id);
-      if(part)return part;
-    }
-  }finally{settings.sort=sort;settings.size=size}
+  for(const id of ids){
+    const p=paused[id],part=partsWith(p.sort,p.size,p.name).find(x=>native+'>'+x.key===id);
+    if(part)return part;
+  }
 }
-function start(part){
-  listY=scrollY;scrollTo(0,0);
+// Наборы раздела с другим порядком и размером. Порядок и размер каждого набора записаны в его ключе (см. partsOf)
+function partsWith(sort,size,name){
+  const old={sort:settings.sort,size:settings.size};
+  try{Object.assign(settings,{sort,size});return partsOf(name)}finally{Object.assign(settings,old)}
+}
+const sortOf=key=>key.match(/@(\w+):/)?.[1]||'freq',sizeOf=key=>+(key.match(/:(\d+)$/)?.[1]||20);
+function start(part,y=scrollY){
+  listY=y;scrollTo(0,0);
   current=part.name;group=part.group;topic=part.key;total=part.words.length;
   try{localStorage[DISK+'last']=part.name}catch(e){}
   const id=native+'>'+topic,byId=new Map(part.words.map(w=>[w[2],w])),old=paused[id];
@@ -418,9 +447,8 @@ function start(part){
   }
   // открытые, но не начатые наборы не копим
   for(const k in paused)if(paused[k].fresh)delete paused[k];
-  const sort=part.key.match(/@(\w+):/)?.[1]||'freq';
-  const queue=mix([...part.words]),size=+(part.key.match(/:(\d+)$/)?.[1]||20);
-  paused[id]={name:part.name,sort,size,fresh:1};
+  const queue=mix([...part.words]);
+  paused[id]={name:part.name,sort:sortOf(part.key),size:sizeOf(part.key),fresh:1};
   keep(queue,0,0);
   play(part.pool,queue,0,0);
 }
@@ -521,15 +549,31 @@ function partButtons(parts){
     b.append(row);b.onclick=()=>start(part);
   }
 }
-function play(all,queue,score,mistakes){
-  app.textContent='';
-  if(!queue.length){
-    const win=withIcon(el('h1','','win'),'award');win.setAttribute('aria-label','OK');
-    withIcon(el('p',`${statText[native][1]}: ${score}/${total}`),'check');
-    withIcon(el('p',`${statText[native][2]}: ${mistakes}`),'x');
-    backTo(current?wordsScreen:reviewHome);
-    return;
+const nextCardsText={ru:'Следующие карточки',en:'Next cards',uz:'Keyingi kartochkalar',tr:'Sonraki kartlar'};
+const repeatText={ru:'Повторить',en:'Repeat',uz:'Takrorlash',tr:'Tekrarla'};
+// Карточки закончились: итог, следующие карточки и эти же ещё раз. После «Повторить ошибки»: сколько ошибок осталось и «Продолжить»
+function cardsResult(score,mistakes){
+  withIcon(el('h1','','win'),'award').setAttribute('aria-label','OK');
+  withIcon(el('p',`${statText[native][1]}: ${score}/${total}`),'check');
+  withIcon(el('p',`${statText[native][2]}: ${mistakes}`),'x');
+  if(current){
+    const list=partsWith(sortOf(topic),sizeOf(topic),current),i=list.findIndex(p=>p.key===topic);
+    const button=(text,name,part)=>{
+      if(!part)return;
+      const b=el('button','','named'),words=document.createElement('span'),small=document.createElement('small');
+      small.textContent=nameOf(part);words.append(text,small);b.append(icon(name),words);b.onclick=()=>start(part,listY);
+    };
+    button(nextCardsText[native],'arrow-right',list[i+1]||nextPart());  // в разделе это последние: то же, что предлагает «Продолжить»
+    button(repeatText[native],'rotate-ccw',list[i]);
+  }else{
+    const inGame=reviewHome===gamesScreen;
+    reviewButton(inGame);if(!inGame)continueButton();
   }
+  backTo(current?wordsScreen:reviewHome);
+}
+function play(all,queue,score,mistakes){
+  app.textContent='';onSound=null;
+  if(!queue.length){cardsResult(score,mistakes);return}
   const [word,right,id,repeat]=queue[0];
   backTo(()=>{stopAll();if(current)levelsScreen(current,listY,group);else reviewHome()});
   withIcon(el('p',String(queue.length)),'layers');
@@ -557,7 +601,7 @@ function play(all,queue,score,mistakes){
   }
   if(TEST)app.append(reportButton(queue[0]));
   // режим «на слух»: слово, транскрипция и синоним видны только после ответа
-  const listen=settings.listen,hints=[];
+  const listen=settings.auto&&settings.listen,hints=[];
   const wordRow=el('div','','word'),wordBox=document.createElement('span');
   if(listen)wordBox.append(icon('headphones'));else wordBox.textContent=word;wordRow.append(wordBox);
   // самое длинное слово должно поместиться в строку: место на экране делим на число букв
@@ -589,7 +633,9 @@ function play(all,queue,score,mistakes){
     for(const x of buttons)if(!x.className)x.hidden=true;
   };
   const sayIt=withIcon(el('button','','say'),'volume-2');sayIt.ariaLabel=sayText[native];sayIt.onclick=()=>say(word);
-  if(settings.auto||listen)say(word);
+  const open=()=>{wordBox.textContent=word;for(const h of hints)h.style.visibility=''};  // показать слово, которое было на слух
+  if(settings.auto)say(word);
+  onSound=()=>{if(settings.auto)say(word);else if(listen)open()};
   // другие верные переводы этого же слова в варианты не попадают
   // на слух не попадают и слова, которые звучат так же (two, too)
   const sounds=new Map(listen&&target==='en'?en.map((w,i)=>[w,ipa[i]]):[]);
@@ -606,7 +652,7 @@ function play(all,queue,score,mistakes){
     buttons.forEach(x=>{x.disabled=true;if(x.textContent===right)x.className='ok'});
     if(!good)b.className='no';
     if(!good)count('no');else if(!repeat)count('ok');
-    if(listen){wordBox.textContent=word;for(const h of hints)h.style.visibility=''}
+    if(listen)open();
     const rest=queue.slice(1);
     if(!good)rest.push([word,right,id,true]);
     const newScore=score+(good&&!repeat?1:0),newMistakes=mistakes+(good?0:1);
@@ -632,7 +678,7 @@ function play(all,queue,score,mistakes){
         if(info)showInfo();else{held=false;timer=setTimeout(next,pause)}
       });
     }
-    if(!settings.sayRight){if(!held)timer=setTimeout(next,pause);return}
+    if(!settings.auto||!settings.sayRight){if(!held)timer=setTimeout(next,pause);return}
     if(held){say(right,native);return}
     // ждём, пока ответ дозвучит; если звук завис, идём дальше через 6 секунд
     const began=Date.now();

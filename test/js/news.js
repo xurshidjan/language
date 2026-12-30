@@ -2,6 +2,20 @@
 // При каждом обновлении добавляйте сюда то, что заметят ученики: NEWS[версия]=[[значок, название, пояснение]].
 // Ученик увидит всё, что новее его прошлой версии. То, что есть только в тестовой версии, сюда не пишем
 const NEWS={
+  '15.6':[
+    ['volume-2',
+      {ru:'Звук на каждом экране',en:'Sound switch on every screen',uz:'Ovoz har bir ekranda',tr:'Ses her ekranda'},
+      {ru:'Звук включается и выключается значком вверху справа. Он один для карточек и всех игр.',
+       en:'Turn the sound on or off with the icon at the top right. It works for the cards and all the games.',
+       uz:'Ovoz yuqori o‘ngdagi belgi bilan yoqiladi va o‘chiriladi. U kartochkalar va barcha o‘yinlar uchun bitta.',
+       tr:'Ses sağ üstteki simgeyle açılıp kapanır. Kartlar ve bütün oyunlar için aynı simge geçerlidir.'}],
+    ['layers',
+      {ru:'Сразу к следующим карточкам',en:'Straight to the next cards',uz:'Darhol keyingi kartochkalarga',tr:'Doğrudan sonraki kartlara'},
+      {ru:'Когда карточки закончились, можно открыть следующие или повторить эти же.',
+       en:'When you finish the cards, open the next ones or repeat the same ones.',
+       uz:'Kartochkalar tugagach, keyingilarini ochish yoki shularni takrorlash mumkin.',
+       tr:'Kartlar bitince sonrakileri açabilir ya da aynı kartları tekrarlayabilirsiniz.'}]
+  ],
   '12.9':[
     ['sun-moon',
       {ru:'Тема на каждом экране',en:'Theme switch on every screen',uz:'Mavzu har bir ekranda',tr:'Tema her ekranda'},
