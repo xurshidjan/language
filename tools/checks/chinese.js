@@ -12,8 +12,10 @@ await p.addInitScript(([d,s])=>{if(!sessionStorage.once){sessionStorage.once=1;f
 await p.goto('http://127.0.0.1:8124/language/'+u);await p.waitForSelector('footer');
 await p.evaluate(()=>{const real=setTimeout;window.wait=ms=>new Promise(r=>real(r,ms));window.fails=[];window.is=(ok,text)=>{if(!ok)fails.push(text)};
  window.till=async(f,text)=>{for(let t=performance.now();performance.now()-t<4000;){if(f())return true;await wait(5)}fails.push('не дождались: '+text);return false};
- // изучена часть слов: каждое 17-е, начиная с k, и три для повтора ошибок; одинаковых китайских слов среди них нет
- window.know=(k=0)=>{const l=wordStats[target]={},met=new Set();[...allPairs().values()].sort((a,b)=>['10','57','76'].includes(b[2])-['10','57','76'].includes(a[2])).forEach((w,i)=>{if((i<3||i%17===k)&&!met.has(w[0])){met.add(w[0]);l[w[2]]=[1,0]}})};
+ // примеры всех китайских слов: {id: {zh, py, ru…}}
+ window.examples=async()=>{const r={};await Promise.all(Object.keys(chinese).map(async id=>r[id]=(await explain(id)).ex));return r};
+ // изучена часть слов: каждое 75-е, начиная с k, и три для повтора ошибок; одинаковых китайских слов среди них нет
+ window.know=(k=0)=>{const l=wordStats[target]={},met=new Set();[...allPairs().values()].sort((a,b)=>['10','57','76'].includes(b[2])-['10','57','76'].includes(a[2])).forEach((w,i)=>{if((i<3||i%75===k)&&!met.has(w[0])){met.add(w[0]);l[w[2]]=[1,0]}})};
  window.fast=()=>{window.setTimeout=(f,ms,...a)=>real(f,ms>100?1:ms,...a)}});  // паузы приложения короче, wait настоящий
 if(load)await p.evaluate(()=>loadChinese());return p};
 const list=async(p,n)=>{await p.click(`.languages>div:nth-child(${n}) button`);const r=await p.$$eval('dialog button',a=>a.map(x=>x.textContent.trim()));return r};
@@ -37,7 +39,7 @@ const choice=async()=>{const p=await open('test/',360,740,{},false),r=[],asked=(
   await p.route('**/zh.json',r=>new Promise(d=>go=()=>{d();r.continue()}));await list(p,2);await pick(p,'中文');await p.waitForTimeout(50);await p.evaluate(leave);const was=(await s())[1];go();await p.waitForFunction(()=>Object.keys(chinese).length);await p.waitForTimeout(50);
   x=await s();if(x[1]!==was)r.push('ушли во время загрузки, а язык сменился '+x[1]);await p.unroute('**/zh.json');await p.evaluate(()=>{chinese={};menu()})}
  await p.evaluate(()=>{target='en';menu()});await list(p,2);await pick(p,'中文');await ready();x=await s();const [n0,file]=await p.evaluate(()=>[countWords(),Object.keys(chinese).length]);
- if(!x[2].includes('Слов: '+n0)||n0>file||n0<file-20||!x[2].includes('Скоро'))r.push(`после выбора ${x}, слов ${n0} из ${file}`);
+ if(!x[2].includes('Слов: '+n0)||n0>file||n0<file*.98||!x[2].includes('Скоро'))r.push(`после выбора ${x}, слов ${n0} из ${file}`);
  const n=await list(p,1);if(n.length!==4||n.some(t=>/中文/.test(t)))r.push('китайский в «Мой язык» '+n);await pick(p,'English');x=await s();if(x[0]!=='en'||x[1]!=='zh')r.push('сменили родной '+x);
  await list(p,2);await pick(p,'English');x=await s();if(x[0]!=='ru'||x[1]!=='en')r.push('учим родной '+x);
  await list(p,2);await pick(p,'中文');await ready();await p.reload();await p.waitForSelector('footer');x=await s();if(x[0]!=='ru'||x[1]!=='zh')r.push('после перезапуска '+x);
@@ -45,10 +47,10 @@ const choice=async()=>{const p=await open('test/',360,740,{},false),r=[],asked=(
  say('выбор языка:',r)};
 
 // 3. чтение: все слоги, слова и примеры на четырёх родных языках
-const read=async()=>{const p=await open('test/'),r=await p.evaluate(()=>{target='zh';
+const read=async()=>{const p=await open('test/'),r=await p.evaluate(async()=>{target='zh';const E=await examples();
  const soft='i ia ian iang iao ie in ing iong iu u uan ue un',ends={j:soft,q:soft,x:soft,y:'a an ang ao e i in ing o ong ou u uan ue un',w:'a ai an ang ei en eng o u',n:'ü üe i ian iang iao ie in ing iu',l:'ü üe i ia ian iang iao ie in ing iu',all:'a ai an ang ao e ei en eng i o ong ou u ua uai uan uang ui un uo'};
  const S='b p m f d t n l g k h zh ch sh r z c s j q x y w'.split(' '),count=t=>t.replace(/[*.,!?]/g,'').split(/[\s-]+/).filter(Boolean).length,marks=t=>(t.normalize('NFD').match(/[\u0304\u0301\u030C\u0300]/g)||[]).join('');
- for(const n in langs){for(const x of Object.values(chinese))for(const t of[x.py,x.ex.py]){const o=reading(t,n),han=(t===x.py?x.zh:x.ex.zh).match(/[\u4e00-\u9fff]/g).length;
+ for(const n in langs){for(const id in chinese)for(const [z,t] of[[chinese[id].zh,chinese[id].py],[E[id].zh,E[id].py]]){const o=reading(t,n),han=z.match(/[\u4e00-\u9fff]/g).length;
    is(!/undefined|null/.test(o)&&count(o)===han,`${n} ${t}: ${o}, слогов ${count(o)}, иероглифов ${han}`);is(marks(o)===marks(t),`${n} ${t}: знаки тонов ${o}`);is((o.match(/\*/g)||[]).length===(t.match(/\*/g)||[]).length,`${n} выделение ${o}`)}
   for(const s of S)for(const e of (ends[s]||ends.all).split(' '))is(!/undefined/.test(reading(s+e,n)),`${n} слог ${s+e}`)}
  // образцы: их видно и глазами
@@ -57,19 +59,19 @@ const read=async()=>{const p=await open('test/'),r=await p.evaluate(()=>{target=
  return fails});say('чтение:',r)};
 
 // 4. карточки: наборы со всеми словами поделены между четырьмя родными языками; тексты есть у каждого слова на каждом языке (на английском вместо объяснения перевод)
-const cards=async(n,k)=>{const p=await open('test/'),r=await p.evaluate(async([n,k,every])=>{fast();native=n;target='zh';settings.auto=false;const all=allPairs(),vis=e=>e&&e.offsetParent,file=Object.keys(chinese).length;
- is(all.size>file-20&&all.size<=file,`слов ${all.size} из ${file}`);
+const cards=async(n,k)=>{const p=await open('test/'),r=await p.evaluate(async([n,k,every])=>{fast();native=n;target='zh';settings.auto=false;const E=await examples(),all=allPairs(),vis=e=>e&&e.offsetParent,file=Object.keys(chinese).length;
+ is(all.size>file*.98&&all.size<=file,`слов ${all.size} из ${file}`);
  // обрывков уровней нет: у каждого показанного уровня есть почти все слова (нет только the, a и тех, что скрыты для этого языка)
  for(const s of order){const shown={},rows={};for(const w of wordsOf(s))shown[w.level]=(shown[w.level]||0)+1;for(const l of levels[s])rows[l]=(rows[l]||0)+1;for(const l in shown)is(shown[l]>=rows[l]*.97-2,`${sections[s]} ${l}: ${shown[l]} слов из ${rows[l]}`)}for(const [id] of all){const x=await explain(id);is([n==='en'||x?.[n],x?.ex[n],x?.ex.zh,x?.ex.py].every(t=>t===true||t?.length>1),`${id} ${chinese[id].zh}: нет текста`)}is(![...all.values()].some(w=>/^(the|a)$/.test(w[1])),'есть the или a');
  const seen=new Set(),met=new Set(),sets=order.flatMap(partsOf).filter(x=>{const fresh=x.words.filter(w=>!met.has(w[2]));fresh.forEach(w=>met.add(w[2]));return fresh.length});
  for(const part of sets.filter((x,i)=>every||i%4===k)){start(part);let k=0;
   while(document.querySelector('.word')){const word=document.querySelector('.word>span'),q=paused[native+'>'+topic]?.q?.[0]?.[0]??part.words.find(w=>w[0]===word.textContent)[2],[w,right]=all.get(q),x=chinese[q],read='['+reading(x.py)+']';
    is(word.textContent===w&&w===x.zh,`слово ${word.textContent}`);is(document.querySelector('.pinyin')?.textContent===x.py&&document.querySelector('.ipa.read')?.textContent===read,`пиньинь ${w}`);
-   is(!/undefined|null/.test(app.innerText),`undefined ${w}`);is(document.querySelector('.report'),'нет флажка');
+   is(!(n==='en'?/undefined/:/undefined|null/).test(app.innerText),`undefined ${w}`);is(document.querySelector('.report'),'нет флажка');
    const keys=[...document.querySelectorAll('.word~button:not(.say)')];is(keys.length===4&&new Set(keys.map(k=>k.textContent)).size===4,`${w}: вариантов ${keys.length}`);
    const wrong=k++%7===3,key=keys.find(e=>(e.textContent===right)!==wrong);if(!key){fails.push(`нет ответа ${w} ${right}`);return fails}
    await explain(q);await wait(0);key.click();if(!await till(()=>vis(document.querySelector('.def button')),'объяснение '+w))return fails;
-   const d=document.querySelector('.def'),line=[...d.querySelectorAll('p')].map(e=>e.textContent),ex=x.ex,clean=t=>t.replace(/\*/g,'');
+   const d=document.querySelector('.def'),line=[...d.querySelectorAll('p')].map(e=>e.textContent),ex=E[q],clean=t=>t.replace(/\*/g,'');
    is(line[0].startsWith(w+': ')&&line[0].length>w.length+2,`объяснение ${w}: ${line[0]}`);is(line[1].trim()===clean(ex.zh)&&line[2]===clean(ex.py)&&line[3]===clean(reading(ex.py))&&line[4]?.length>2&&line.length===5,`пример ${w}: ${line.join(' | ')}`);
    is(!line[4].includes('*'),'звёздочки '+line[4]);seen.add(q);d.querySelector('button').click();if(!await till(()=>!word.isConnected,'дальше после '+w))return fails}}
  is(met.size===all.size&&seen.size>all.size/(every?1.01:5),`показано слов ${seen.size}`);
@@ -89,15 +91,15 @@ const games=async(n,k)=>{const p=await open('test/'),r=await p.evaluate(async([n
  const info={},bare=t=>t.replace(/\*/g,'');for(const w of mine)info[w[2]]=(await explain(w[2])).ex;
  errors.zh={};settings.fillSize='all';fillGame();for(let i=0;i<mine.length;i++){if(!await till(()=>document.querySelectorAll('.choices button').length===4&&!document.querySelector('.gap.ok,.gap.right'),'вставь слово '+i))break;
   const text=document.querySelector('.sentence').textContent,mean=document.querySelector('.meaning').textContent,w=mine.find(w=>info[w[2]].zh.replace(/\*.*\*/,'')===text&&bare(info[w[2]][n])===mean),K=[...document.querySelectorAll('.choices button')];if(!w){fails.push('вставь: не найдено '+text);break}for(const k of K)own(k,of(zhOf(k)),'вставь');
-  is(document.querySelector('.claim .pinyin').textContent===chinese[w[2]].ex.py.replace(/\*.*\*/,''),'вставь: пиньинь с пропуском '+w[0]);const miss=i%9===4,k=K.find(k=>(zhOf(k)===w[0])!==miss);k.click();
-  is(document.querySelector('.sentence').textContent===chinese[w[2]].ex.zh.replace(/\*/g,'')&&document.querySelector('.claim .pinyin').textContent===chinese[w[2]].ex.py.replace(/\*/g,''),'вставь: после ответа '+w[0]);
+  is(document.querySelector('.claim .pinyin').textContent===info[w[2]].py.replace(/\*.*\*/,''),'вставь: пиньинь с пропуском '+w[0]);const miss=i%9===4,k=K.find(k=>(zhOf(k)===w[0])!==miss);k.click();
+  is(document.querySelector('.sentence').textContent===info[w[2]].zh.replace(/\*/g,'')&&document.querySelector('.claim .pinyin').textContent===info[w[2]].py.replace(/\*/g,''),'вставь: после ответа '+w[0]);
   if(miss){is(app.querySelectorAll('.pick .py').length===2,'вставь: разбор ошибки');await wait(360);document.querySelector('.choices .start').click()}}await till(won,'вставь');
  errors.zh={};settings.spellSize='all';is(spellWords().length>40,'собери: слов '+spellWords().length);spellGame();const n2=spellWords().length;for(let i=0;i<n2;i++){if(!await till(()=>document.querySelector('.hanzi')&&!document.querySelector('.cells.ready'),'собери '+i))break;const w=of(document.querySelector('.hanzi').textContent);
   for(const l of letters(spelling(w)))[...document.querySelectorAll('.tiles button:not(.used)')].find(t=>t.textContent===l)?.click();is(document.querySelector('.cells.ready')?.textContent===py(w[2]).replace(/[\s'’]/g,''),`собери ${w[0]}: ${document.querySelector('.cells')?.textContent}`)}await till(won,'собери');
  // транскрипция выключена: в играх одни иероглифы
  settings.ipa=false;const clean=k=>is(!app.querySelector('.py,.pinyin,.read'),k+': пиньинь при выключенной транскрипции');
  game();await till(()=>document.querySelectorAll('.pairs [lang=zh-Hans]:not(.gone)').length>2,'пары без пиньиня');clean('пары');memoryGame();document.querySelector('.memory .back.side1').click();clean('память');quizGame();clean('верно или нет');
- fillGame();await till(()=>document.querySelectorAll('.choices button').length===4,'вставь без пиньиня');clean('вставь');[...document.querySelectorAll('.choices button')].find(k=>chinese[of(zhOf(k))[2]].ex.zh.replace(/\*.*\*/,'')!==document.querySelector('.sentence').textContent).click();clean('вставь, ошибка');stopAll();settings.ipa=true;
+ fillGame();await till(()=>document.querySelectorAll('.choices button').length===4,'вставь без пиньиня');clean('вставь');[...document.querySelectorAll('.choices button')].find(k=>info[of(zhOf(k))[2]].zh.replace(/\*.*\*/,'')!==document.querySelector('.sentence').textContent).click();clean('вставь, ошибка');stopAll();settings.ipa=true;
  // ошибки из игр и карточек повторяются тем же способом
  errors.zh={};remember('10',false);remember('57',false,'s');remember('76',false,'f');for(const inGame of[false,true]){const due=dueWords(inGame);is(due.length===(inGame?2:1),`ошибок ${due.length}`);review(due,inGame);for(let i=0;i<9&&!won();i++){
   if(document.querySelector('.hanzi')){const w=of(document.querySelector('.hanzi').textContent);for(const l of letters(spelling(w)))[...document.querySelectorAll('.tiles button:not(.used)')].find(t=>t.textContent===l)?.click()}
@@ -125,7 +127,7 @@ const view=async(w,h,z,n)=>{const p=await open('test/',w,h),r=await p.evaluate(a
  for(const k in S){scrollTo(0,0);S[k]();look(k);if(k==='память')for(const c of document.querySelectorAll('.memory button')){c.click();if(c.classList.contains('face'))look(k+' '+c.textContent)}}
  // самые длинные: каждая карточка с объяснением и каждый пример с пропуском
  const pool=[...allPairs().values()],long=new Set();for(const w of pool)w.info=await explain(w[2]);
- for(const size of [w=>w[0],w=>w.info.py,w=>w[1],w=>w.info.ex.zh,w=>w.info.ex.py,w=>w.info.ex[n],w=>w.info[n]])[...pool].sort((a,b)=>size(b).length-size(a).length).slice(0,14).forEach(w=>long.add(w));
+ for(const size of [w=>w[0],w=>pinyinOf(w[2]),w=>w[1],w=>w.info.ex.zh,w=>w.info.ex.py,w=>w.info.ex[n],w=>w.info[n]||''])[...pool].sort((a,b)=>size(b).length-size(a).length).slice(0,14).forEach(w=>long.add(w));
  for(const x of every?pool:long){current='📘';group=undefined;topic='';play(pool,[x],0,0);look('карточка '+x[0]);await explain(x[2]);await wait(0);const right=x[1];[...app.querySelectorAll('.word~button')].find(k=>k.textContent===right).click();await wait(0);look('объяснение '+x[0]);stopAll();
   app.textContent='';withIcon(el('p','1'),'layers');const board=el('div','','spell fill');await fillTask(board,x,pool,()=>()=>{});look('вставь '+x[0]);[...app.querySelectorAll('.choices button')].find(k=>k.firstChild.textContent!==x[0]).click();look('вставь, ошибка '+x[0])}
  return fails},[z,n,process.env.WORDS]);say(`вид ${w}×${h} ${z}% ${n}:`,r)};

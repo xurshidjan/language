@@ -1,4 +1,4 @@
-"""Проверка данных: уроки data/grammar/*.json, разговорник (число тем и фраз в js/phrases.js), китайские слова data/zh.json."""
+"""Проверка данных: уроки data/grammar/*.json, разговорник (число тем и фраз в js/phrases.js), китайские слова data/zh.json и data/explain/zh/."""
 import glob,json,re
 bad=[]
 js=open('js/grammar.js',encoding='utf-8').read();block=js[js.index('const LOCAL={'):js.index('const localize')]
@@ -110,11 +110,12 @@ for x in[x for t in th for x in t['items']]:
         for m,w in PLACE.items():
             if m!=n and (x['id'],n)!=('lang-04','en') and re.search(r'(?<!\w)(?:'+w+')',t):bad.append(f'разговорник {x["id"]}: не из местности ученика ({n}): {t}')
         if 'Anna' in t and not own:bad.append(f'разговорник {x["id"]}: чужое имя ({n}): {t}')
-# китайские слова: data/zh.json, поля описаны в js/chinese.js. Верны ли тоны, отсюда не видно: новые слова сверять со словарём (tools/chinese.py check)
+# китайские слова: data/zh.json и примеры data/explain/zh/, поля описаны в js/chinese.js. Верны ли тоны, отсюда не видно: новые слова сверять со словарём (tools/chinese.py check)
 import sys,unicodedata;sys.path.insert(0,'tools')
-from chinese import syllables,characters as han
+from chinese import load,syllables,characters as han
 words={str(w['id']):w for f in re.findall(r"'([\w-]+\.json)'",re.search(r'const FILES=\{(.*?)\}',open('js/app.js',encoding='utf-8').read())[1]) for w in json.load(open('data/'+f,encoding='utf-8'))}
-zh=json.load(open('data/zh.json',encoding='utf-8'));ALL={'ru','uz','tr','en'}
+zh=load();ALL={'ru','uz','tr','en'}
+NAMES=set('Zhōngwén Zhōngguó Hànzì Yīngyǔ Fǎyǔ Lādīngyǔ Yìdàlì Àodàlìyà'.split())
 for i,x in zh.items():
     def no(t):bad.append(f'китайский {i} {x.get("zh")}: {t}')
     if i not in words:no('нет такого id в списках слов');continue
@@ -131,6 +132,8 @@ for i,x in zh.items():
         if n is None or len(n)!=len(han(z)):no(f'иероглифов {len(han(z))}, а слогов {n}: {y}')
     mark=re.findall(r'\*(.+?)\*',e['zh']);say=re.findall(r'\*(.+?)\*',e['py'])
     if mark!=[x['zh']] or len(say)!=1 or say[0].lower()!=x['py'] and x['zh'][0] not in '一不':no(f'выделено не то слово: {e["zh"]} {e["py"]}')
+    big=[p for t in re.split('[.?!]',e['py'].replace('*','')) for p in t.split()[1:] if p!=p.lower() and p.strip(',') not in NAMES]
+    if big:no(f'заглавная буква внутри предложения: {big}')
     if e['zh'][-1]+e['py'][-1] not in('。.','？?','！!') or re.search('[.,!?]',e['zh']) or re.search('[，。、！？]',e['py']):no(f'знаки препинания: {e["zh"]} {e["py"]}')
     for n in ALL:
         if not e.get(n,common['ex'].get(n)):no(f'нет перевода примера {n}')

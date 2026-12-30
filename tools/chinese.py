@@ -1,6 +1,7 @@
-"""Китайские слова data/zh.json: добавить новые и сверить тоны со словарём.
+"""Китайские слова: добавить новые и сверить тоны со словарём.
+Сами слова в data/zh.json, их примеры и свои объяснения в data/explain/zh/, по 100 id в файле, как у общих объяснений.
 
-python tools/chinese.py add слова.txt cedict.json      добавить слова в data/zh.json (слово с тем же id заменится)
+python tools/chinese.py add слова.txt cedict.json      добавить слова (слово с тем же id заменится)
 python tools/chinese.py check cedict.json              сверить пиньинь со словарём CC-CEDICT
 
 Строка файла со словами: id, такой же, как у этого слова в остальных языках, и пример, в котором выделено само слово.
@@ -16,13 +17,16 @@ python tools/chinese.py check cedict.json              сверить пиньи
 Словарь для проверки: npm pack cedict, внутри cedict.json. Ещё нужна библиотека: pip install pypinyin
 ОШИБКА значит исправить, знак вопроса значит посмотреть глазами: слово читается не так, как обычно, или его нет в словаре.
 """
+import glob
 import json
+import os
 import re
 import sys
 import unicodedata
 from collections import defaultdict
 
 FILE = 'data/zh.json'
+EXAMPLES = 'data/explain/zh'  # отдельно: примеры нужны только после ответа, а без них китайский открывается втрое быстрее
 LISTS = ['ngsl', 'ngsl-spoken', 'ngsl-supplemental', 'ndl', 'tsl', 'nawl', 'bsl', 'fel']
 TONES = {'\u0304': '1', '\u0301': '2', '\u030C': '3', '\u0300': '4'}
 # n, ng и r перед гласной относятся уже к следующему слогу
@@ -196,8 +200,30 @@ class Reader:
 
 
 
-def add(path, dictionary=None):
+def load():
+    """Все слова вместе с примерами: {id: {zh, py, to, ru…, ex: {zh, py, ru…}}}, поля описаны в js/chinese.js."""
     words = json.load(open(FILE, encoding='utf-8'))
+    for path in glob.glob(EXAMPLES + '/*.json'):
+        for i, more in json.load(open(path, encoding='utf-8')).items():
+            words[i].update(more)
+    return words
+
+
+def save(words):
+    def write(path, rows):
+        rows = ',\n'.join(f'{json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}' for k, v in rows.items())
+        open(path, 'w', encoding='utf-8').write('{\n' + rows + '\n}\n')
+    main, parts = ('zh', 'py', 'to'), defaultdict(dict)
+    for i in sorted(words, key=int):
+        parts[int(i) // 100][i] = {k: words[i][k] for k in ('ru', 'uz', 'tr', 'en', 'ex') if k in words[i]}
+    os.makedirs(EXAMPLES, exist_ok=True)
+    write(FILE, {i: {k: words[i][k] for k in main if k in words[i]} for i in sorted(words, key=int)})
+    for n, rows in parts.items():
+        write(f'{EXAMPLES}/{n}.json', rows)
+
+
+def add(path, dictionary=None):
+    words = load()
     before, word, bad = len(words), None, 0
     reader = Reader(dictionary, words) if dictionary else None
     for number, line in enumerate(open(path, encoding='utf-8'), 1):
@@ -227,10 +253,7 @@ def add(path, dictionary=None):
         if len(parts) != 5:
             sys.exit(f'Строка {number}: нужно пять частей через « | »: {line}')
         word = words[parts[0]] = {'zh': parts[1], 'py': parts[2], 'ex': {'zh': parts[3], 'py': parts[4]}}
-    for word in words.values():
-        word['ex'] = word.pop('ex')  # пример последним, так файл легче читать
-    rows = ',\n'.join(f'{json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}' for k, v in words.items())
-    open(FILE, 'w', encoding='utf-8').write('{\n' + rows + '\n}\n')
+    save(words)
     for note in dict.fromkeys(reader.notes if reader else []):
         print('посмотреть:', note)
     print(f'Слов было {before}, стало {len(words)}. Теперь проверка: python tools/chinese.py check cedict.json')
@@ -295,7 +318,7 @@ def check(path):
     for name in LISTS:
         for word in json.load(open(f'data/{name}.json', encoding='utf-8')):
             english.setdefault(str(word['id']), word['en'].split(' (')[0].lower())
-    words = json.load(open(FILE, encoding='utf-8'))
+    words = load()
     for i, word in words.items():
         title, text = f"{i} {word['zh']} {word['py']}", word['ex']['zh'].replace('*', '')
         found = [meaning for sound, meaning in dictionary[word['zh']] if spoken(word['zh'], sound) == syllables(word['py'])]

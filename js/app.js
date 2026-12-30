@@ -364,7 +364,7 @@ function wordsOf(name){
     const w=p.split('\t');
     if(w.length<=i.length)return;
     let id=w[i.length],pair=[zh?chinese[id]?.zh:w[i.indexOf(target)],zh&&chinese[id]?.to?.[native]||w[i.indexOf(native)],id];
-    if(!pair[0]||zh&&!CHINESE_READY.includes(levels[name][k])||ABSENT[id]?.some(l=>l===target||l===native))return;  // пусто: китайского слова ещё нет
+    if(!pair[0]||ABSENT[id]?.some(l=>l===target||l===native))return;  // пусто: такого слова в китайском нет
     const m=mergedOf(id);
     if(m){id=m.id[0];pair=[m[target],m[native],id]}
     // разные английские слова могут дать одну и ту же пару: allow и permit это «разрешать» = «izin vermek»
@@ -493,12 +493,13 @@ const sayText={ru:'Прослушать',en:'Listen',uz:'Tinglash',tr:'Dinle'};
 const explainText={ru:'Объяснение',en:'Explanation',uz:'Izoh',tr:'Açıklama'};
 // объяснения на родном языке лежат по 100 id в файле: слово 557 в data/explain/5.json
 const explainFiles={};
+const explainFile=f=>explainFiles[f]=explainFiles[f]||get(`explain/${f}.json`).catch(()=>{delete explainFiles[f];return{}});  // не загрузилось: в следующий раз пробуем снова
 function explain(id){
-  const n=Math.floor(id/100);
-  explainFiles[n]=explainFiles[n]||get(`explain/${n}.json`).catch(()=>{delete explainFiles[n];return{}});  // не загрузилось: в следующий раз пробуем снова
-  return explainFiles[n].then(d=>{
-    const x=mergedOf(id)?d[id]?.neutral:d[id],own=target==='zh'&&chinese[id];
-    return x&&own?{...x,...own,ex:{...x.ex,...own.ex}}:x;  // у китайского свой пример, а где нужно, и своё объяснение
+  const n=Math.floor(id/100),zh=target==='zh';
+  return Promise.all([explainFile(n),zh&&explainFile('zh/'+n)]).then(([d,own])=>{
+    const x=mergedOf(id)?d[id]?.neutral:d[id];
+    if(!zh||!x)return x;
+    return own[id]&&{...x,...own[id],ex:{...x.ex,...own[id].ex}};  // у китайского свой пример, а где нужно, и своё объяснение
   });
 }
 // Счётчики набора: n раз пройден до конца, ok верных с первого раза, no ошибок
