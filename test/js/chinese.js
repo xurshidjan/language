@@ -3,6 +3,10 @@
 // для всех языков (data/*.json, data/explain); где они не подходят, у слова свои: to:{ru…} перевод, ru… объяснение, ex:{ru…} пример
 // Звучание нигде не записано, его по слогам строит reading(): одна правка в таблице исправляет сразу все слова
 let chinese={};
+// уровни, где есть все слова. Остальные скрыты: когда слова добавятся, наборы бы сдвинулись
+const CHINESE_READY=['A1'];
+// файл большой, поэтому загружаем его, только когда китайский выбрали
+const loadChinese=async()=>{if(!Object.keys(chinese).length)chinese=await get('zh.json')};
 const pinyinOf=id=>target==='zh'?chinese[id]?.py:undefined;
 // мелкий пиньинь под словом на кнопках игр; прячется вместе с транскрипцией
 function addPinyin(e,[,,id]){

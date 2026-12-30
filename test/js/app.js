@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='15.7';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='15.8';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 // тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
 // Языки для «Учу». Китайский (js/chinese.js) можно только изучать: приложение и объяснения на него не переведены.
@@ -61,11 +61,13 @@ function say(word,lang=target,done){
 // У китайского записей пока нет, читает голос телефона, если он есть. Гонконгский голос не годится: там другие звуки
 const canSay=lang=>lang!=='zh'||!!window.speechSynthesis&&speechSynthesis.getVoices().some(v=>/^(zh|cmn)/i.test(v.lang)&&!/hk|mo/i.test(v.lang));
 const noSoundText={ru:'Озвучка появится позже',en:'Audio is coming later',uz:'Ovoz keyinroq qo‘shiladi',tr:'Ses daha sonra eklenecek'};
-function soundLater(){
-  document.querySelector('.nosound')?.remove();
-  const p=document.createElement('p');p.className='nosound';p.textContent=noSoundText[native];p.setAttribute('role','status');
+// короткое сообщение внизу экрана, исчезает само
+function notice(text){
+  document.querySelector('.notice')?.remove();
+  const p=document.createElement('p');p.className='notice';p.textContent=text;p.setAttribute('role','status');
   document.body.append(p);setTimeout(()=>p.remove(),2000);
 }
+const soundLater=()=>notice(noSoundText[native]);
 // кнопка «Прослушать»: звучит и при выключенном звуке, а если прочитать нечем, говорит об этом
 const sayNow=word=>canSay(target)?say(word):soundLater();
 function speak(text,lang,done){
@@ -277,7 +279,11 @@ function menu(){
   app.textContent='';nav.hidden=true;themeButton();muteButton();
   const pair=el('div','','languages');  // два языка в один ряд
   picker(pair,{ru:"Мой язык",en:"My language",uz:"Mening tilim",tr:"Dilim"}[native],native,v=>{if(v===target)target=native;native=v;menu()},langs);
-  picker(pair,{ru:"Учу",en:"Learning",uz:"O‘rganaman",tr:"Öğreniyorum"}[native],target,v=>{if(v===native)native=langs[target]?target:v==='en'?'ru':'en';target=v;menu()},studied);
+  picker(pair,{ru:"Учу",en:"Learning",uz:"O‘rganaman",tr:"Öğreniyorum"}[native],target,v=>{
+    const learn=()=>{if(v===native)native=langs[target]?target:v==='en'?'ru':'en';target=v;menu()};
+    // пока загружались китайские слова, могли выбрать другое или уйти с экрана
+    if(v==='zh')loadChinese().then(()=>{if(pair.isConnected)learn()},()=>notice(offlineText[native]));else learn();
+  },studied);
   try{localStorage[DISK+'native']=native;localStorage[DISK+'target']=target}catch(e){}
   if(target==='zh')document.fonts?.load('1em Pinyin');  // шрифт для пиньиня заранее, чтобы на карточке буквы не прыгали
   const words=el('button','','named'),text=document.createElement('span'),amount=document.createElement('small');
@@ -353,12 +359,12 @@ const MERGED=[  // id: какие слова объединить; карточ�
 const mergedOf=id=>genderless()?MERGED.find(m=>m.id.includes(id)):undefined;
 // слова раздела для выбранной пары языков: {pair:[слово, перевод, id], level}
 function wordsOf(name){
-  const i=Object.keys(studied),out=[],seen=new Set();
+  const i=Object.keys(langs),zh=target==='zh',out=[],seen=new Set();
   (topics[name]||'').split('\n').forEach((p,k)=>{
     const w=p.split('\t');
     if(w.length<=i.length)return;
-    let id=w[i.length],pair=[w[i.indexOf(target)],target==='zh'&&chinese[id]?.to?.[native]||w[i.indexOf(native)],id];
-    if(!pair[0]||ABSENT[id]?.some(l=>l===target||l===native))return;  // пусто: китайского слова ещё нет
+    let id=w[i.length],pair=[zh?chinese[id]?.zh:w[i.indexOf(target)],zh&&chinese[id]?.to?.[native]||w[i.indexOf(native)],id];
+    if(!pair[0]||zh&&!CHINESE_READY.includes(levels[name][k])||ABSENT[id]?.some(l=>l===target||l===native))return;  // пусто: китайского слова ещё нет
     const m=mergedOf(id);
     if(m){id=m.id[0];pair=[m[target],m[native],id]}
     // разные английские слова могут дать одну и ту же пару: allow и permit это «разрешать» = «izin vermek»
@@ -742,11 +748,11 @@ const FILES={'📘':'ngsl.json','🗣':'ngsl-spoken.json','🎓':'tsl.json','�
 const get=f=>fetch('data/'+f,{cache:'no-cache'}).then(r=>r.json());
 const offlineText={ru:'Не удалось загрузить слова. Проверьте интернет.',en:'Could not load the words. Check your connection.',uz:'So‘zlarni yuklab bo‘lmadi. Internetni tekshiring.',tr:'Kelimeler yüklenemedi. İnternet bağlantınızı kontrol edin.'};
 const retryText={ru:'Попробовать ещё раз',en:'Try again',uz:'Qayta urinish',tr:'Tekrar dene'};
-Promise.all([...Object.values(FILES).map(get),studied.zh&&get('zh.json')]).then(lists=>{
-  const seen=new Set();chinese=lists.pop()||{};
+Promise.all([...Object.values(FILES).map(get),target==='zh'&&loadChinese()]).then(lists=>{
+  const seen=new Set();
   Object.keys(FILES).forEach((icon,n)=>{
     const ws=lists[n];
-    topics[icon]=ws.map(w=>[...Object.keys(studied).map(k=>k==='zh'?chinese[w.id]?.zh:w[k]),w.id].join('\t')).join('\n');  // в переводах бывают запятые, поэтому табуляция
+    topics[icon]=ws.map(w=>[...Object.keys(langs).map(k=>w[k]),w.id].join('\t')).join('\n');  // в переводах бывают запятые, поэтому табуляция
     groups[icon]=ws.map(w=>({pos:w.pos,cat:w.cat}));
     levels[icon]=ws.map(w=>icon==='🗣'||icon==='🧸'?'A1':icon==='🔬'?'B2':w.level);
     for(const w of ws){
