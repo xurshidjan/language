@@ -12,7 +12,7 @@ def local(s,no):
             if k not in v:no(f'нет подстановки {k} для {n}')
     if re.search(r'\b(London|Paris|Tashkent|Moscow|Istanbul|Turkey|Russia|Uzbekistan|Moskova|Taşkent|İstanbul|Türkiye|Rusya|Özbekistan|Tom|Anna|Ali|dollars?|Москв\w*|Росси\w*|Ташкент\w*|Самарканд\w*|Лондон\w*|Стамбул\w*|Анна|Антон|Toshkent|Samarqand|Moskva|Rossiya|Angliya|Turkiya|Emma|Ayshe)\b',s):no(f'место или имя без подстановки: {s}')
     for m in re.finditer(r"(?<=[\w,] )[*]*([A-ZÇĞİÖŞÜА-ЯЁ][\w’]*)",re.sub(r'\{\w+\}','x',s)):
-        if m[1].split('’')[0] not in MONTHS and m[1] not in('I','I’m','I’ll','I’ve','I’d','English','Türkçe','İngilizce','TV','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday','January','February','March','April','May','June','July','August','September','October','November','December'):no(f'«{m[1]}»: имя или место без подстановки: {s}')
+        if m[1].split('’')[0] not in MONTHS and m[1].removesuffix('days')+('day' if m[1].endswith('days') else '') not in('I','I’m','I’ll','I’ve','I’d','English','Türkçe','İngilizce','TV','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday','January','February','March','April','May','June','July','August','September','October','November','December'):no(f'«{m[1]}»: имя или место без подстановки: {s}')
 def foreign(x,n):
     '''В тексте на родном языке и в правиле не должно быть городов, стран и имён из чужих наборов'''
     other={w for m,v in LOCAL.items() if m!=n for w in v.values()}-set(LOCAL[n].values())
@@ -36,7 +36,7 @@ def unmarked(s,n,lang):
             if re.fullmatch(r'[a-zçğıöşü’]+',w.lower().replace('i̇','i')) and (n=='ru' or w.lower() in TURKISH or n=='en' and w.lower() in('bu','kim','sen','biz','siz','o') or re.search('[çğışöü]',w.lower())):return w
         elif lang=='uz':
             if n=='ru' and re.search('[a-z]',w.lower()) or n!='ru' and '‘' in w or n=='en' and w.lower() in UZBEK or n=='tr' and w.lower() in UZBEK-{'ona','sen','biz','kim','bu','men','kel'}:return w
-        elif w not in('i','s') and not(n=='uz' and w in('his','it')) and re.fullmatch(r'[a-z]+(?:[’‘][a-z]+)*',w.lower()) and (n=='ru' or w.lower() in ENGLISH):return w
+        elif w not in('i','s') and not(n=='uz' and w in('his','it') or n=='tr' and w=='at' and s.endswith(' at.')) and re.fullmatch(r'[a-z]+(?:[’‘][a-z]+)*',w.lower()) and (n=='ru' or w.lower() in ENGLISH):return w
 def plain_parts(l,n):
     yield l['title'][n]
     for p in l['rule'][n]:
