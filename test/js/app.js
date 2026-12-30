@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='16.0';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='16.1';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 // тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
 // Языки для «Учу». Китайский (js/chinese.js) можно только изучать: приложение и объяснения на него не переведены.
@@ -46,19 +46,30 @@ function quiet(){
   if(window.speechSynthesis)speechSynthesis.cancel();
 }
 // done вызывается, когда слово дозвучало
-function say(word,lang=target,done){
+function say(word,lang=target,done,missing){
   const slash=word.indexOf(' / ');
-  if(slash>0){say(word.slice(0,slash),lang,()=>say(word.slice(slash+3),lang,done));return}
+  if(slash>0){say(word.slice(0,slash),lang,()=>say(word.slice(slash+3),lang,done,missing));return}
   if(player){const old=player;player=null;old.pause()}
   // эти файлы названы с маленькой буквы, а GitHub различает регистр
   const text=word.replace(/ \(.*\)/,'').replace(/^(March|May|Земля|Yer|Dünya)$/,m=>m.toLowerCase());
-  if(lang==='zh'){if(canSay(lang))speak(text,lang,done);else if(done)done();return}
-  const a=player=new Audio(`${TEST?'../':''}audio/${lang}/${encodeURIComponent(fileName(text))}.mp3`);
-  const end=()=>{if(player!==a)return;player=null;if(done)done()};  // звук могли остановить раньше, тогда done не нужен
-  a.playbackRate=settings.speed;a.onended=end;
-  a.play().catch(()=>{if(player===a)speak(text,lang,end)});
+  const file=`${encodeURIComponent(fileName(text))}.mp3`,files=TEST?[`audio/v2/${voiceOf(lang)}/${file}`]:[];
+  if(lang!=='zh')files.push(`${TEST?'../':''}audio/${lang}/${file}`);
+  playFile(files,done,end=>{if(canSay(lang))speak(text,lang,end);else{end();if(missing)missing()}});
 }
-// У китайского записей пока нет, читает голос телефона, если он есть. Гонконгский голос не годится: там другие звуки
+// Новые голоса пока только в тесте, их записи в audio/v2. Чего там ещё нет, читает прежняя озвучка
+const voiceOf=lang=>lang==='en'&&settings.accent==='american'?'en-US':lang;
+// играет первую запись, которая нашлась; если нет ни одной, вызывает none
+function playFile(files,done,none){
+  const a=player=new Audio(files[0]);
+  const end=()=>{if(player!==a)return;player=null;if(done)done()};  // звук могли остановить раньше, тогда done не нужен
+  a.defaultPlaybackRate=a.playbackRate=settings.speed;a.onended=end;
+  const play=i=>a.play().catch(()=>{
+    if(player!==a)return;
+    if(i+1<files.length){a.src=files[i+1];play(i+1)}else none(end);
+  });
+  play(0);
+}
+// У китайского записаны ещё не все слова, остальные читает голос телефона, если он есть. Гонконгский голос не годится: там другие звуки
 const canSay=lang=>lang!=='zh'||!!window.speechSynthesis&&speechSynthesis.getVoices().some(v=>/^(zh|cmn)/i.test(v.lang)&&!/hk|mo/i.test(v.lang));
 const noSoundText={ru:'Озвучка появится позже',en:'Audio is coming later',uz:'Ovoz keyinroq qo‘shiladi',tr:'Ses daha sonra eklenecek'};
 // короткое сообщение внизу экрана, исчезает само
@@ -69,7 +80,7 @@ function notice(text){
 }
 const soundLater=()=>notice(noSoundText[native]);
 // кнопка «Прослушать»: звучит и при выключенном звуке, а если прочитать нечем, говорит об этом
-const sayNow=word=>canSay(target)?say(word):soundLater();
+const sayNow=word=>say(word,target,null,soundLater);
 function speak(text,lang,done){
   if(!window.speechSynthesis){if(done)done();return}
   speechSynthesis.cancel();
@@ -89,6 +100,7 @@ const options=[
   {key:'sayRight',values:[false,true],sound:true,label:{ru:'Озвучивать правильный ответ',en:'Read the correct answer aloud',uz:'To‘g‘ri javobni ovozli aytish',tr:'Doğru cevabı seslendir'}},
   {key:'explain',values:[true,false],label:{ru:'Объяснение после ответа',en:'Explanation after the answer',uz:'Javobdan keyin izoh',tr:'Cevaptan sonra açıklama'}},
   {key:'speed',values:[1,1.25,0.75],label:{ru:'Скорость озвучки',en:'Audio speed',uz:'Ovoz tezligi',tr:'Ses hızı'}},
+  ...(TEST?[{key:'accent',values:['british','american'],label:{ru:'Английский',en:'English',uz:'Ingliz tili',tr:'İngilizce'}}]:[]),
   {key:'ipa',values:[true,false],label:{ru:'Транскрипция',en:'Transcription',uz:'Transkripsiya',tr:'Transkripsiyon'}},
   {key:'theme',values:['auto','light','dark'],label:{ru:'Тема',en:'Theme',uz:'Mavzu',tr:'Tema'}}
 ];
@@ -135,9 +147,10 @@ function applyScale(){
   s.setProperty('--H',innerHeight/z+'px');s.setProperty('--W',innerWidth/z+'px');
 }
 addEventListener('resize',applyScale);
+const accentText={british:{ru:'британский',en:'British',uz:'britancha',tr:'İngiliz'},american:{ru:'американский',en:'American',uz:'amerikancha',tr:'Amerikan'}};
 function show(v){
   const name={true:'toggle-right',false:'toggle-left',auto:'sun-moon',light:'sun',dark:'moon'}[v];
-  if(!name){const e=document.createElement('span');e.textContent=v>=10?v:v+'×';return e}
+  if(!name){const e=document.createElement('span');e.textContent=accentText[v]?.[native]||(v>=10?v:v+'×');return e}
   const i=icon(name);if(v===true)i.classList.add('on');
   return i;
 }
