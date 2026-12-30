@@ -36,7 +36,7 @@ def unmarked(s,n,lang):
             if re.fullmatch(r'[a-zçğıöşü’]+',w.lower().replace('i̇','i')) and (n=='ru' or w.lower() in TURKISH or n=='en' and w.lower() in('bu','kim','sen','biz','siz','o') or re.search('[çğışöü]',w.lower())):return w
         elif lang=='uz':
             if n=='ru' and re.search('[a-z]',w.lower()) or n!='ru' and '‘' in w or n=='en' and w.lower() in UZBEK or n=='tr' and w.lower() in UZBEK-{'ona','sen','biz','kim','bu','men','kel'}:return w
-        elif w not in('i','s') and not(n=='uz' and w=='his') and re.fullmatch(r'[a-z]+(?:[’‘][a-z]+)*',w.lower()) and (n=='ru' or w.lower() in ENGLISH):return w
+        elif w not in('i','s') and not(n=='uz' and w in('his','it')) and re.fullmatch(r'[a-z]+(?:[’‘][a-z]+)*',w.lower()) and (n=='ru' or w.lower() in ENGLISH):return w
 def plain_parts(l,n):
     yield l['title'][n]
     for p in l['rule'][n]:
