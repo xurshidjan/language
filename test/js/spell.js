@@ -1,6 +1,8 @@
 // Игра «Собери слово»: показан перевод, изучаемое слово нужно собрать из перемешанных букв.
+// Китайское слово собираем из букв пиньиня вместе со знаками тонов, само слово видно сверху
+const spelling=([word,,id])=>target==='zh'?pinyinOf(id).replace(/[\s'’]/g,''):word;
 function spellWords(){
-  return learnedWords().filter(w=>{const n=letters(w[0]).length;return n>2&&n<13});
+  return learnedWords().filter(w=>{const n=letters(spelling(w)).length;return n>2&&n<13});
 }
 // Слово по буквам; узбекские o‘ и g‘ это одна буква. Фразы и слова с дефисом в игру не идут: [].
 // Пояснение в скобках отбрасываем: «you (one person)» это you
@@ -11,18 +13,19 @@ function letters(text){
 const SPELL_ERRORS=2;  // столько ошибок в слове, и оно идёт в «Повторить ошибки»
 // Одно задание: перевод, клетки и буквы. onWrong(n) при n-й ошибке в слове, onDone(n) когда слово собрано с n ошибками.
 // Используется в игре и в «Повторить ошибки»
-function spellTask(board,[word,right],known,onWrong,onDone){
-  const answer=letters(word),add=(parent,tag,cls,text='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e};
+function spellTask(board,pair,known,onWrong,onDone){
+  const [word,right]=pair,answer=letters(spelling(pair)),add=(parent,tag,cls,text='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e};
   let at=0,wrong=0;
   board.textContent='';
   const head=add(board,'div','ask'),box=add(head,'div','');
   add(box,'b','',right).lang=native;
+  if(target==='zh')add(box,'span','hanzi',word).lang=langTag(target);
   // у перевода есть другое изученное слово: подсказываем, что нужно не оно
   const other=[...new Set(known.filter(w=>w[1]===right&&w[0]!==word).map(w=>w[0]))];
-  if(other.length)add(box,'small','','≠ '+other.join(', ')).lang=target;
-  const hear=withIcon(add(head,'button','say'),'volume-2');hear.ariaLabel=sayText[native];hear.onclick=()=>{if(at<answer.length)say(word)};
+  if(other.length)add(box,'small','','≠ '+other.join(', ')).lang=langTag(target);
+  const hear=withIcon(add(head,'button','say'),'volume-2');hear.ariaLabel=sayText[native];hear.onclick=()=>{if(at<answer.length)sayNow(word)};
   const cells=add(board,'div','cells'),tiles=add(board,'div','tiles');
-  cells.lang=tiles.lang=target;
+  cells.lang=tiles.lang=target==='zh'?'zh-Latn':target;
   const places=answer.map(()=>add(cells,'span',''));places[0].className='now';
   // перемешанные буквы не должны случайно сложиться в готовое слово
   let order=mix([...answer]);

@@ -26,6 +26,7 @@ function quizWords(){
     const texts=row.split('\t'),id=texts.pop();
     if(!id||quizData.has(id))return;
     const parts=new Set(texts.flatMap((t,i)=>{
+      if(!t)return [];  // на этом языке слова ещё нет
       const all=[t,t.replace(/\s*\(.*\)/,''),...t.split(/[\s(),/]+/).filter(x=>x.length>3)];
       return all.map(x=>i+':'+x.trim().toLowerCase());
     }));
@@ -58,13 +59,13 @@ function quizGame(){
     const b=document.createElement('button');b.textContent=text[native];b.className=yes?'yes':'not';
     b.onclick=()=>answer?.(yes);keys.append(withIcon(b,name));
   }
-  const line=(tag,text,lang,cls='')=>{const e=document.createElement(tag);e.textContent=text;e.lang=lang;e.className=cls;card.append(e);return e};
+  const line=(tag,text,lang,cls='')=>{const e=document.createElement(tag);e.textContent=text;e.lang=langTag(lang);e.className=cls;card.append(e);return e};
   function next(){
     if(!queue.length)queue=mix([...words]);
     const pair=queue.pop(),[word,right,id]=pair;
     const truth=Math.random()<.5,shown=truth?right:wrongTranslation(pair,all);
     card.textContent='';
-    line('b',word,target);const text=line('span',shown,native);
+    addPinyin(line('b',word,target),pair);const text=line('span',shown,native);
     board.querySelector('.report')?.remove();
     if(TEST)board.append(reportButton(pair,`игра: показано «${shown}»`));
     if(settings.auto)say(word);
