@@ -9,6 +9,13 @@
 
 Темы про алфавит, чтение и ударение вынесены из грамматики в «Алфавит и произношение».
 
+## Китайский
+Только как изучаемый язык, пока только в тесте. Порядок согласован с пользователем:
+1. **Слова.** Сделана проба, 82 слова (версия 15.7), ждёт ответа пользователя: подходит ли вид карточки и звучание. Потом остальные слова, начиная с A1.
+2. Разговорник.
+3. Озвучка.
+4. Грамматика, позже всего.
+
 ## Английский (95)
 - **A1:** I, you, he, she; am, is, are; вопрос и «не» с am, is, are; a и an; множественное число; the; this, that, these, those; my, your, his; Anna's book; числа; который час; дни, месяцы, даты; have, has, have got; there is, there are; предлоги места; настоящее простое; do и does; вопросительные слова; me, him, them; can и can't; always, usually, never; действие сейчас: -ing; просьбы.
 - **A2:** was, were, there was; прошедшее с -ed; неправильные глаголы; did, could; some и any; much, many, a few, a little; a cup of, a pair of; apple juice, bus stop; mine, yours; something, nobody, every, all, both; one, another, other; порядок слов, give it to me; going to; will, there will be; shall we, how about; bigger, much bigger, as big as; the biggest; must, have to, should; at, on, in со временем; предлоги движения; how far, how long, what is it like; I work или I am working; still, already, any more; like doing, want to do; to help, for helping, go swimming; it is easy to, how to; make и do; quickly, hardly; boring и bored, get tired; and, or, but, because, so, too.

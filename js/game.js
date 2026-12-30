@@ -205,7 +205,7 @@ function game(){
   // cells[строка][сторона]: кнопка и слово на ней; сторона 0 родной язык, 1 изучаемый
   const cells=Array.from({length:rows},()=>[0,1].map(side=>{
     const b=document.createElement('button'),cell={b,side,word:null};
-    b.lang=side?target:native;b.className='gone';b.onclick=()=>tap(cell);board.append(b);return cell;
+    b.lang=side?langTag(target):native;b.className='gone';b.onclick=()=>tap(cell);board.append(b);return cell;
   })).flat();
   const free=side=>cells.filter(c=>c.side===side&&!c.word);
   const on=side=>cells.filter(c=>c.side===side&&c.word).map(c=>c.word);
@@ -214,6 +214,7 @@ function game(){
     const c=mix(free(side))[0];
     c.word=word;c.b.textContent=word[side?0:1];c.b.className='new';
     c.b.style.fontSize=c.b.textContent.length>16?'16px':'';  // длинные переводы чуть мельче, чтобы строка не росла
+    if(side)addPinyin(c.b,word);
   };
   // новое слово; одинаковых слов и переводов на экране быть не должно, иначе верных пар станет больше
   const fresh=()=>{

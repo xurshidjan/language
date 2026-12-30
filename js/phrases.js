@@ -10,7 +10,6 @@ const favHint={ru:'Нажмите звёздочку у фразы, и она п
 const findText={ru:'Найти фразу',en:'Find a phrase',uz:'Iborani topish',tr:'İfade ara'};
 const nothingText={ru:'Ничего не найдено.',en:'Nothing found.',uz:'Hech narsa topilmadi.',tr:'Sonuç bulunamadı.'};
 const listenText={ru:'Послушать',en:'Listen',uz:'Tinglash',tr:'Dinle'};
-const noSoundText={ru:'Озвучка появится позже',en:'Audio is coming later',uz:'Ovoz keyinroq qo‘shiladi',tr:'Ses daha sonra eklenecek'};
 const phraseOffline={ru:'Не удалось загрузить фразы. Проверьте интернет.',en:'Could not load the phrases. Check your connection.',uz:'Iboralarni yuklab bo‘lmadi. Internetni tekshiring.',tr:'İfadeler yüklenemedi. İnternetinizi kontrol edin.'};
 let phraseRaw=null,phraseBook=null,phraseFor='',phraseFind='',phraseY=0,phraseScreen=0;
 let phraseFav=load('phrases');  // {id фразы:1}, для всех языков одно
@@ -20,13 +19,14 @@ const PHRASE_COUNT={themes:93,phrases:1615};
 function lessonsButton(){  // такая же, как «Слова»
   const head=el('h1',''),b=document.createElement('button'),text=document.createElement('span'),n=document.createElement('small');
   b.className='named';text.textContent=lessonsText[native];
-  n.textContent=`${themesAmount[native]}: ${PHRASE_COUNT.themes} · ${phraseAmount[native]}: ${PHRASE_COUNT.phrases}`;
+  n.textContent=target==='zh'?soonText[native]:`${themesAmount[native]}: ${PHRASE_COUNT.themes} · ${phraseAmount[native]}: ${PHRASE_COUNT.phrases}`;
   text.append(n);b.append(icon('graduation-cap'),text);b.onclick=lessonsScreen;head.append(b);
 }
 // новый вид уроков добавляйте кнопкой сюда
 function lessonsScreen(){
   stopAll();phraseScreen++;app.textContent='';scrollTo(0,0);phraseFind='';phraseY=0;
   withIcon(el('h1',lessonsText[native],'title'),'graduation-cap');
+  if(target==='zh'){el('p',soonLessons[native],'hint');backTo(menu);return}
   grammarButton();
   withIcon(el('button',phrasesText[native]),'languages').onclick=phrasesScreen;
   backTo(menu);
@@ -114,9 +114,7 @@ function sayPhrase(x){
   a.play().catch(()=>{
     if(player!==a)return;
     if(window.speechSynthesis&&speechSynthesis.getVoices().some(v=>v.lang.toLowerCase().startsWith(lang))){speak(x[lang],lang);return}
-    document.querySelector('.nosound')?.remove();
-    const p=document.createElement('p');p.className='nosound';p.textContent=noSoundText[native];p.setAttribute('role','status');
-    document.body.append(p);setTimeout(()=>p.remove(),2000);
+    soundLater();
   });
 }
 if(window.speechSynthesis)speechSynthesis.getVoices();  // список голосов приходит не сразу, просим заранее

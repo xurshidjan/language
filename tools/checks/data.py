@@ -1,4 +1,4 @@
-"""Проверка файлов уроков: data/grammar/*.json и число тем и фраз в js/phrases.js."""
+"""Проверка данных: уроки data/grammar/*.json, разговорник (число тем и фраз в js/phrases.js), китайские слова data/zh.json."""
 import glob,json,re
 bad=[]
 js=open('js/grammar.js',encoding='utf-8').read();block=js[js.index('const LOCAL={'):js.index('const localize')]
@@ -110,4 +110,32 @@ for x in[x for t in th for x in t['items']]:
         for m,w in PLACE.items():
             if m!=n and (x['id'],n)!=('lang-04','en') and re.search(r'(?<!\w)(?:'+w+')',t):bad.append(f'разговорник {x["id"]}: не из местности ученика ({n}): {t}')
         if 'Anna' in t and not own:bad.append(f'разговорник {x["id"]}: чужое имя ({n}): {t}')
-print('\n'.join('ОШИБКА '+x for x in bad) or 'данные уроков в порядке');raise SystemExit(bool(bad))
+# китайские слова: data/zh.json, поля описаны в js/chinese.js. Верны ли тоны, отсюда не видно: новые слова сверять со словарём (tools/chinese.py check)
+import sys,unicodedata;sys.path.insert(0,'tools')
+from chinese import syllables,characters as han
+words={str(w['id']):w for f in re.findall(r"'([\w-]+\.json)'",re.search(r'const FILES=\{(.*?)\}',open('js/app.js',encoding='utf-8').read())[1]) for w in json.load(open('data/'+f,encoding='utf-8'))}
+zh=json.load(open('data/zh.json',encoding='utf-8'));ALL={'ru','uz','tr','en'}
+for i,x in zh.items():
+    def no(t):bad.append(f'китайский {i} {x.get("zh")}: {t}')
+    if i not in words:no('нет такого id в списках слов');continue
+    if words[i]['en'] in('the','a'):no('the и a в китайском не нужны')
+    common=json.load(open(f'data/explain/{int(i)//100}.json',encoding='utf-8')).get(i)
+    if not common:no('нет общего объяснения');continue
+    e=x['ex'];own=set(e)-{'zh','py'}
+    if set(x)-ALL-{'zh','py','ex','to'} or set(x.get('to',{}))-ALL:no(f'лишние поля {set(x)}')
+    if own and own!=ALL:no(f'свой перевод примера не на всех языках {own}')
+    if len(han(x['zh']))!=len(x['zh']) or x['py']!=x['py'].strip().lower():no('слово или пиньинь')
+    for z,y in((x['zh'],x['py']),(e['zh'],e['py'])):
+        if unicodedata.normalize('NFC',y)!=y:no(f'знаки тонов отдельно от букв, нужен NFC: {y}')
+        n=syllables(y)
+        if n is None or len(n)!=len(han(z)):no(f'иероглифов {len(han(z))}, а слогов {n}: {y}')
+    mark=re.findall(r'\*(.+?)\*',e['zh']);say=re.findall(r'\*(.+?)\*',e['py'])
+    if mark!=[x['zh']] or len(say)!=1 or say[0].lower()!=x['py'] and x['zh'][0] not in '一不':no(f'выделено не то слово: {e["zh"]} {e["py"]}')
+    if e['zh'][-1]+e['py'][-1] not in('。.','？?','！!') or re.search('[.,!?]',e['zh']) or re.search('[，。、！？]',e['py']):no(f'знаки препинания: {e["zh"]} {e["py"]}')
+    for n in ALL:
+        if not e.get(n,common['ex'].get(n)):no(f'нет перевода примера {n}')
+        if ':' in x.get(n,'') or not x.get(n,'есть').strip():no(f'объяснение {n}: {x.get(n)}')
+        for w in PLACE.values():
+            if re.search(r'(?<!\w)(?:'+w+')',e.get(n,common['ex'].get(n,''))) :no(f'пример общий для всех родных языков, а в нём место или имя: {e.get(n,common["ex"].get(n))}')
+print('китайских слов',len(zh))
+print('\n'.join('ОШИБКА '+x for x in bad) or 'данные уроков и китайские слова в порядке');raise SystemExit(bool(bad))

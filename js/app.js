@@ -1,7 +1,11 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='15.6';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='15.7';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 // тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
+// Языки для «Учу». Китайский (js/chinese.js) можно только изучать: приложение и объяснения на него не переведены.
+// Пока он только в тестовой версии
+const studied=TEST?{...langs,zh:'中文'}:langs;
+const langTag=lang=>lang==='zh'?'zh-Hans':lang;  // для атрибута lang: без пометки телефон может взять японский вид иероглифов
 let timer,levels={},syn={},total=0,topics={},groups={},ipa=[],en=[];
 const app=document.getElementById('app');
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -23,6 +27,7 @@ function backTo(screen){
 }
 let native='ru',target='en';
 try{native=localStorage[DISK+'native']||native;target=localStorage[DISK+'target']||target}catch(e){}
+if(!studied[target])target=native==='en'?'ru':'en';
 // то же правило имён, что и в tools/make_audio.py
 function fileName(text){
   return text.replace(/[<>:"\/\\|?*]/g,'').replace(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?=\.|$)/i,'$1_');
@@ -47,16 +52,27 @@ function say(word,lang=target,done){
   if(player){const old=player;player=null;old.pause()}
   // эти файлы названы с маленькой буквы, а GitHub различает регистр
   const text=word.replace(/ \(.*\)/,'').replace(/^(March|May|Земля|Yer|Dünya)$/,m=>m.toLowerCase());
+  if(lang==='zh'){if(canSay(lang))speak(text,lang,done);else if(done)done();return}
   const a=player=new Audio(`${TEST?'../':''}audio/${lang}/${encodeURIComponent(fileName(text))}.mp3`);
   const end=()=>{if(player!==a)return;player=null;if(done)done()};  // звук могли остановить раньше, тогда done не нужен
   a.playbackRate=settings.speed;a.onended=end;
   a.play().catch(()=>{if(player===a)speak(text,lang,end)});
 }
+// У китайского записей пока нет, читает голос телефона, если он есть. Гонконгский голос не годится: там другие звуки
+const canSay=lang=>lang!=='zh'||!!window.speechSynthesis&&speechSynthesis.getVoices().some(v=>/^(zh|cmn)/i.test(v.lang)&&!/hk|mo/i.test(v.lang));
+const noSoundText={ru:'Озвучка появится позже',en:'Audio is coming later',uz:'Ovoz keyinroq qo‘shiladi',tr:'Ses daha sonra eklenecek'};
+function soundLater(){
+  document.querySelector('.nosound')?.remove();
+  const p=document.createElement('p');p.className='nosound';p.textContent=noSoundText[native];p.setAttribute('role','status');
+  document.body.append(p);setTimeout(()=>p.remove(),2000);
+}
+// кнопка «Прослушать»: звучит и при выключенном звуке, а если прочитать нечем, говорит об этом
+const sayNow=word=>canSay(target)?say(word):soundLater();
 function speak(text,lang,done){
   if(!window.speechSynthesis){if(done)done();return}
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(text);
-  u.lang={en:"en-GB",ru:"ru-RU",uz:"uz-UZ",tr:"tr-TR"}[lang];
+  u.lang={en:"en-GB",ru:"ru-RU",uz:"uz-UZ",tr:"tr-TR",zh:"zh-CN"}[lang];
   if(done)u.onend=u.onerror=done;
   u.rate=.85*settings.speed;speechSynthesis.speak(u);
 }
@@ -183,11 +199,11 @@ function pickButton(text,lang,iconName){
   b.append(t);if(iconName)b.append(icon(iconName));
   return b;
 }
-function picker(row,label,value,set){
+function picker(row,label,value,set,list){
   const box=document.createElement('div'),name=document.createElement('p');
   name.textContent=label;
-  const b=pickButton(langs[value],value,'chevron-down');b.ariaLabel=`${label}: ${langs[value]}`;
-  b.onclick=()=>choose(label,Object.keys(langs).map(k=>({value:k,text:langs[k],lang:k})),value,set);
+  const b=pickButton(list[value],value,'chevron-down');b.ariaLabel=`${label}: ${list[value]}`;
+  b.onclick=()=>choose(label,Object.keys(list).map(k=>({value:k,text:list[k]+(k==='zh'?` (${chineseText[native]})`:''),lang:k})),value,set);
   box.append(name,b);row.append(box);
 }
 // короткие названия (для кнопки «Продолжить») и полные (для списка)
@@ -233,6 +249,7 @@ function wordsScreen(){
   named('button','📚').onclick=projectScreen;
   gamesButton();
   if(TEST)reportsButton();
+  if(target==='zh'&&settings.ipa)tonesTable();
   backTo(menu);
 }
 // inGame: ошибки, которые исправляются как в игре (набор букв, вставка), их повтор в «Мини-играх»;
@@ -250,7 +267,7 @@ const nameOf=part=>`${sections[part.name]} · ${part.label}${pausedOf(part.key)?
 function projectScreen(){
   app.textContent='';scrollTo(0,0);
   named('h1','📚');
-  for(const name of order)if(topics[name])named('button',name).onclick=()=>levelsScreen(name);
+  for(const name of order)if(wordsOf(name).length)named('button',name).onclick=()=>levelsScreen(name);
   backTo(wordsScreen);
   el('p','NGSL, NAWL © Browne, Culligan & Phillips. NGSL-Spoken, NDL, TSL, BSL, FEL © Browne & Culligan. newgeneralservicelist.com. CC BY-SA 4.0. NAWL, FEL: wordfreq © Robyn Speer, CC BY-SA 4.0').style.cssText='font-size:12px;text-align:center;opacity:.7';
 }
@@ -259,9 +276,10 @@ function menu(){
   stopAll();
   app.textContent='';nav.hidden=true;themeButton();muteButton();
   const pair=el('div','','languages');  // два языка в один ряд
-  picker(pair,{ru:"Мой язык",en:"My language",uz:"Mening tilim",tr:"Dilim"}[native],native,v=>{if(v===target)target=native;native=v;menu()});
-  picker(pair,{ru:"Учу",en:"Learning",uz:"O‘rganaman",tr:"Öğreniyorum"}[native],target,v=>{if(v===native)native=target;target=v;menu()});
+  picker(pair,{ru:"Мой язык",en:"My language",uz:"Mening tilim",tr:"Dilim"}[native],native,v=>{if(v===target)target=native;native=v;menu()},langs);
+  picker(pair,{ru:"Учу",en:"Learning",uz:"O‘rganaman",tr:"Öğreniyorum"}[native],target,v=>{if(v===native)native=langs[target]?target:v==='en'?'ru':'en';target=v;menu()},studied);
   try{localStorage[DISK+'native']=native;localStorage[DISK+'target']=target}catch(e){}
+  if(target==='zh')document.fonts?.load('1em Pinyin');  // шрифт для пиньиня заранее, чтобы на карточке буквы не прыгали
   const words=el('button','','named'),text=document.createElement('span'),amount=document.createElement('small');
   text.textContent=wordsText[native];amount.className='amount';amount.textContent=`${amountText[native]}: ${countWords()}`;
   text.append(amount);words.append(icon('globe'),text);words.onclick=wordsScreen;
@@ -335,12 +353,12 @@ const MERGED=[  // id: какие слова объединить; карточ�
 const mergedOf=id=>genderless()?MERGED.find(m=>m.id.includes(id)):undefined;
 // слова раздела для выбранной пары языков: {pair:[слово, перевод, id], level}
 function wordsOf(name){
-  const i=Object.keys(langs),out=[],seen=new Set();
+  const i=Object.keys(studied),out=[],seen=new Set();
   (topics[name]||'').split('\n').forEach((p,k)=>{
     const w=p.split('\t');
     if(w.length<=i.length)return;
-    let id=w[i.length],pair=[w[i.indexOf(target)],w[i.indexOf(native)],id];
-    if(ABSENT[id]?.some(l=>l===target||l===native))return;
+    let id=w[i.length],pair=[w[i.indexOf(target)],target==='zh'&&chinese[id]?.to?.[native]||w[i.indexOf(native)],id];
+    if(!pair[0]||ABSENT[id]?.some(l=>l===target||l===native))return;  // пусто: китайского слова ещё нет
     const m=mergedOf(id);
     if(m){id=m.id[0];pair=[m[target],m[native],id]}
     // разные английские слова могут дать одну и ту же пару: allow и permit это «разрешать» = «izin vermek»
@@ -472,7 +490,10 @@ const explainFiles={};
 function explain(id){
   const n=Math.floor(id/100);
   explainFiles[n]=explainFiles[n]||get(`explain/${n}.json`).catch(()=>{delete explainFiles[n];return{}});  // не загрузилось: в следующий раз пробуем снова
-  return explainFiles[n].then(d=>mergedOf(id)?d[id]?.neutral:d[id]);
+  return explainFiles[n].then(d=>{
+    const x=mergedOf(id)?d[id]?.neutral:d[id],own=target==='zh'&&chinese[id];
+    return x&&own?{...x,...own,ex:{...x.ex,...own.ex}}:x;  // у китайского свой пример, а где нужно, и своё объяснение
+  });
 }
 // Счётчики набора: n раз пройден до конца, ok верных с первого раза, no ошибок
 const statText={ru:['Повторов','Верно','Ошибок'],en:['Rounds','Correct','Wrong'],uz:['Takror','To‘g‘ri','Xato'],tr:['Tekrar','Doğru','Yanlış']};
@@ -574,7 +595,7 @@ function cardsResult(score,mistakes){
 function play(all,queue,score,mistakes){
   app.textContent='';onSound=null;
   if(!queue.length){cardsResult(score,mistakes);return}
-  const [word,right,id,repeat]=queue[0];
+  const [word,right,id,repeat]=queue[0],zh=target==='zh';
   backTo(()=>{stopAll();if(current)levelsScreen(current,listY,group);else reviewHome()});
   withIcon(el('p',String(queue.length)),'layers');
   if(!current&&errors[target]?.[id]?.s){  // слово из «Собери слово»: повторяем набором букв
@@ -599,16 +620,21 @@ function play(all,queue,score,mistakes){
     });
     return;
   }
-  if(TEST)app.append(reportButton(queue[0]));
+  if(TEST)app.append(reportButton(queue[0],zh?`${pinyinOf(id)} [${reading(pinyinOf(id))}]`:''));
   // режим «на слух»: слово, транскрипция и синоним видны только после ответа
-  const listen=settings.auto&&settings.listen,hints=[];
+  const listen=settings.auto&&settings.listen&&canSay(target),hints=[];
   const wordRow=el('div','','word'),wordBox=document.createElement('span');
   if(listen)wordBox.append(icon('headphones'));else wordBox.textContent=word;wordRow.append(wordBox);
+  if(zh){wordRow.classList.add('zh');wordBox.lang=langTag(target)}
   // самое длинное слово должно поместиться в строку: место на экране делим на число букв
   const longest=Math.max(...word.split(/[\s-]+/).map(x=>x.length));
-  if(longest>5)wordBox.style.fontSize=`min(1em,calc((var(--W) - 32px)/${longest}/.62))`;
+  if(longest>(zh?4:5))wordBox.style.fontSize=`min(1em,calc((var(--W) - 32px)/${longest}/${zh?1:.62}))`;
   let go_on=null,held=false;  // go_on: переход дальше, появляется после ответа
   if(target==='en'&&settings.ipa){const i=en.indexOf(word);hints.push(el('p','['+ipa[i]+']','ipa'))}
+  if(zh&&settings.ipa){  // пиньинь и примерное звучание буквами родного языка
+    const p=el('p',pinyinOf(id),'pinyin');p.lang='zh-Latn';
+    hints.push(p,el('p','['+reading(pinyinOf(id))+']','ipa read'));
+  }
   if(syn[target+word]){const s=el('p','≈ '+syn[target+word]);s.style.textAlign='center';hints.push(s)}
   if(listen)for(const h of hints)h.style.visibility='hidden';
   const counter=el('div','','center');showStats(counter,wordStat(id));
@@ -619,12 +645,13 @@ function play(all,queue,score,mistakes){
   const showInfo=()=>{
     held=true;box.hidden=false;box.textContent='';
     const line=(text,lang,cls)=>{
-      const p=document.createElement('p');p.lang=lang;p.className=cls;
+      const p=document.createElement('p');p.lang=langTag(lang);p.className=cls;
       text.split('*').forEach((t,i)=>{const e=document.createElement(i%2?'mark':'span');e.textContent=t;p.append(e)});
       box.append(p);
     };
     line(`*${word}*: `+(info[native]||right),native,'');
     line(info.ex[target],target,'ex');withIcon(box.lastChild,'quote');
+    if(zh&&settings.ipa){line(info.ex.py,'zh-Latn','py');line(reading(info.ex.py),native,'py read')}
     line(info.ex[native],native,'tr');
     const note=noGender[native]?.[target];
     if(note&&heShe.test(info.ex[native]))line(note,native,'note');
@@ -632,13 +659,13 @@ function play(all,queue,score,mistakes){
     more.textContent=go[native];withIcon(more,'play');more.onclick=()=>{held=false;stopAll();go_on()};box.append(more);
     for(const x of buttons)if(!x.className)x.hidden=true;
   };
-  const sayIt=withIcon(el('button','','say'),'volume-2');sayIt.ariaLabel=sayText[native];sayIt.onclick=()=>say(word);
+  const sayIt=withIcon(el('button','','say'),'volume-2');sayIt.ariaLabel=sayText[native];sayIt.onclick=()=>sayNow(word);
   const open=()=>{wordBox.textContent=word;for(const h of hints)h.style.visibility=''};  // показать слово, которое было на слух
   if(settings.auto)say(word);
   onSound=()=>{if(settings.auto)say(word);else if(listen)open()};
   // другие верные переводы этого же слова в варианты не попадают
   // на слух не попадают и слова, которые звучат так же (two, too)
-  const sounds=new Map(listen&&target==='en'?en.map((w,i)=>[w,ipa[i]]):[]);
+  const sounds=new Map(!listen?[]:zh?Object.values(chinese).map(x=>[x.zh,x.py]):target==='en'?en.map((w,i)=>[w,ipa[i]]):[]);
   const sound=w=>sounds.get(w)||w.replace(/ \(.*\)/,'').toLowerCase();
   const same=listen?w=>sound(w)===sound(word):w=>w===word;
   const valid=new Set(all.filter(w=>same(w[0])).map(w=>w[1]));
@@ -715,11 +742,11 @@ const FILES={'📘':'ngsl.json','🗣':'ngsl-spoken.json','🎓':'tsl.json','�
 const get=f=>fetch('data/'+f,{cache:'no-cache'}).then(r=>r.json());
 const offlineText={ru:'Не удалось загрузить слова. Проверьте интернет.',en:'Could not load the words. Check your connection.',uz:'So‘zlarni yuklab bo‘lmadi. Internetni tekshiring.',tr:'Kelimeler yüklenemedi. İnternet bağlantınızı kontrol edin.'};
 const retryText={ru:'Попробовать ещё раз',en:'Try again',uz:'Qayta urinish',tr:'Tekrar dene'};
-Promise.all(Object.values(FILES).map(get)).then(lists=>{
-  const seen=new Set();
+Promise.all([...Object.values(FILES).map(get),studied.zh&&get('zh.json')]).then(lists=>{
+  const seen=new Set();chinese=lists.pop()||{};
   Object.keys(FILES).forEach((icon,n)=>{
     const ws=lists[n];
-    topics[icon]=ws.map(w=>[...Object.keys(langs).map(k=>w[k]),w.id].join('\t')).join('\n');  // в переводах бывают запятые, поэтому табуляция
+    topics[icon]=ws.map(w=>[...Object.keys(studied).map(k=>k==='zh'?chinese[w.id]?.zh:w[k]),w.id].join('\t')).join('\n');  // в переводах бывают запятые, поэтому табуляция
     groups[icon]=ws.map(w=>({pos:w.pos,cat:w.cat}));
     levels[icon]=ws.map(w=>icon==='🗣'||icon==='🧸'?'A1':icon==='🔬'?'B2':w.level);
     for(const w of ws){
