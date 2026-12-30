@@ -17,6 +17,6 @@ page=$(git show HEAD:index.html | sed "s/?v=[0-9.]*\"/?v=$(git rev-parse --short
 git update-index --add --cacheinfo "100644,$page,test/index.html"
 commit=$(git commit-tree "$(git write-tree)" -p origin/main -m "Тестовая копия: $(git log -1 --format=%s)")
 # защита: вне папки test/ ничего не должно измениться
-[ -z "$(git diff --name-only origin/main "$commit" | grep -v '^test/')" ] || { echo "Изменения вне test/, отмена"; exit 1; }
+[ -z "$(git -c core.quotePath=false diff --name-only origin/main "$commit" | grep -v '^test/')" ] || { echo "Изменения вне test/, отмена"; exit 1; }
 git push -q origin "$commit:main"
 echo "Опубликовано: $commit"
