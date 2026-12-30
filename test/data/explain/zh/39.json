@@ -10,7 +10,7 @@
 "3908": {"ex": {"zh": "请看员工*手册*。", "py": "Qǐng kàn yuángōng *shǒucè*."}},
 "3909": {"ex": {"zh": "我找不到我的*耳机*。", "py": "Wǒ zhǎobudào wǒ de *ěrjī*."}},
 "3910": {"ex": {"zh": "打开*取暖器*。", "py": "Dǎkāi *qǔnuǎnqì*."}},
-"3911": {"ex": {"zh": "骑车要戴*头盔*。", "py": "Qí chē yào dài *tóukuī*."}},
+"3911": {"ex": {"zh": "骑车要戴*头盔*。", "py": "Qíchē yào dài *tóukuī*."}},
 "3912": {"ex": {"zh": "*徒步者*到达了山顶。", "py": "*Túbùzhě* dàodá le shāndǐng."}},
 "3913": {"ex": {"zh": "他们帮助*无家可归*的人。", "py": "Tāmen bāngzhù *wújiākěguī* de rén."}},
 "3914": {"ex": {"zh": "你有*打火机*吗？", "py": "Nǐ yǒu *dǎhuǒjī* ma?"}},
@@ -26,7 +26,7 @@
 "3924": {"ex": {"zh": "你可以把卡片*个性化*。", "py": "Nǐ kěyǐ bǎ kǎpiàn *gèxìnghuà*."}},
 "3925": {"ex": {"zh": "房子盖得很*糟糕*。", "py": "Fángzi gài de hěn *zāogāo*."}},
 "3926": {"ex": {"zh": "她在一家*有声望*的公司工作。", "py": "Tā zài yì jiā *yǒu shēngwàng* de gōngsī gōngzuò."}},
-"3927": {"ex": {"zh": "*乘务长*欢迎我们登机。", "py": "*Chéngwùzhǎng* huānyíng wǒmen dēng jī."}},
+"3927": {"ex": {"zh": "*乘务长*欢迎我们登机。", "py": "*Chéngwùzhǎng* huānyíng wǒmen dēngjī."}},
 "3928": {"ex": {"zh": "医生*安慰*了我。", "py": "Yīshēng *ānwèi* le wǒ."}},
 "3929": {"ex": {"zh": "午饭后我们*恢复*了工作。", "py": "Wǔfàn hòu wǒmen *huīfù* le gōngzuò."}},
 "3930": {"ex": {"zh": "我们老同学*重聚*了。", "py": "Wǒmen lǎo tóngxué *chóngjù* le."}},
@@ -88,8 +88,8 @@
 "3986": {"ex": {"zh": "我们帮助*贫困*家庭。", "py": "Wǒmen bāngzhù *pínkùn* jiātíng."}},
 "3987": {"ex": {"zh": "买这部手机我*多付*了钱。", "py": "Mǎi zhè bù shǒujī wǒ *duōfù* le qián."}},
 "3988": {"ex": {"zh": "她看了一本健康*小册子*。", "py": "Tā kàn le yì běn jiànkāng *xiǎocèzi*."}},
-"3989": {"ex": {"zh": "这只是*部分*的成功。", "py": "Zhè zhǐ shì *bùfen* de chénggōng."}},
-"3990": {"ex": {"zh": "他们*处罚*逾期付款的人。", "py": "Tāmen *chǔfá* yúqī fù kuǎn de rén."}},
+"3989": {"ex": {"zh": "这只是*部分*的成功。", "py": "Zhè zhǐshì *bùfen* de chénggōng."}},
+"3990": {"ex": {"zh": "他们*处罚*逾期付款的人。", "py": "Tāmen *chǔfá* yúqī fùkuǎn de rén."}},
 "3991": {"ex": {"zh": "工厂*污染*了河流。", "py": "Gōngchǎng *wūrǎn* le héliú."}},
 "3992": {"ex": {"zh": "医生给我*开药*了。", "py": "Yīshēng gěi wǒ *kāi yào* le.", "ru": "Врач *выписал мне лекарство*.", "uz": "Shifokor menga *dori yozib berdi*.", "tr": "Doktor bana *ilaç yazdı*.", "en": "The doctor *prescribed* me some medicine."}},
 "3993": {"ex": {"zh": "今天*很可能*下雨。", "py": "Jīntiān *hěn kěnéng* xià yǔ."}},
@@ -98,5 +98,5 @@
 "3996": {"ex": {"zh": "公司支付了我们*搬家*的费用。", "py": "Gōngsī zhīfù le wǒmen *bānjiā* de fèiyòng."}},
 "3997": {"ex": {"zh": "您的*居住地*是哪里？", "py": "Nín de *jūzhùdì* shì nǎlǐ?"}},
 "3998": {"ex": {"zh": "我从车里*取回*了包。", "py": "Wǒ cóng chē lǐ *qǔhuí* le bāo."}},
-"3999": {"ex": {"zh": "*骑手*从马上摔了下来。", "py": "*Qíshǒu* cóng mǎ shàng shuāi le xiàlai."}}
+"3999": {"ex": {"zh": "*骑手*从马上摔了下来。", "py": "*Qíshǒu* cóng mǎ shàng shuāi le xiàlái."}}
 }

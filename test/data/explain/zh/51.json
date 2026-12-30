@@ -82,7 +82,7 @@
 "5180": {"ex": {"zh": "这个计划*可行*。", "py": "Zhège jìhuà *kěxíng*."}},
 "5181": {"ex": {"zh": "他说话带着坚定的*信念*。", "py": "Tā shuōhuà dàizhe jiāndìng de *xìnniàn*."}},
 "5182": {"ex": {"zh": "雨*连续*下了两天。", "py": "Yǔ *liánxù* xià le liǎng tiān."}},
-"5183": {"ex": {"zh": "我们坐在最上面一*层*。", "py": "Wǒmen zuòzài zuì shàngmiàn yì *céng*."}},
+"5183": {"ex": {"zh": "我们坐在最上面一*层*。", "py": "Wǒmen zuò zài zuì shàngmiàn yì *céng*."}},
 "5184": {"ex": {"zh": "我们的储备*不足*。", "py": "Wǒmen de chǔbèi *bùzú*."}},
 "5185": {"ex": {"zh": "这个农场有五十*英亩*。", "py": "Zhège nóngchǎng yǒu wǔshí *yīngmǔ*."}},
 "5186": {"ex": {"zh": "他们开始*征收*糖税。", "py": "Tāmen kāishǐ *zhēngshōu* táng shuì."}},
@@ -98,5 +98,5 @@
 "5196": {"ex": {"zh": "全世界*谴责*了这次袭击。", "py": "Quán shìjiè *qiǎnzé* le zhè cì xíjī."}},
 "5197": {"ex": {"zh": "新法律现在已经*生效*。", "py": "Xīn fǎlǜ xiànzài yǐjīng *shēngxiào*."}},
 "5198": {"ex": {"zh": "他们把铁路*私有化*了。", "py": "Tāmen bǎ tiělù *sīyǒuhuà* le."}},
-"5199": {"ex": {"zh": "他们*熬过*了一个艰难的冬天。", "py": "Tāmen *áoguo* le yí ge jiānnán de dōngtiān."}}
+"5199": {"ex": {"zh": "他们*熬过*了一个艰难的冬天。", "py": "Tāmen *áoguò* le yí ge jiānnán de dōngtiān."}}
 }
