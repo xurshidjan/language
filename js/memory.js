@@ -40,7 +40,7 @@ function memoryPick(words,size){
   const data=quizWords(),used=new Set(),out=[],rest=[];
   for(const w of mix([...words])){
     const parts=[...data.get(w[2]).parts];
-    if(parts.some(p=>used.has(p))){rest.push(w);continue}
+    if(parts.some(p=>used.has(p))||out.some(x=>clash(x,w))){rest.push(w);continue}
     parts.forEach(p=>used.add(p));out.push(w);
     if(out.length===size)return out;
   }

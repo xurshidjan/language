@@ -25,7 +25,7 @@
 "2123": {"ex": {"zh": "我骑*自行车*上班。", "py": "Wǒ qí *zìxíngchē* shàngbān."}},
 "2124": {"ex": {"zh": "他们给穷人*分发*食物。", "py": "Tāmen gěi qióngrén *fēnfā* shíwù."}},
 "2125": {"ex": {"zh": "下棋是一种*智力*游戏。", "py": "Xià qí shì yì zhǒng *zhìlì* yóuxì."}},
-"2126": {"ex": {"zh": "这个词*源自*拉丁语。", "py": "Zhège cí *yuánzì* Lādīngyǔ.", "ru": "Это слово *происходит* из латыни.", "uz": "Bu so‘z lotin tilidan *kelib chiqqan*.", "tr": "Bu sözcük Latinceden *türemiştir*.", "en": "This word *derives from* Latin."}},
+"2126": {"ru": "Появиться из чего-то другого.", "uz": "Boshqa bir narsadan paydo bo‘lish.", "tr": "Başka bir şeyden ortaya çıkmak.", "en": "To come from something else.", "ex": {"zh": "这个词*源自*拉丁语。", "py": "Zhège cí *yuánzì* Lādīngyǔ.", "ru": "Это слово *происходит* из латыни.", "uz": "Bu so‘z lotin tilidan *kelib chiqqan*.", "tr": "Bu sözcük Latinceden *türemiştir*.", "en": "This word *derives from* Latin."}},
 "2127": {"ex": {"zh": "这是*关键*时刻。", "py": "Zhè shì *guānjiàn* shíkè."}},
 "2128": {"ex": {"zh": "这里*失业*很严重。", "py": "Zhèlǐ *shīyè* hěn yánzhòng."}},
 "2129": {"ex": {"zh": "只有*少数*人同意。", "py": "Zhǐyǒu *shǎoshù* rén tóngyì."}},

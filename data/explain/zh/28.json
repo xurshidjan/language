@@ -3,7 +3,7 @@
 "2801": {"ex": {"zh": "我们听见了*遥远*的声音。", "py": "Wǒmen tīngjiàn le *yáoyuǎn* de shēngyīn."}},
 "2802": {"ex": {"zh": "不要和*陌生人*说话。", "py": "Búyào hé *mòshēngrén* shuōhuà."}},
 "2803": {"ex": {"zh": "他们把*粮食*放在谷仓里。", "py": "Tāmen bǎ *liángshi* fàngzài gǔcāng lǐ."}},
-"2804": {"ex": {"zh": "酒店*位于*海边。", "py": "Jiǔdiàn *wèiyú* hǎibiān."}},
+"2804": {"ru": "Быть в каком-то месте. Так говорят о домах, городах и странах.", "uz": "Biror joyda bo‘lish. Uylar, shaharlar va mamlakatlar haqida aytiladi.", "tr": "Bir yerde olmak. Evler, şehirler ve ülkeler için söylenir.", "en": "To be in a place. Used for buildings, towns and countries.", "ex": {"zh": "酒店*位于*海边。", "py": "Jiǔdiàn *wèiyú* hǎibiān.", "ru": "Отель *расположен* у моря.", "uz": "Mehmonxona dengiz yaqinida *joylashgan*.", "tr": "Otel deniz kenarında *yer alıyor*.", "en": "The hotel is *located* near the sea."}},
 "2805": {"ex": {"zh": "让我*总结*一下要点。", "py": "Ràng wǒ *zǒngjié* yíxià yàodiǎn."}},
 "2806": {"ex": {"zh": "那是一次巨大的*飞跃*。", "py": "Nà shì yí cì jùdà de *fēiyuè*."}},
 "2807": {"ex": {"zh": "他会*打响指*。", "py": "Tā huì *dǎ xiǎngzhǐ*.", "ru": "Он умеет *щёлкать пальцами*.", "uz": "U *barmoq qarsillatishni* biladi.", "tr": "O *parmak şıklatabiliyor*.", "en": "He can *snap his fingers*."}},

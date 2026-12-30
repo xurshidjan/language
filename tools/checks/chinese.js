@@ -1,5 +1,5 @@
 // Китайский: выбор языка, карточки, игры, звук, вид экранов. В обычной версии его нет.
-// Слов много, поэтому карточки разных родных языков делят наборы между собой, а вид проверяется на самых длинных словах.
+// Слов много, поэтому каждый родной язык проходит карточки своей двенадцатой части наборов, а вид проверяется на самых длинных словах.
 // Все слова подряд: WORDS=all. Долго, поэтому по частям, при запущенном сайте: WORDS=all PARTS="cards('ru',0),view(320,568,100,'ru')" node tools/checks/chinese.js
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();let bad=0;
 const say=(name,r)=>{console.log(name,r.length?r.slice(0,12).join('\n   ')+` (всего ${r.length})`:'всё верно');if(r.length)bad=1};
@@ -58,13 +58,13 @@ const read=async()=>{const p=await open('test/'),r=await p.evaluate(async()=>{ta
  for(const n in want){const got="nǐ hǎo|xièxie|qī|chī|péngyou|nǚrén|dá'àn".split('|').map(t=>reading(t,n)).join('|');is(got===want[n].normalize('NFC'),`образцы ${n}: ${got}`)}
  return fails});say('чтение:',r)};
 
-// 4. карточки: наборы со всеми словами поделены между четырьмя родными языками; тексты есть у каждого слова на каждом языке (на английском вместо объяснения перевод)
+// 4. карточки: часть наборов на каждом родном языке; тексты есть у каждого слова на каждом языке (на английском вместо объяснения перевод)
 const cards=async(n,k)=>{const p=await open('test/'),r=await p.evaluate(async([n,k,every])=>{fast();native=n;target='zh';settings.auto=false;const E=await examples(),all=allPairs(),vis=e=>e&&e.offsetParent,file=Object.keys(chinese).length;
  is(all.size>file*.98&&all.size<=file,`слов ${all.size} из ${file}`);
  // обрывков уровней нет: у каждого показанного уровня есть почти все слова (нет только the, a и тех, что скрыты для этого языка)
  for(const s of order){const shown={},rows={};for(const w of wordsOf(s))shown[w.level]=(shown[w.level]||0)+1;for(const l of levels[s])rows[l]=(rows[l]||0)+1;for(const l in shown)is(shown[l]>=rows[l]*.97-2,`${sections[s]} ${l}: ${shown[l]} слов из ${rows[l]}`)}for(const [id] of all){const x=await explain(id);is([n==='en'||x?.[n],x?.ex[n],x?.ex.zh,x?.ex.py].every(t=>t===true||t?.length>1),`${id} ${chinese[id].zh}: нет текста`)}is(![...all.values()].some(w=>/^(the|a)$/.test(w[1])),'есть the или a');
  const seen=new Set(),met=new Set(),sets=order.flatMap(partsOf).filter(x=>{const fresh=x.words.filter(w=>!met.has(w[2]));fresh.forEach(w=>met.add(w[2]));return fresh.length});
- for(const part of sets.filter((x,i)=>every||i%4===k)){start(part);let k=0;
+ for(const part of sets.filter((x,i)=>every||i%12===k)){start(part);let k=0;
   while(document.querySelector('.word')){const word=document.querySelector('.word>span'),q=paused[native+'>'+topic]?.q?.[0]?.[0]??part.words.find(w=>w[0]===word.textContent)[2],[w,right]=all.get(q),x=chinese[q],read='['+reading(x.py)+']';
    is(word.textContent===w&&w===x.zh,`слово ${word.textContent}`);is(document.querySelector('.pinyin')?.textContent===x.py&&document.querySelector('.ipa.read')?.textContent===read,`пиньинь ${w}`);
    is(!(n==='en'?/undefined/:/undefined|null/).test(app.innerText),`undefined ${w}`);is(document.querySelector('.report'),'нет флажка');
@@ -74,7 +74,7 @@ const cards=async(n,k)=>{const p=await open('test/'),r=await p.evaluate(async([n
    const d=document.querySelector('.def'),line=[...d.querySelectorAll('p')].map(e=>e.textContent),ex=E[q],clean=t=>t.replace(/\*/g,'');
    is(line[0].startsWith(w+': ')&&line[0].length>w.length+2,`объяснение ${w}: ${line[0]}`);is(line[1].trim()===clean(ex.zh)&&line[2]===clean(ex.py)&&line[3]===clean(reading(ex.py))&&line[4]?.length>2&&line.length===5,`пример ${w}: ${line.join(' | ')}`);
    is(!line[4].includes('*'),'звёздочки '+line[4]);seen.add(q);d.querySelector('button').click();if(!await till(()=>!word.isConnected,'дальше после '+w))return fails}}
- is(met.size===all.size&&seen.size>all.size/(every?1.01:5),`показано слов ${seen.size}`);
+ is(met.size===all.size&&seen.size>all.size/(every?1.01:20),`показано слов ${seen.size}`);
  // без транскрипции остаются одни иероглифы
  settings.ipa=false;wordsScreen();is(!app.querySelector('.tones'),'таблица тонов без транскрипции');start(partsOf('📘')[0]);is(!app.querySelector('.pinyin,.read,.py'),'пиньинь не спрятался');settings.ipa=true;wordsScreen();is(app.querySelectorAll('.tones tr').length===5,'нет таблицы тонов');
  return fails},[n,k,process.env.WORDS]);say('карточки '+n+':',r)};

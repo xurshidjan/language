@@ -17,7 +17,7 @@
 "515": {"ex": {"zh": "这是电影最好的*部分*。", "py": "Zhè shì diànyǐng zuì hǎo de *bùfen*."}},
 "516": {"ex": {"zh": "你能*帮助*我吗？", "py": "Nǐ néng *bāngzhù* wǒ ma?"}},
 "517": {"ex": {"zh": "*问*你的老师。", "py": "*Wèn* nǐ de lǎoshī."}},
-"518": {"ex": {"zh": "我星期天跟朋友*见面*。", "py": "Wǒ xīngqītiān gēn péngyou *jiànmiàn*."}},
+"518": {"ru": "Прийти в одно место, чтобы увидеться.", "uz": "Ko‘rishish uchun bir joyga kelmoq.", "tr": "Görüşmek için aynı yere gelmek.", "en": "To come to the same place and see each other.", "ex": {"zh": "我星期天跟朋友*见面*。", "py": "Wǒ xīngqītiān gēn péngyou *jiànmiàn*.", "ru": "По воскресеньям я *встречаюсь* с друзьями.", "uz": "Yakshanba kunlari do‘stlarim bilan *uchrashaman*.", "tr": "Pazar günleri arkadaşlarımla *buluşurum*.", "en": "On Sundays I *meet up* with my friends."}},
 "519": {"ex": {"zh": "我们*开始*上课吧。", "py": "Wǒmen *kāishǐ* shàngkè ba."}},
 "520": {"ex": {"zh": "把杯子*放*在桌子上。", "py": "Bǎ bēizi *fàng* zài zhuōzi shàng."}},
 "521": {"ex": {"zh": "我*住*在一个小城市。", "py": "Wǒ *zhù* zài yí ge xiǎo chéngshì."}},

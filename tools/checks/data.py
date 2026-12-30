@@ -125,6 +125,7 @@ for i,x in zh.items():
     e=x['ex'];own=set(e)-{'zh','py'}
     if set(x)-ALL-{'zh','py','ex','to'} or set(x.get('to',{}))-ALL:no(f'лишние поля {set(x)}')
     if own and own!=ALL:no(f'свой перевод примера не на всех языках {own}')
+    if set(x)&ALL and not ALL<=set(x):no('своё объяснение не на всех языках')
     if len(han(x['zh']))!=len(x['zh']) or x['py']!=x['py'].strip().lower():no('слово или пиньинь')
     for z,y in((x['zh'],x['py']),(e['zh'],e['py'])):
         if unicodedata.normalize('NFC',y)!=y:no(f'знаки тонов отдельно от букв, нужен NFC: {y}')

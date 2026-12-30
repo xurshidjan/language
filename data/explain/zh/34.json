@@ -29,7 +29,7 @@
 "3427": {"ex": {"zh": "我在*报刊亭*买了一本杂志。", "py": "Wǒ zài *bàokāntíng* mǎi le yì běn zázhì."}},
 "3428": {"ex": {"zh": "我们必须减少*日常开支*。", "py": "Wǒmen bìxū jiǎnshǎo *rìcháng kāizhī*."}},
 "3429": {"ex": {"zh": "给我看看你的*作品集*。", "py": "Gěi wǒ kànkan nǐ de *zuòpǐnjí*."}},
-"3430": {"ex": {"zh": "把鞋放在*鞋架*上。", "py": "Bǎ xié fàngzài *xiéjià* shàng.", "ru": "Поставь туфли на *полку для обуви*.", "uz": "Oyoq kiyimni *poyabzal javoni*ga qo‘y.", "tr": "Ayakkabıları *ayakkabılığa* koy.", "en": "Put the shoes on the *shoe rack*."}},
+"3430": {"ru": "Полка, на которую ставят обувь.", "uz": "Oyoq kiyim qo‘yiladigan javon.", "tr": "Ayakkabıların konduğu raf.", "en": "A shelf where people put their shoes.", "ex": {"zh": "把鞋放在*鞋架*上。", "py": "Bǎ xié fàngzài *xiéjià* shàng.", "ru": "Поставь туфли на *полку для обуви*.", "uz": "Oyoq kiyimni *poyabzal javoni*ga qo‘y.", "tr": "Ayakkabıları *ayakkabılığa* koy.", "en": "Put the shoes on the *shoe rack*."}},
 "3431": {"ex": {"zh": "他们*改建*了厨房。", "py": "Tāmen *gǎijiàn* le chúfáng."}},
 "3432": {"ex": {"zh": "*统计数据*显示出明显的变化。", "py": "*Tǒngjì shùjù* xiǎnshì chū míngxiǎn de biànhuà."}},
 "3433": {"ex": {"zh": "火车进了*隧道*。", "py": "Huǒchē jìn le *suìdào*."}},

@@ -39,7 +39,7 @@
 "5337": {"ex": {"zh": "*卡特尔*抬高了油价。", "py": "*Kǎtè'ěr* táigāo le yóujià."}},
 "5338": {"ex": {"zh": "那是一个*胜利*的夜晚。", "py": "Nà shì yí ge *shènglì* de yèwǎn."}},
 "5339": {"ex": {"zh": "这个决定的*依据*是什么？", "py": "Zhège juédìng de *yījù* shì shénme?"}},
-"5340": {"ex": {"zh": "他们让车辆*改道*了。", "py": "Tāmen ràng chēliàng *gǎidào* le."}},
+"5340": {"ru": "Поехать другой дорогой.", "uz": "Boshqa yo‘ldan yurmoq.", "tr": "Başka yoldan gitmek.", "en": "To go by a different road.", "ex": {"zh": "因为修路，公共汽车*改道*了。", "py": "Yīnwèi xiū lù, gōnggòng qìchē *gǎidào* le.", "ru": "Из-за ремонта дороги автобус *сменил маршрут*.", "uz": "Yo‘l tuzatilayotgani uchun avtobus *yo‘nalishini o‘zgartirdi*.", "tr": "Yol çalışması yüzünden otobüs *güzergâh değiştirdi*.", "en": "Because of roadworks the bus *changed its route*."}},
 "5341": {"ex": {"zh": "外国*代表团*到了。", "py": "Wàiguó *dàibiǎotuán* dào le.", "ru": "Прибыла иностранная *делегация*.", "uz": "Chet el *delegatsiya*si keldi.", "tr": "Yabancı bir *delegasyon* geldi.", "en": "A foreign *delegation* arrived."}},
 "5342": {"ex": {"zh": "他*可以说*是最好的球员。", "py": "Tā *kěyǐ shuō* shì zuì hǎo de qiúyuán."}},
 "5343": {"ex": {"zh": "*纵坐标*是四。", "py": "*Zòngzuòbiāo* shì sì."}},

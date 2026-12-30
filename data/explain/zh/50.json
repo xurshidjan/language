@@ -88,7 +88,7 @@
 "5086": {"ex": {"zh": "他做了*中间人*。", "py": "Tā zuò le *zhōngjiānrén*."}},
 "5087": {"ex": {"zh": "他总是*吹嘘*自己的车。", "py": "Tā zǒngshì *chuīxū* zìjǐ de chē."}},
 "5088": {"ex": {"zh": "*武装分子*离开了村庄。", "py": "*Wǔzhuāng fènzǐ* líkāi le cūnzhuāng."}},
-"5089": {"ex": {"zh": "别因为失败而*气馁*。", "py": "Bié yīnwèi shībài ér *qìněi*."}},
+"5089": {"ru": "Перестать верить в себя и больше не хотеть пробовать.", "uz": "O‘ziga ishonmay qolib, boshqa urinib ko‘rgisi kelmaslik.", "tr": "Kendine inanmayı bırakıp bir daha denemek istememek.", "en": "To stop believing in yourself and not want to try again.", "ex": {"zh": "别因为失败而*气馁*。", "py": "Bié yīnwèi shībài ér *qìněi*.", "ru": "Не *падай духом* из-за неудачи.", "uz": "Muvaffaqiyatsizlikdan *ruhing tushmasin*.", "tr": "Başarısızlık yüzünden *cesaretin kırılmasın*.", "en": "Don’t *lose heart* because of a failure."}},
 "5090": {"ex": {"zh": "他接受了自己的*命运*。", "py": "Tā jiēshòu le zìjǐ de *mìngyùn*."}},
 "5091": {"ex": {"zh": "河在这里*变宽*了。", "py": "Hé zài zhèlǐ *biàn kuān* le."}},
 "5092": {"ex": {"zh": "这个*团伙*抢了银行。", "py": "Zhège *tuánhuǒ* qiǎng le yínháng."}},

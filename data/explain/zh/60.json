@@ -13,7 +13,7 @@
 "6011": {"ex": {"zh": "螃蟹*横着*走。", "py": "Pángxiè *héngzhe* zǒu."}},
 "6012": {"ex": {"zh": "这是一块*骨骼*肌肉。", "py": "Zhè shì yí kuài *gǔgé* jīròu."}},
 "6013": {"ex": {"zh": "*头骨*保护大脑。", "py": "*Tóugǔ* bǎohù dànǎo."}},
-"6014": {"ex": {"zh": "她给了他一个*耳光*。", "py": "Tā gěi le tā yí ge *ěrguāng*.", "ru": "Она дала ему *пощёчину*.", "uz": "U unga *shapaloq* urdi.", "tr": "Ona bir *tokat* attı.", "en": "She gave him a *slap in the face*."}},
+"6014": {"ru": "Удар ладонью по лицу.", "uz": "Yuzga ochiq kaft bilan urish.", "tr": "Yüze açık elle vurma.", "en": "When someone hits a face with an open hand.", "ex": {"zh": "她给了他一个*耳光*。", "py": "Tā gěi le tā yí ge *ěrguāng*.", "ru": "Она дала ему *пощёчину*.", "uz": "U unga *shapaloq* urdi.", "tr": "Ona bir *tokat* attı.", "en": "She gave him a *slap in the face*."}},
 "6015": {"ex": {"zh": "*铁匠*打了一把剑。", "py": "*Tiějiang* dǎ le yì bǎ jiàn."}},
 "6016": {"ex": {"zh": "我喝了一杯香蕉*冰沙*。", "py": "Wǒ hē le yì bēi xiāngjiāo *bīngshā*."}},
 "6017": {"ex": {"zh": "她创造了*抓举*纪录。", "py": "Tā chuàngzào le *zhuājǔ* jìlù."}},

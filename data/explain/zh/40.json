@@ -73,7 +73,7 @@
 "4071": {"ex": {"zh": "请重启*调制解调器*。", "py": "Qǐng chóngqǐ *tiáozhì jiětiáoqì*."}},
 "4072": {"ex": {"zh": "他们为士兵建了一座*纪念碑*。", "py": "Tāmen wèi shìbīng jiàn le yí zuò *jìniànbēi*."}},
 "4073": {"ex": {"zh": "*蚊子*咬了我。", "py": "*Wénzi* yǎo le wǒ."}},
-"4074": {"ex": {"zh": "按照合同，我们*有义务*付款。", "py": "Ànzhào hétong, wǒmen *yǒu yìwù* fù kuǎn.", "ru": "По договору мы *обязаны* заплатить.", "uz": "Shartnomaga ko‘ra biz to‘lashga *majburmiz*.", "tr": "Sözleşmeye göre ödemekle *yükümlüyüz*.", "en": "By the contract we *are obligated* to pay."}},
+"4074": {"ru": "Когда что-то нужно сделать по закону или по договору.", "uz": "Qonun yoki shartnoma bo‘yicha biror ishni qilish shart bo‘lganda.", "tr": "Yasaya ya da sözleşmeye göre bir şeyi yapmak gerektiğinde.", "en": "When you must do something by law or by a contract.", "ex": {"zh": "按照合同，我们*有义务*付款。", "py": "Ànzhào hétong, wǒmen *yǒu yìwù* fù kuǎn.", "ru": "По договору мы *обязаны* заплатить.", "uz": "Shartnomaga ko‘ra biz to‘lashga *majburmiz*.", "tr": "Sözleşmeye göre ödemekle *yükümlüyüz*.", "en": "By the contract we *are obligated* to pay."}},
 "4075": {"ex": {"zh": "雨*迫使*我们留了下来。", "py": "Yǔ *pòshǐ* wǒmen liú le xiàlai."}},
 "4076": {"ex": {"zh": "下雪在这里是少见的*现象*。", "py": "Xià xuě zài zhèlǐ shì shǎojiàn de *xiànxiàng*."}},
 "4077": {"ex": {"zh": "新机场已经*投入使用*。", "py": "Xīn jīchǎng yǐjīng *tóurù shǐyòng*."}},
@@ -96,7 +96,7 @@
 "4094": {"ex": {"zh": "她在*美容院*工作。", "py": "Tā zài *měiróngyuàn* gōngzuò."}},
 "4095": {"ex": {"zh": "*卫星*拍摄地球的照片。", "py": "*Wèixīng* pāishè dìqiú de zhàopiàn."}},
 "4096": {"ex": {"zh": "这里的*景色*真美。", "py": "Zhèlǐ de *jǐngsè* zhēn měi."}},
-"4097": {"ex": {"zh": "请写下*序列号*。", "py": "Qǐng xiěxià *xùlièhào*.", "ru": "Запишите *серийный номер*.", "uz": "*Seriya raqamini* yozib qo‘ying.", "tr": "*Seri numarasını* yazın.", "en": "Write down the *serial number*."}},
+"4097": {"ru": "Номер на вещи, у каждой вещи он свой.", "uz": "Buyumdagi raqam, har bir buyumda u boshqacha.", "tr": "Eşyanın üzerindeki numara, her eşyada farklıdır.", "en": "A number on a product. Every product has its own.", "ex": {"zh": "请写下*序列号*。", "py": "Qǐng xiěxià *xùlièhào*.", "ru": "Запишите *серийный номер*.", "uz": "*Seriya raqamini* yozib qo‘ying.", "tr": "*Seri numarasını* yazın.", "en": "Write down the *serial number*."}},
 "4098": {"ex": {"zh": "她会*缝*衣服。", "py": "Tā huì *féng* yīfu."}},
 "4099": {"ex": {"zh": "他画了一张房子的*草图*。", "py": "Tā huà le yì zhāng fángzi de *cǎotú*."}}
 }

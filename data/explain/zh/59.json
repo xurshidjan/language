@@ -82,7 +82,7 @@
 "5980": {"ex": {"zh": "*牧师*讲了爱。", "py": "*Mùshī* jiǎng le ài."}},
 "5981": {"ex": {"zh": "她做*产前*瑜伽。", "py": "Tā zuò *chǎnqián* yújiā."}},
 "5982": {"ex": {"zh": "做饭的*准备*要一个小时。", "py": "Zuò fàn de *zhǔnbèi* yào yí ge xiǎoshí."}},
-"5983": {"ex": {"zh": "他爬楼梯时*喘气*。", "py": "Tā pá lóutī shí *chuǎnqì*."}},
+"5983": {"ru": "Часто и тяжело дышать, когда устал.", "uz": "Charchaganda tez-tez va og‘ir nafas olmoq.", "tr": "Yorulunca hızlı ve zor nefes almak.", "en": "To breathe fast and hard when you are tired.", "ex": {"zh": "他爬楼梯时*气喘吁吁*。", "py": "Tā pá lóutī shí *qìchuǎnxūxū*.", "ru": "Поднимаясь по лестнице, он *запыхался*.", "uz": "Zinadan chiqayotib uning *nafasi tiqildi*.", "tr": "Merdiven çıkarken *soluk soluğa kaldı*.", "en": "He *was out of breath* as he climbed the stairs."}},
 "5984": {"ex": {"zh": "*高位下拉*锻炼背部。", "py": "*Gāowèi xiàlā* duànliàn bèibù."}},
 "5985": {"ex": {"zh": "绳子绕过*滑轮*。", "py": "Shéngzi ràoguò *huálún*."}},
 "5986": {"ex": {"zh": "他穿着一件蓝色*套头衫*。", "py": "Tā chuānzhe yí jiàn lánsè *tàotóushān*."}},

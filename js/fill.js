@@ -12,7 +12,7 @@ const FILL_PENALTY=5000,FILL_PAUSE=1200;  // мс: штраф за ошибку;
 // три неверных слова: сначала похожие изученные, потом похожие из самых частых, чтобы редкое слово не выдавало ответ
 function fillWrong(pair,all,known){
   const words=new Map();
-  for(const list of [similar(pair,known,3),similar(pair,known,1),similar(pair,all,1)?.slice(0,40),all.filter(w=>w[0]!==pair[0]&&w[1]!==pair[1])]){
+  for(const list of [similar(pair,known,3),similar(pair,known,1),similar(pair,all,1)?.slice(0,40),all.filter(w=>!clash(pair,w))]){
     for(const w of mix([...list||[]]))if(words.size<3&&!words.has(w[0]))words.set(w[0],w);
     if(words.size===3)break;
   }

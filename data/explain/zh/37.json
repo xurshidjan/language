@@ -39,7 +39,7 @@
 "3737": {"ex": {"zh": "我们的*分销商*在国外。", "py": "Wǒmen de *fēnxiāoshāng* zài guówài.", "ru": "Наш *дистрибьютор* за границей.", "uz": "Bizning *distribyutor*imiz chet elda.", "tr": "*Dağıtımcımız* yurt dışında.", "en": "Our *distributor* is abroad."}},
 "3738": {"ex": {"zh": "他在湖里*潜水*。", "py": "Tā zài hú lǐ *qiánshuǐ*.", "ru": "Он *ныряет* в озере.", "uz": "U ko‘lda *sho‘ng‘iydi*.", "tr": "O göle *dalıyor*.", "en": "He *dives* in the lake."}},
 "3739": {"ex": {"zh": "她是一位*精力充沛*的老师。", "py": "Tā shì yí wèi *jīnglì chōngpèi* de lǎoshī."}},
-"3740": {"ex": {"zh": "这个很*环保*。", "py": "Zhège hěn *huánbǎo*.", "ru": "Это *экологично*.", "uz": "Bu *ekologik toza*.", "tr": "Bu *çevre dostu*.", "en": "This is *eco-friendly*."}},
+"3740": {"ru": "Такой, который не вредит природе.", "uz": "Tabiatga zarar yetkazmaydigan.", "tr": "Doğaya zarar vermeyen.", "en": "Not bad for nature.", "ex": {"zh": "这个很*环保*。", "py": "Zhège hěn *huánbǎo*.", "ru": "Это *экологично*.", "uz": "Bu *ekologik toza*.", "tr": "Bu *çevre dostu*.", "en": "This is *eco-friendly*."}},
 "3741": {"ex": {"zh": "坐*自动扶梯*上去。", "py": "Zuò *zìdòng fútī* shàngqù."}},
 "3742": {"ex": {"zh": "我们吃了*异国*水果。", "py": "Wǒmen chī le *yìguó* shuǐguǒ."}},
 "3743": {"ex": {"zh": "这种*面料*很柔软。", "py": "Zhè zhǒng *miànliào* hěn róuruǎn."}},

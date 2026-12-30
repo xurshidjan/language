@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='15.8';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='15.9';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 // тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
 // Языки для «Учу». Китайский (js/chinese.js) можно только изучать: приложение и объяснения на него не переведены.
@@ -381,6 +381,15 @@ function allPairs(){
   for(const name of order)for(const {pair} of wordsOf(name))byId.set(pair[2],pair);
   return byId;
 }
+// Верен ли такой перевод слова. Одно слово бывает в списках не раз и с разными переводами: 参加 это и «посещать», и «участвовать»
+let rightPairs={};
+function isRight(word,text){
+  const key=native+'>'+target;
+  if(rightPairs.key!==key)rightPairs={key,set:new Set([...allPairs().values()].map(p=>p[0]+'='+p[1]))};
+  return rightPairs.set.has(word+'='+text);
+}
+// эти два слова нельзя показывать рядом: перевод одного подходит и другому, и верный ответ посчитался бы ошибкой
+const clash=(a,b)=>isRight(a[0],b[1])||isRight(b[0],a[1]);
 // сколько слов в разделе (без name во всех разделах) для выбранной пары языков
 function countWords(name){
   return name?wordsOf(name).length:new Set([...allPairs().values()].map(p=>p[0]+'='+p[1])).size;
@@ -670,13 +679,11 @@ function play(all,queue,score,mistakes){
   const open=()=>{wordBox.textContent=word;for(const h of hints)h.style.visibility=''};  // показать слово, которое было на слух
   if(settings.auto)say(word);
   onSound=()=>{if(settings.auto)say(word);else if(listen)open()};
-  // другие верные переводы этого же слова в варианты не попадают
-  // на слух не попадают и слова, которые звучат так же (two, too)
+  // другие верные переводы этого же слова в варианты не попадают, а на слух и переводы слов, которые звучат так же (two, too)
   const sounds=new Map(!listen?[]:zh?Object.values(chinese).map(x=>[x.zh,x.py]):target==='en'?en.map((w,i)=>[w,ipa[i]]):[]);
   const sound=w=>sounds.get(w)||w.replace(/ \(.*\)/,'').toLowerCase();
-  const same=listen?w=>sound(w)===sound(word):w=>w===word;
-  const valid=new Set(all.filter(w=>same(w[0])).map(w=>w[1]));
-  const others=mix([...new Set(all.map(w=>w[1]))].filter(t=>t!==right&&!valid.has(t))).slice(0,3);
+  const alike=new Set(listen?all.filter(w=>sound(w[0])===sound(word)).map(w=>w[1]):[]);
+  const others=mix([...new Set(all.map(w=>w[1]))].filter(t=>!isRight(word,t)&&!alike.has(t))).slice(0,3);
   const buttons=mix([right,...others]).map(t=>{const b=el('button',t);b.onclick=()=>answer(b,t);return b});
   function answer(b,t){
     const good=t===right;

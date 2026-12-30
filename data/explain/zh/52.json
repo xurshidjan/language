@@ -47,7 +47,7 @@
 "5245": {"ex": {"zh": "法院指定了*破产管理人*。", "py": "Fǎyuàn zhǐdìng le *pòchǎn guǎnlǐrén*."}},
 "5246": {"ex": {"zh": "查一下*百科全书*。", "py": "Chá yíxià *bǎikē quánshū*."}},
 "5247": {"ex": {"zh": "她对风险有*反感*。", "py": "Tā duì fēngxiǎn yǒu *fǎngǎn*."}},
-"5248": {"ex": {"zh": "她让两兄弟*和解*了。", "py": "Tā ràng liǎng xiōngdì *héjiě* le."}},
+"5248": {"ru": "Снова стать друзьями после ссоры.", "uz": "Urishgandan keyin yana do‘st bo‘lmoq.", "tr": "Kavgadan sonra yeniden arkadaş olmak.", "en": "To become friends again after a quarrel.", "ex": {"zh": "两兄弟终于*和解*了。", "py": "Liǎng xiōngdì zhōngyú *héjiě* le.", "ru": "Два брата наконец *помирились*.", "uz": "Ikki aka-uka nihoyat *yarashdi*.", "tr": "İki kardeş sonunda *barıştı*.", "en": "The two brothers finally *made peace*."}},
 "5249": {"ex": {"zh": "这*间接*影响我们。", "py": "Zhè *jiànjiē* yǐngxiǎng wǒmen."}},
 "5250": {"ex": {"zh": "这个卖五十*元*。", "py": "Zhège mài wǔshí *yuán*."}},
 "5251": {"ex": {"zh": "他们为*自由*而战。", "py": "Tāmen wèi *zìyóu* ér zhàn."}},

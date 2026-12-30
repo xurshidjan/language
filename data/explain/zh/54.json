@@ -41,7 +41,7 @@
 "5439": {"ex": {"zh": "他们签署了*双边*协议。", "py": "Tāmen qiānshǔ le *shuāngbiān* xiéyì."}},
 "5440": {"ex": {"zh": "这件衬衫是*棉*的。", "py": "Zhè jiàn chènshān shì *mián* de."}},
 "5441": {"ex": {"zh": "机器要*例行*检查。", "py": "Jīqì yào *lìxíng* jiǎnchá."}},
-"5442": {"ex": {"zh": "战争让几千人*流离失所*。", "py": "Zhànzhēng ràng jǐ qiān rén *liúlíshīsuǒ*.", "ru": "Из-за войны тысячи людей *лишились крова*.", "uz": "Urush tufayli minglab odamlar *boshpanasiz qoldi*.", "tr": "Savaş yüzünden binlerce kişi *yerinden oldu*.", "en": "Because of the war thousands of people *were displaced*."}},
+"5442": {"ru": "Когда люди остались без дома и должны уехать.", "uz": "Odamlar uysiz qolib, boshqa joyga ketishga majbur bo‘lganda.", "tr": "İnsanlar evsiz kalıp başka yere gitmek zorunda kaldığında.", "en": "When people lose their homes and have to leave.", "ex": {"zh": "战争让几千人*流离失所*。", "py": "Zhànzhēng ràng jǐ qiān rén *liúlíshīsuǒ*.", "ru": "Из-за войны тысячи людей *лишились крова*.", "uz": "Urush tufayli minglab odamlar *boshpanasiz qoldi*.", "tr": "Savaş yüzünden binlerce kişi *yerinden oldu*.", "en": "Because of the war thousands of people *were displaced*."}},
 "5443": {"ex": {"zh": "这个案件开了*先例*。", "py": "Zhège ànjiàn kāi le *xiānlì*."}},
 "5444": {"ex": {"zh": "去年他们*重印*了这本书。", "py": "Qùnián tāmen *chóngyìn* le zhè běn shū."}},
 "5445": {"ex": {"zh": "*公牛*跑过了田野。", "py": "*Gōngniú* pǎoguo le tiányě."}},

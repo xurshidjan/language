@@ -218,8 +218,8 @@ function game(){
   };
   // новое слово; одинаковых слов и переводов на экране быть не должно, иначе верных пар станет больше
   const fresh=()=>{
-    const seen=new Set([...on(0),...on(1)].flatMap(w=>[w[0],w[1]]));
-    const i=queue.findIndex(w=>!seen.has(w[0])&&!seen.has(w[1]));
+    const shown=[...on(0),...on(1)],seen=new Set(shown.flatMap(w=>[w[0],w[1]]));
+    const i=queue.findIndex(w=>!seen.has(w[0])&&!seen.has(w[1])&&!shown.some(x=>clash(x,w)));
     return i<0?undefined:queue.splice(i,1)[0];
   };
   // На экране одна или две верные пары (PAIRS), у остальных слов пара придёт позже.

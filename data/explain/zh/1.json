@@ -35,7 +35,7 @@
 "134": {"ex": {"zh": "*价格*太高了。", "py": "*Jiàgé* tài gāo le."}},
 "135": {"ex": {"zh": "你应该去看*医生*。", "py": "Nǐ yīnggāi qù kàn *yīshēng*."}},
 "136": {"ex": {"zh": "我们的*老师*很好。", "py": "Wǒmen de *lǎoshī* hěn hǎo.", "ru": "Наш *учитель* очень хороший.", "uz": "Bizning *o‘qituvchimiz* juda yaxshi.", "tr": "*Öğretmenimiz* çok iyi.", "en": "Our *teacher* is very good."}},
-"137": {"ru": "Человек, который учится в школе или в вузе.", "uz": "Maktabda yoki oliy o‘quv yurtida o‘qiydigan kishi.", "ex": {"zh": "她是这所大学的*学生*。", "py": "Tā shì zhè suǒ dàxué de *xuésheng*."}},
+"137": {"ru": "Человек, который учится в школе или в вузе.", "uz": "Maktabda yoki oliy o‘quv yurtida o‘qiydigan kishi.", "tr": "Okulda ya da üniversitede okuyan kişi.", "en": "A person who studies at a school or a university.", "ex": {"zh": "她是这所大学的*学生*。", "py": "Tā shì zhè suǒ dàxué de *xuésheng*."}},
 "138": {"ex": {"zh": "她在*医院*里。", "py": "Tā zài *yīyuàn* lǐ."}},
 "139": {"ex": {"zh": "我们在*市场*买水果。", "py": "Wǒmen zài *shìchǎng* mǎi shuǐguǒ."}},
 "140": {"ex": {"zh": "我收到了朋友的*信*。", "py": "Wǒ shōudào le péngyou de *xìn*."}},

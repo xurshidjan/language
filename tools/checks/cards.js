@@ -1,4 +1,4 @@
-// Конец карточек («Следующие карточки», «Повторить») и звук: один значок на всё приложение
+// Конец карточек («Следующие карточки», «Повторить»), звук (один значок на всё приложение) и второй верный перевод слова
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();let bad=0;
 const open=async(u,saved)=>{const p=await b.newPage({viewport:{width:360,height:740}});p.on('pageerror',e=>{bad=1;console.log('ERR',e.message)});
 await p.route('**telegram.org/**',r=>r.abort());await p.route('**firebasedatabase**',r=>r.abort());
@@ -73,4 +73,18 @@ const sound=async()=>say('звук:',await (await open('test/')).evaluate(async(
 // 3. у кого звук был включён хоть где-то, у того он остался
 const old=async()=>{await Promise.all([[{auto:false,memorySound:true},true],[{auto:false,listen:true},true],[{auto:false,sayRight:true},true],[{auto:true},true],[{auto:false,memorySound:false},false],[{auto:false,listen:true,oneSound:1},false]].map(async([s,want])=>{
  const got=await (await open('test/',{...s,news:'99'})).evaluate(()=>[settings.auto,'memorySound'in settings]);if(got[0]!==want||(!s.oneSound&&got[1])){bad=1;console.log('старые настройки',JSON.stringify(s),'звук',got)}}));console.log('старые настройки проверены')};
-await Promise.all([finish('test/'),finish(''),sound(),old()]);await b.close();process.exit(bad)})().catch(e=>{console.log('ERR',e.message);process.exit(1)})
+// 4. у слова бывает несколько переводов: 参加 это и «посещать», и «участвовать». Второй верный не должен стоять среди неверных
+const twins=async(n,t)=>say(`второй верный перевод ${n}→${t}:`,await (await open('test/')).evaluate(async([n,t])=>{
+ if(t==='zh')await loadChinese();native=n;target=t;settings.auto=false;settings.explain=false;const all=[...allPairs().values()],ok=new Set(all.map(w=>w[0]+'='+w[1])),words=new Map(),texts=new Map();
+ for(const w of all)for(const[m,k]of[[words,w[0]],[texts,w[1]]])m.has(k)?m.get(k).push(w):m.set(k,[w]);
+ // [слово, другое слово с его вторым переводом]
+ const found=[],used=new Set();for(const a of all)for(const x of words.get(a[0]))for(const b of x[1]===a[1]?[]:texts.get(x[1]))if(b[0]!==a[0]&&![...a,...b].some(k=>used.has(k))&&found.length<8){found.push([a,b]);[...a,...b].forEach(k=>used.add(k))}
+ is(found.length===8,'мало примеров '+found.length);const free=w=>!found.flat().some(f=>ok.has(f[0]+'='+w[1])||ok.has(w[0]+'='+f[1])),more=all.filter(free).slice(0,40);
+ for(const[a,b]of found){const name=`${a[0]}=${a[1]}, а показано ${b[0]}=${b[1]}`,five=[a,b,...more.slice(0,3)];
+  for(let i=0;i<9;i++){play(five,[a],0,0);is(![...document.querySelectorAll('.word~button')].some(k=>k.textContent===b[1]),'карточка '+name);stopAll();
+   is(wrongTranslation(a,five)!==b[1],'верно или нет '+name);is(!fillWrong(a,five,five).includes(b),'вставь '+name);const m=memoryPick([a,b,...more],6);is(!(m.includes(a)&&m.includes(b)),'память '+name)}}
+ // пары: всё, что верно, игра должна принять
+ const l=wordStats[t]={};for(const w of[...found.flat(),...more.slice(0,4)])l[w[2]]=[1,0];settings.gameSize='all';
+ for(let i=0;i<15;i++){game();const L=[...document.querySelectorAll('.pairs button')],side=x=>L.filter(k=>(k.lang===native)===x&&k.textContent);for(const x of side(true))for(const y of side(false))if(ok.has((y.firstChild.textContent)+'='+x.textContent)&&x.className!=='ok'&&y.className!=='ok'){x.click();y.click();is(y.className==='ok',`пары: не принято ${y.firstChild.textContent}=${x.textContent}`)}stopAll()}
+ return [...new Set(fails)].slice(0,8).join('\n   ')||'всё верно'},[n,t]));
+await Promise.all([finish('test/'),finish(''),sound(),old()]);await Promise.all([twins('uz','tr'),twins('ru','zh'),twins('tr','zh'),twins('tr','ru')]);await b.close();process.exit(bad)})().catch(e=>{console.log('ERR',e.message);process.exit(1)})

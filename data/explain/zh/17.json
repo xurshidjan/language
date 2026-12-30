@@ -53,7 +53,7 @@
 "1751": {"ex": {"zh": "*校长*跟家长谈了话。", "py": "*Xiàozhǎng* gēn jiāzhǎng tán le huà."}},
 "1752": {"ex": {"zh": "他是这一行的*大师*。", "py": "Tā shì zhè yì háng de *dàshī*."}},
 "1753": {"ex": {"zh": "我*一定*来。", "py": "Wǒ *yídìng* lái."}},
-"1754": {"ex": {"zh": "下一*场次*是六点。", "py": "Xià yì *chǎngcì* shì liù diǎn.", "ru": "Следующий *сеанс* в шесть.", "uz": "Keyingi *seans* soat oltida.", "tr": "Bir sonraki *seans* altıda.", "en": "The next *showing* is at six."}},
+"1754": {"ru": "Один показ фильма в кинотеатре.", "uz": "Kinoteatrda filmning bir marta ko‘rsatilishi.", "tr": "Sinemada filmin bir kez gösterilmesi.", "en": "One time when a film is shown at the cinema.", "ex": {"zh": "下一*场次*是六点。", "py": "Xià yì *chǎngcì* shì liù diǎn.", "ru": "Следующий *сеанс* в шесть.", "uz": "Keyingi *seans* soat oltida.", "tr": "Bir sonraki *seans* altıda.", "en": "The next *showing* is at six."}},
 "1755": {"ex": {"zh": "她的数学*成绩*很好。", "py": "Tā de shùxué *chéngjì* hěn hǎo."}},
 "1756": {"ex": {"zh": "下着雨，*尽管如此*，我们还是出门了。", "py": "Xiàzhe yǔ, *jǐnguǎn rúcǐ*, wǒmen háishi chūmén le."}},
 "1757": {"ex": {"zh": "她*以前*在银行工作。", "py": "Tā *yǐqián* zài yínháng gōngzuò."}},
