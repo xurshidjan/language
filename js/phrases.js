@@ -127,13 +127,10 @@ const readable=text=>text.replace(/ ?\([^)]*\)/g,'');
 // Запись фразы. Пока её нет, читает голос телефона, а если нет и его, пишем, что озвучка будет позже
 function sayPhrase(x){
   stopAll();const lang=target;
-  const a=player=new Audio(`${TEST?'../':''}audio/phrases/${lang}/${x.sound||x.id}.mp3`);
-  a.playbackRate=settings.speed;
-  a.play().catch(()=>{
-    if(player!==a)return;
+  playFile([`audio/${TEST?'v2/':''}phrases/${voiceOf(lang)}/${x.sound||x.id}.mp3`],null,end=>{
     const voice=lang==='zh'?canSay(lang):window.speechSynthesis&&speechSynthesis.getVoices().some(v=>v.lang.toLowerCase().startsWith(lang));
-    if(voice){speak(readable(x[lang]),lang);return}
-    soundLater();
+    if(voice){speak(readable(x[lang]),lang,end);return}
+    end();soundLater();
   });
 }
 if(window.speechSynthesis)speechSynthesis.getVoices();  // список голосов приходит не сразу, просим заранее

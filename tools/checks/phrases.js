@@ -29,7 +29,7 @@ const flow=async()=>{const p=await open(360,740),r=[],is=(ok,t)=>{if(!ok)r.push(
  say('русский учит английский:',r)};
 
 // 2. китайский: счёт, экраны, строки, поиск, избранное, звук
-const chinese=async n=>{const p=await open(360,740,'test/',{native:n,target:'zh'}),r=await p.evaluate(async n=>{const $=(s,e=app)=>[...e.querySelectorAll(s)];await till(()=>native===n&&target==='zh'&&!nav.hidden===false,'главный экран');
+const chinese=async n=>{const p=await open(360,740,'test/',{native:n,target:'zh'});await p.route('**/audio/**',r=>r.abort());const r=await p.evaluate(async n=>{const $=(s,e=app)=>[...e.querySelectorAll(s)];await till(()=>native===n&&target==='zh'&&!nav.hidden===false,'главный экран');
  const button=$('button').find(x=>x.textContent.startsWith(lessonsText[n])).textContent;lessonsScreen();is($('button').length===1&&$('.tones tr').length===5&&app.innerText.includes(grammarLater[n]),'экран «Уроки»: '+app.innerText);
  $('button')[0].click();await till(()=>app.querySelector('.find'),'разговорник');const all=allPhrases(),themes=phraseBook.flatMap(g=>g.themes);
  is(button.includes(`${themesAmount[n]}: ${themes.length} · ${phraseAmount[n]}: ${all.length}`),`на кнопке «${button}», а в разговорнике ${themes.length} и ${all.length}`);
@@ -55,7 +55,7 @@ const chinese=async n=>{const p=await open(360,740,'test/',{native:n,target:'zh'
  phraseList('x','book',()=>[all.find(x=>x.id==='meet-07')]);await press();
  // без транскрипции остаются иероглифы и перевод
  settings.ipa=false;lessonsScreen();is(!$('.tones').length,'таблица тонов без транскрипции');phraseList('x','book',()=>all.slice(0,30));is(!$('.py').length&&$('.rows li').every(li=>li.firstChild.childNodes.length===2),'пиньинь не спрятался');return fails},n);
- const file=n==='uz'?'meet-07.mp3':`meet-07-${n}.mp3`;if(!p.asked.some(x=>x.endsWith('audio/phrases/zh/'+file)))r.push('не запрошена запись '+file);if(p.asked.filter(x=>/phrases(-zh)?\.json/.test(x)).length!==2)r.push('файлы фраз загружены не по одному разу');
+ const file=n==='uz'?'meet-07.mp3':`meet-07-${n}.mp3`;if(!p.asked.some(x=>x.endsWith('audio/v2/phrases/zh/'+file)))r.push('не запрошена запись '+file);if(p.asked.filter(x=>/phrases(-zh)?\.json/.test(x)).length!==2)r.push('файлы фраз загружены не по одному разу');
  say('китайский, родной '+n+':',r)};
 // нет интернета: сообщение и повтор
 const offline=async()=>{const p=await open(360,740,'test/',{native:'ru',target:'zh'}),r=[];await p.route('**/phrases-zh.json',r=>r.abort());await p.waitForFunction(()=>target==='zh');await p.evaluate(()=>phrasesScreen());if(!(await p.textContent('main')).includes('Проверьте интернет'))r.push('нет сообщения');

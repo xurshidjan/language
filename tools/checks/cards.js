@@ -4,7 +4,7 @@ const open=async(u,saved)=>{const p=await b.newPage({viewport:{width:360,height:
 await p.route('**telegram.org/**',r=>r.abort());await p.route('**firebasedatabase**',r=>r.abort());
 await p.addInitScript(([d,s])=>{if(s)localStorage[d+'settings']=JSON.stringify(s);
  // вместо звука: heard помнит, что прозвучало; запись кончается сама через endAfter мс
- window.heard=[];window.endAfter=0;window.Audio=class{constructor(src){this.src=decodeURIComponent(src)}play(){heard.push(this.src.replace(/.*audio\//,''));if(endAfter)this.t=setTimeout(()=>this.onended?.(),endAfter);return Promise.resolve()}pause(){clearTimeout(this.t);this.stopped=true}}},[u?'test.':'',saved]);
+ window.heard=[];window.endAfter=0;window.Audio=class{constructor(src){this.src=decodeURIComponent(src)}play(){heard.push(this.src.replace(/.*audio\/(v2\/)?/,''));if(endAfter)this.t=setTimeout(()=>this.onended?.(),endAfter);return Promise.resolve()}pause(){clearTimeout(this.t);this.stopped=true}}},[u?'test.':'',saved]);
 await p.goto('http://127.0.0.1:8124/language/'+u);await p.waitForSelector('footer');
 await p.evaluate(()=>{window.wait=ms=>new Promise(r=>setTimeout(r,ms));window.fails=[];window.is=(ok,text)=>{if(!ok)fails.push(text)};
  window.till=async(f,text)=>{for(let t=performance.now();performance.now()-t<4000;){if(f())return true;await wait(5)}fails.push('не дождались: '+text);return false};
