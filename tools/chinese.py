@@ -26,6 +26,11 @@ SYLLABLE = re.compile('(?:[zcs]h|[bpmfdtnlgkhjqxrzcsyw]?)(?:(?:iong|iang|ian|ing
                       '|iao|ia|ie|iu|uai|ua|uo|ui|ue|üe|ai|ao|ei|ou|a|e|o|i|u|ü)')
 
 
+# пишем и говорим так, хотя в словаре иначе
+OWN = {'个': 'ge5', '谁': 'shei2', '那里': 'na4 li3', '回来': 'hui2 lai2', '起来': 'qi3 lai2', '照顾': 'zhao4 gu4', '后面': 'hou4 mian4', '可用': 'ke3 yong4',
+       '一百': 'yi4 bai3', '一千': 'yi4 qian1', '小山': 'xiao3 shan1', '吱吱': 'zi1 zi1'}
+
+
 def syllables(text):
     """Nǐ hǎo ma? это ['ni3', 'hao3', 'ma5'], 5 значит лёгкий тон. None: не похоже на пиньинь или у слога два знака тона."""
     result = []
@@ -73,6 +78,25 @@ def add(path):
     print(f'Слов было {before}, стало {len(words)}. Теперь проверка: python tools/chinese.py check cedict.json')
 
 
+def spoken(text, sound):
+    """Словарная запись так, как слово звучит: 一样 yi1 yang4 это yi2 yang4, 不错 bu4 cuo4 это bu2 cuo4."""
+    sound = list(sound)
+    for i, c in enumerate(text[:len(sound) - 1]):
+        falls = sound[i + 1][-1] == '4' or text[i + 1] == '个'
+        if c == '一' and sound[i] == 'yi1' and text[i + 1] not in '月号日':
+            sound[i] = 'yi2' if falls else 'yi4'
+        elif c == '不' and sound[i] == 'bu4' and falls:
+            sound[i] = 'bu2'
+    return sound
+
+
+def confirmed(text, sound, dictionary):
+    """Есть ли такое чтение в словаре. Слово с 着, 了, 过 на конце проверяем без них: 拿着 это 拿."""
+    if ' '.join(sound) == OWN.get(text) or any(spoken(text, x) == sound for x, _ in dictionary[text]):
+        return True
+    return len(text) > 1 and (text[-1], sound[-1]) in (('着', 'zhe5'), ('了', 'le5'), ('过', 'guo5')) and confirmed(text[:-1], sound[:-1], dictionary)
+
+
 def questions(example, usual, dictionary):
     """Слова примера, чтение которых словарь не подтвердил. usual: обычное чтение каждого иероглифа."""
     text, sounds, at = characters(example['zh']), syllables(example['py']), 0
@@ -88,9 +112,10 @@ def questions(example, usual, dictionary):
             falls = at < len(text) and (sounds[at][-1] == '4' or text[at] == '个')
             expected = {'一': 'yi', '不': 'bu'}[here] + ('2' if falls else '4')
         elif len(part) == 1:
-            expected = {'个': 'ge5', '谁': 'shei2'}.get(here, expected)
-        known = [sound for sound, _ in dictionary[here]] if len(part) > 1 or len({tuple(s) for s, _ in dictionary[here]}) == 1 else []
-        if ' '.join(part) != expected and (part not in known or here in ('一', '不')):
+            expected = OWN.get(here, expected)
+        # у одного иероглифа может быть несколько чтений, поэтому здесь словарь помогает, только если чтение одно
+        single = len(part) == 1 and (here in ('一', '不') or len({tuple(s) for s, _ in dictionary[here]}) > 1)
+        if ' '.join(part) != expected and (single or not confirmed(here, part, dictionary)):
             yield f'{here} {piece}, обычно {expected}'
 
 
@@ -105,7 +130,15 @@ def check(path):
     words = json.load(open(FILE, encoding='utf-8'))
     for i, word in words.items():
         title, text = f"{i} {word['zh']} {word['py']}", word['ex']['zh'].replace('*', '')
-        found = [meaning for sound, meaning in dictionary[word['zh']] if sound == syllables(word['py'])]
+        found = [meaning for sound, meaning in dictionary[word['zh']] if spoken(word['zh'], sound) == syllables(word['py'])]
+        if not found:  # составное слово, 往上 wǎng shàng: в словаре должна быть каждая часть
+            at, good = 0, []
+            for piece in word['py'].split():
+                part = syllables(piece) or ['?']
+                here = word['zh'][at:at + len(part)]
+                at += len(part)
+                good.append(here in ('一', '不') or confirmed(here, part, dictionary))
+            found = [english[i]] if all(good) else []
         if not found:
             bad += 1
             print(f"ОШИБКА {title}: в словаре {[' '.join(sound) for sound, _ in dictionary[word['zh']]] or 'нет'}")
