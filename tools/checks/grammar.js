@@ -1,8 +1,8 @@
 const {chromium}=require('playwright');const o=process.argv[2];(async()=>{const b=await chromium.launch();
 const mk=async(w,h,u='test/')=>{const p=await b.newPage({viewport:{width:w,height:h}});p.setDefaultTimeout(12000);p.on('pageerror',e=>console.log('ERR',e.message));await p.route('**telegram.org/**',r=>r.abort());await p.route('**firebasedatabase**',r=>r.abort());await p.goto('http://127.0.0.1:8124/language/'+u);await p.waitForSelector('footer');return p};
-const flow=async()=>{const p=await mk(360,740);await p.click('button:has-text("Уроки")');await p.click('button:has-text("Грамматика")');await p.click('.lesson >> nth=1');await p.screenshot({path:o+'/G1.png',fullPage:true});
+const flow=async()=>{const p=await mk(360,740);await p.click('button:has-text("Уроки")');await p.click('button:has-text("Грамматика")');await p.click('.lesson >> nth=1');await p.screenshot({path:o+'/G1.png',fullPage:true});const name=await p.locator('.title').innerText();
 await p.click('.after');console.log('предупреждение:',(await p.locator('dialog.must').innerText()).replace(/\n+/g,' | '));await p.screenshot({path:o+'/G6.png'});
-await p.click('dialog button:not(.start)');await p.waitForTimeout(150);if(await p.locator('dialog').count()||await p.locator('.title').innerText()!=='am, is, are')console.log('ERR «Остаться» не оставляет в уроке');
+await p.click('dialog button:not(.start)');await p.waitForTimeout(150);if(await p.locator('dialog').count()||await p.locator('.title').innerText()!==name)console.log('ERR «Остаться» не оставляет в уроке');
 await p.click('.after');await p.click('dialog .start');
 let n=0,wrong=0,shots=0;while(await p.locator('.task').count()){n++;const t=await p.evaluate(()=>{const q=document.querySelector('.line').textContent+'|'+document.querySelector('.line+p').textContent;const L=grammarBook.en[1].tasks;return L.find(t=>document.querySelector('.line+p').textContent===t.tr.ru)});
 const bad=wrong<2&&(t.q?n===2:shots<3);
@@ -14,14 +14,17 @@ await p.click('.after');console.log('следующий урок:',await p.locat
 await p.evaluate(()=>lessonScreen(grammarBook.en.at(-1)));if(await p.locator('.after').count())console.log('ERR лишняя кнопка в последнем уроке');
 await p.click('#back');console.log(await p.locator('.lesson').allTextContents());await p.screenshot({path:o+'/G0.png'});await p.reload();await p.waitForSelector('footer');console.log('сохранилось',await p.evaluate(()=>JSON.stringify(grammarDone)));
 console.log('уроков для пар:',await p.evaluate(async()=>{const r=[];for(const g in langs)for(const n in langs)if(g!==n){target=g;native=n;lessonsScreen();[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===grammarText[n]).click();for(let i=0;i<50&&!document.querySelector('.lesson');i++)await new Promise(r=>setTimeout(r,100));const k=document.querySelectorAll('.lesson').length;r.push(g+n+k);if(!k)r.push('ERR нет уроков')}return r.join(' ')}))};
-const fit=async([w,h,z])=>{const p=await mk(w,h);console.log(w,z,await p.evaluate(async z=>{settings.scale=z;applyTheme();const bad=new Set(),d=document.documentElement;
-for(const [g,n] of Object.keys(LOCAL).flatMap(g=>Object.keys(LOCAL[g]).map(n=>[g,n]))){target=g;native=n;await grammarScreen();if(d.scrollWidth>d.clientWidth)bad.add('список '+g+n);for(const x of grammarBook[g]){lessonScreen(x);if(d.scrollWidth>d.clientWidth)bad.add(x.id+n);
-{const w=document.createTreeWalker(app,NodeFilter.SHOW_TEXT);let y;while(y=w.nextNode())for(const m of y.data.matchAll(/[\p{L}’‘]+/gu)){const g=document.createRange();g.setStart(y,m.index);g.setEnd(y,m.index+m[0].length);if(new Set([...g.getClientRects()].map(r=>r.top)).size>1)bad.add('слово разорвано '+m[0]+' '+x.id+n)}} // слова в правиле и примерах целые
+const fit=async([w,h,z,g])=>{const p=await mk(w,h);console.log(w,z,g,await p.evaluate(async([z,g])=>{settings.scale=z;applyTheme();const bad=new Set(),d=document.documentElement;
+const range=document.createRange(),rows=(y,m)=>{range.setStart(y,m.index);range.setEnd(y,m.index+m[0].length);return new Set([...range.getClientRects()].map(r=>r.top)).size}; // один Range на всё: тысячи новых замедляют страницу
+const torn=(e,where)=>{const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);let y;while(y=w.nextNode())for(const m of y.data.matchAll(/[\p{L}’‘]+/gu))if(rows(y,m)>1)bad.add('слово разорвано '+m[0]+' '+where)};
+target=g;for(const n in LOCAL[g]){native=n;await grammarScreen();if(d.scrollWidth>d.clientWidth)bad.add('список '+g+n);for(const x of grammarBook[g]){lessonScreen(x);if(d.scrollWidth>d.clientWidth)bad.add(x.id+n);
+torn(app,x.id+n); // слова в правиле и примерах целые
 
 for(const t of x.tasks){practice({...x,tasks:[t]});if(d.scrollWidth>d.clientWidth)bad.add('шире '+(t.q||t.build)+n);const btn=[...document.querySelectorAll('.bricks button,.choices button')].map(b=>b.getBoundingClientRect().bottom),nv=nav.children[0].getBoundingClientRect().top;if(Math.max(...btn)>nv)bad.add('под кнопками '+n+(t.q||t.build.join(' ')));
-for(const q of document.querySelectorAll('.bricks button,.choices button')){const x=q.firstChild;for(const m of x.data.matchAll(/\S+/g)){const g=document.createRange();g.setStart(x,m.index);g.setEnd(x,m.index+m[0].length);if(g.getClientRects().length>1)bad.add('слово разорвано '+m[0]+' '+n)}}
+for(const q of document.querySelectorAll('.bricks button,.choices button'))for(const m of q.firstChild.data.matchAll(/\S+/g))if(rows(q.firstChild,m)>1)bad.add('слово разорвано '+m[0]+' '+n);
 if(t.q)[...document.querySelectorAll('.choices button')].find(b=>b.textContent!==t.o[0]).click();else for(const w of [...t.build].reverse())[...document.querySelectorAll('.bricks button:not(.used)')].find(b=>b.textContent===w).click();
-if(d.scrollHeight>d.clientHeight+1)bad.add('прокрутка после ошибки '+n)}}}
-return bad.size?'\nERR '+[...bad].slice(0,8).join('; '):'всё помещается'},z))};
+torn(document.querySelector('.claim'),x.id+n);if(d.scrollHeight>d.clientHeight+1)bad.add('прокрутка после ошибки '+n)}}}
+return bad.size?'\nERR '+[...bad].slice(0,8).join('; '):'всё помещается'},[z,g]));await p.close()};
 const plain=async()=>{const p=await mk(360,740,'');console.log('обычная, есть «Уроки»:',await p.locator('button:has-text("Уроки")').count())};
-await Promise.all([flow(),plain(),fit([360,740,100]),fit([320,568,100]),fit([390,844,140])]);await b.close()})()
+const jobs=[[360,740,100],[320,568,100],[390,844,140]].flatMap(s=>['en','ru','uz','tr'].map(g=>[...s,g])),worker=async()=>{while(jobs.length)await fit(jobs.shift())};
+await Promise.all([flow(),plain(),worker(),worker(),worker()]);await b.close()})()
