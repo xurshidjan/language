@@ -47,7 +47,7 @@ async function fillTask(board,pair,all,onAnswer,onReady){
       const good=w===pair,next=onAnswer(good);
       for(const [e,t] of gaps){e.textContent=t;e.className='gap '+(good?'ok':'right')}
       for(const [e,on] of parts)if(on)e.className='mean';
-      say(word);
+      if(settings.auto)say(word);
       if(good){b.className='ok';timer=setTimeout(next,FILL_PAUSE);return}
       // ошибка: разбираем оба слова, дальше только по кнопке
       const row=(cls,[a,t])=>{

@@ -125,7 +125,7 @@ function gameSetup(g=GAMES.pairs){
     const b=el('button',label,'option'),v=document.createElement('span');v.textContent=text;b.append(v);
     b.onclick=()=>choose(label,items,value,x=>{settings[key]=x;store('settings',settings);gameSetup(g)});
   };
-  if(g.options)size=g.options(option,withBest,n,()=>gameSetup(g));
+  if(g.options)size=g.options(option,withBest,n);
   else if(g.score){
     size=quizTime();
     option(quizTimeText[native],secondsText[native](size),QUIZ_TIMES.map(k=>({value:k,text:withBest(secondsText[native](k),k)})),size,'quizTime');
@@ -141,7 +141,7 @@ function gameSetup(g=GAMES.pairs){
   showBest(g,size);
   backTo(gamesScreen);
 }
-// Верхняя строка игры. values(мс от начала)=[[значок, класс, текст]]. board: пока он на экране, часы идут
+// Верхняя строка игры. values(мс от начала)=[[значок, класс, число, что это]]. board: пока он на экране, часы идут
 function gameStatus(status,board,values,onTick){
   // часы стоят, пока приложение свёрнуто или игра сама их остановила: hold(true)
   let held=false,spent=0,since=performance.now(),shown='';
@@ -157,9 +157,12 @@ function gameStatus(status,board,values,onTick){
     const items=values(time()),text=items.join();
     if(text===shown)return;
     shown=text;status.textContent='';
-    for(const [name,cls,t] of items){
-      const x=document.createElement('span');x.className=cls;x.textContent=t;status.append(withIcon(x,name));
+    for(const [name,cls,value,label] of items){
+      const x=document.createElement('span'),l=document.createElement('i');x.className=cls;
+      if(label){l.textContent=label+' ';x.title=label;x.append(l)}
+      x.append(value);status.append(withIcon(x,name));
     }
+    if(status.lastChild.offsetTop>status.firstChild.offsetTop+4)status.classList.add('short');  // узкий экран: только значки и числа
   };
   const tick=setInterval(()=>{
     if(!board.isConnected){clearInterval(tick);document.removeEventListener('visibilitychange',onHide);return}
@@ -170,7 +173,7 @@ function gameStatus(status,board,values,onTick){
   return {time,show,hold,add};
 }
 // строка для игр на время: секундомер, сколько осталось, ошибки
-const raceStatus=(ms,left,mistakes)=>[['timer','time',clock(ms)],['layers','',left],['x','no',`${statText[native][2]} ${mistakes}`]];
+const raceStatus=(ms,left,mistakes)=>[['timer','time',clock(ms)],['layers','',left],['x','no',mistakes,statText[native][2]]];
 const timeResult=(g,size,mistakes,ms)=>gameResult(g,size,Math.round(ms),[
   ['check',`${g.found[native]}: ${size}`],['x',`${statText[native][2]}: ${mistakes}`],['timer',`${timeText[native]}: ${clock(ms,true)}`]]);
 // Итог игры. key: число слов или секунд, value: время в мс или очки, lines: строки итога [[значок, текст]]

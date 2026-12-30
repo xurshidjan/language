@@ -12,7 +12,6 @@ const BACKS={
   two:{ru:'Двух цветов: легче',en:'Two colours: easier',uz:'Ikki xil rang: osonroq',tr:'İki renk: daha kolay'},
   same:{ru:'Одинаковые: труднее',en:'All the same: harder',uz:'Bir xil: qiyinroq',tr:'Aynı: daha zor'}
 };
-const soundText={ru:'Звук',en:'Sound',uz:'Ovoz',tr:'Ses'};
 const movesText={ru:'Ходов',en:'Moves',uz:'Yurishlar',tr:'Hamle'};
 const cardText={ru:'Закрытая карточка',en:'Closed card',uz:'Yopiq kartochka',tr:'Kapalı kart'};
 const MEMORY_SIZES=[6,9,12],MEMORY_SHOW=1200;  // пар в игре; сколько мс видна неверная пара
@@ -30,14 +29,10 @@ function memoryWords(){
   });
 }
 const memorySize=n=>MEMORY_SIZES.includes(settings.memorySize)&&settings.memorySize<=n?settings.memorySize:MEMORY_SIZES[0];
-function memoryOptions(option,withBest,n,again){
+function memoryOptions(option,withBest,n){
   const size=memorySize(n),back=memoryBacks();
   option(memoryPairsText[native],size,MEMORY_SIZES.filter(k=>k<=n).map(k=>({value:k,text:withBest(String(k),k)})),size,'memorySize');
   option(backsText[native],BACKS[back][native],Object.keys(BACKS).map(k=>({value:k,text:BACKS[k][native]})),back,'memoryBacks');
-  // звук здесь свой и не зависит от «Автовоспроизведения»
-  const b=el('button',soundText[native],'option');
-  b.append(show(settings.memorySound===true));b.setAttribute('aria-pressed',settings.memorySound===true);
-  b.onclick=()=>{settings.memorySound=settings.memorySound!==true;store('settings',settings);again()};
   return size;
 }
 // слова для игры: возможные синонимы вместе не берём, чтобы у каждой карточки была одна очевидная пара
@@ -74,7 +69,7 @@ function memoryGame(){
       b.className='face side'+c.side;b.textContent=text;b.lang=c.side?target:native;b.ariaLabel=null;
       // уменьшаем шрифт, пока слова не поместятся целиком, без переноса посреди слова
       for(let size=18;b.style.fontSize=size+'px',size>1000/settings.scale&&(b.scrollHeight>b.clientHeight||b.scrollWidth>b.clientWidth);)size--;
-      if(c.side&&settings.memorySound===true)say(c.word[0]);
+      if(c.side&&settings.auto)say(c.word[0]);
       if(open.length<2)return;
       moves++;
       if(open[0].word!==open[1].word){clockRow.show();timer=setTimeout(close,MEMORY_SHOW);return}
@@ -93,7 +88,7 @@ function memoryGame(){
     };
     board.append(b);
   }
-  const clockRow=gameStatus(status,board,ms=>[['timer','time',clock(ms)],['mouse-pointer-click','',`${movesText[native]} ${moves}`],['layers','',size-found]]);
+  const clockRow=gameStatus(status,board,ms=>[['timer','time',clock(ms)],['mouse-pointer-click','',moves,movesText[native]],['layers','',size-found]]);
   clockRow.hold(true);
   backTo(()=>gameSetup(g));
 }

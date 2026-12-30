@@ -37,7 +37,7 @@ function spellTask(board,[word,right],known,onWrong,onDone){
       }
       b.className='used';places[at].textContent=letter;places[at].className='';
       if(++at<answer.length){places[at].className='now';return}
-      cells.classList.add('ready');say(word);onDone(wrong);
+      cells.classList.add('ready');if(settings.auto)say(word);onDone(wrong);
     };
   }
 }
