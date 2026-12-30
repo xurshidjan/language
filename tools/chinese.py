@@ -1,8 +1,10 @@
-"""Китайские слова: добавить новые и сверить тоны со словарём.
+"""Китайские слова и фразы: добавить новые и сверить тоны со словарём.
 Сами слова в data/zh.json, их примеры и свои объяснения в data/explain/zh/, по 100 id в файле, как у общих объяснений.
+Фразы разговорника в data/phrases-zh.json: {id: {zh, py}}, id как в data/phrases.json, у местного варианта <id>-<родной>.
 
 python tools/chinese.py add слова.txt cedict.json      добавить слова (слово с тем же id заменится)
-python tools/chinese.py check cedict.json              сверить пиньинь со словарём CC-CEDICT
+python tools/chinese.py phrases фразы.txt cedict.json  добавить фразы (фраза с тем же id заменится)
+python tools/chinese.py check cedict.json              сверить пиньинь слов и фраз со словарём CC-CEDICT
 
 Строка файла со словами: id, такой же, как у этого слова в остальных языках, и пример, в котором выделено само слово.
 Слова примера разделены пробелами, пиньинь ставится по словарю:
@@ -14,6 +16,9 @@ python tools/chinese.py check cedict.json              сверить пиньи
     x ru *Я* студент.          перевод примера
     t ru спасибо               перевод слова
     e ru Говорят при встрече.  объяснение
+Строка файла с фразами: id и фраза, слова тоже разделены пробелами. Имя с большой буквы пишется в скобках:
+    greet-08 我 很 好，谢谢。
+    meet-02-uz 我 叫 阿齐兹[Āqízī]。
 Словарь для проверки: npm pack cedict, внутри cedict.json. Ещё нужна библиотека: pip install pypinyin
 ОШИБКА значит исправить, знак вопроса значит посмотреть глазами: слово читается не так, как обычно, или его нет в словаре.
 """
@@ -26,6 +31,7 @@ import unicodedata
 from collections import defaultdict
 
 FILE = 'data/zh.json'
+PHRASES = 'data/phrases-zh.json'
 EXAMPLES = 'data/explain/zh'  # отдельно: примеры нужны только после ответа, а без них китайский открывается втрое быстрее
 LISTS = ['ngsl', 'ngsl-spoken', 'ngsl-supplemental', 'ndl', 'tsl', 'nawl', 'bsl', 'fel']
 TONES = {'\u0304': '1', '\u0301': '2', '\u030C': '3', '\u0300': '4'}
@@ -36,7 +42,7 @@ SYLLABLE = re.compile('(?:[zcs]h|[bpmfdtnlgkhjqxrzcsyw]?)(?:(?:iong|iang|ian|ing
 
 # пишем и говорим так, хотя в словаре иначе
 OWN = {'个': 'ge5', '谁': 'shei2', '那里': 'na4 li3', '回来': 'hui2 lai2', '起来': 'qi3 lai2', '照顾': 'zhao4 gu4', '后面': 'hou4 mian4', '可用': 'ke3 yong4',
-       '英镑': 'ying1 bang4', '美分': 'mei3 fen1', '美元': 'mei3 yuan2', '欧元': 'ou1 yuan2', '互联网': 'hu4 lian2 wang3', '一百': 'yi4 bai3', '一千': 'yi4 qian1', '小山': 'xiao3 shan1', '吱吱': 'zi1 zi1'}
+       '英镑': 'ying1 bang4', '下载': 'xia4 zai4', '美分': 'mei3 fen1', '美元': 'mei3 yuan2', '欧元': 'ou1 yuan2', '互联网': 'hu4 lian2 wang3', '一百': 'yi4 bai3', '一千': 'yi4 qian1', '小山': 'xiao3 shan1', '吱吱': 'zi1 zi1'}
 
 
 def syllables(text):
@@ -164,12 +170,16 @@ class Reader:
                 continue
             sound = syllables(own) if own else self.word(text)
             before, after = flat[-1] if flat else None, line[line.index(text) + 1:].lstrip('* ')[:1]
-            if text == '只' and not own and before and before['c'] in '一两三四五六七八九十这那每几半':
+            if text == '只' and not own and before and (before['c'] in '一两三四五六七八九十每几半' or before['c'] in '这那' and after != '是'):
                 sound = ['zhi1']
-            elif text == '地' and not own and (not before or before['c'] in '块片这' or after in list('上下里')):
+            elif text == '地' and not own and (not before or before['c'] in '块片这' or before['c'] in '在从到往掉' and after in list('上下里')):
                 sound = ['di4']
+            elif text == '得' and not own and after == '了':  # 得了奖 получил приз
+                sound = ['de2']
             elif text == '啊' and not own and not before:
                 sound = ['a1']
+            if own and own[0].isupper():
+                sound[0] = sound[0].capitalize()
             if not sound or len(sound) != len(text):
                 raise ValueError(f'{text}: иероглифов {len(text)}, а слогов {sound}')
             if len(text) == 1 and text in ASK and text not in '着没说看' and not own:
@@ -260,6 +270,36 @@ def add(path, dictionary=None):
     return bad
 
 
+def load_phrases():
+    return json.load(open(PHRASES, encoding='utf-8')) if os.path.exists(PHRASES) else {}
+
+
+def add_phrases(path, dictionary):
+    """Фразы разговорника. Порядок в файле такой же, как в data/phrases.json."""
+    order = [i for g in json.load(open('data/phrases.json', encoding='utf-8')) for t in g['themes'] for x in t['items'] for i in [x['id'], *(f"{x['id']}-{n}" for n in x.get('by', {}))]]
+    phrases, reader, bad = load_phrases(), Reader(dictionary, load()), 0
+    before = len(phrases)
+    for line in open(path, encoding='utf-8'):
+        line = unicodedata.normalize('NFC', line.strip())
+        if not line or line[0] == '#':
+            continue
+        i, line = line.split(' ', 1)
+        try:
+            if i not in order:
+                raise ValueError('нет такого id в data/phrases.json')
+            text, sound = reader.read(line)
+            phrases[i] = {'zh': text, 'py': sound}
+        except ValueError as e:
+            bad += 1
+            print(f'НЕ ДОБАВЛЕНО {i} {line}: {e}')
+    rows = ',\n'.join(f'{json.dumps(i)}: {json.dumps(phrases[i], ensure_ascii=False)}' for i in order if i in phrases)
+    open(PHRASES, 'w', encoding='utf-8').write('{\n' + rows + '\n}\n')
+    for note in dict.fromkeys(reader.notes):
+        print('посмотреть:', note)
+    print(f'Фраз было {before}, стало {len(phrases)}. Теперь проверка: python tools/chinese.py check cedict.json')
+    return bad
+
+
 def spoken(text, sound):
     """Словарная запись так, как слово звучит: 一样 yi1 yang4 это yi2 yang4, 不错 bu4 cuo4 это bu2 cuo4."""
     sound = list(sound)
@@ -304,7 +344,15 @@ def questions(example, usual, dictionary):
             expected = {'一': 'yi', '不': 'bu'}[here] + ('2' if falls else '4')
         elif len(part) == 1:
             expected = OWN.get(here, expected)
-        # у одного иероглифа может быть несколько чтений, поэтому здесь словарь помогает, только если чтение одно
+            after = text[at] if at < len(text) else ''
+            trap = {'得de5': after == '了' and 'dé, если это «получил»', '地di4': 'de, если это часть слова «быстро, тихо»', '只zhi1': after == '是' and 'zhǐ, если это «только»',
+                    '过guo4': 'слитно с глаголом, guo, если это «уже бывал, уже делал»', '场chang3': 'cháng, если это беда, бой или буря, а не матч или концерт'}.get(here + part[0])
+            if trap:
+                yield f'{here} {piece}: {trap}'
+                continue
+            if here + part[0] in ('得de5', '地de5', '了le5'):
+                continue
+        # у одного иероглифа бывает несколько чтений, поэтому здесь словарь помогает, только если чтение одно
         single = len(part) == 1 and (here in ('一', '不') or len({tuple(s) for s, _ in dictionary[here]}) > 1)
         if ' '.join(part) != expected and (single or not confirmed(here, part, dictionary)):
             yield f'{here} {piece}, обычно {expected}'
@@ -343,11 +391,20 @@ def check(path):
         usual = [x[0] for x in usual if re.search('[a-zü]', x[0])]
         for question in questions(word['ex'], usual, dictionary):
             print(f"пример? {title}: {word['ex']['py']} · {question}")
-    print(f'Слов {len(words)}, ошибок {bad}')
+    phrases = load_phrases()
+    for i, phrase in phrases.items():
+        if len(syllables(phrase['py']) or []) != len(characters(phrase['zh'])):
+            bad += 1
+            print(f"ОШИБКА {i}: не сходится число слогов: {phrase['zh']} {phrase['py']}")
+            continue
+        usual = [x[0] for x in pinyin(phrase['zh'], style=Style.TONE3, neutral_tone_with_five=True, v_to_u=True) if re.search('[a-zü]', x[0])]
+        for question in questions(phrase, usual, dictionary):
+            print(f"фраза? {i}: {phrase['zh']} {phrase['py']} · {question}")
+    print(f'Слов {len(words)}, фраз {len(phrases)}, ошибок {bad}')
     return bad
 
 
 if __name__ == '__main__':
-    if len(sys.argv) not in (3, 4) or sys.argv[1] not in ('add', 'check'):
+    if len(sys.argv) not in (3, 4) or sys.argv[1] not in ('add', 'phrases', 'check'):
         sys.exit(__doc__)
-    sys.exit(bool({'add': add, 'check': check}[sys.argv[1]](*sys.argv[2:])))
+    sys.exit(bool({'add': add, 'phrases': add_phrases, 'check': check}[sys.argv[1]](*sys.argv[2:])))

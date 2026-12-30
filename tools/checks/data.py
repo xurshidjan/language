@@ -1,4 +1,4 @@
-"""Проверка данных: уроки data/grammar/*.json, разговорник (число тем и фраз в js/phrases.js), китайские слова data/zh.json и data/explain/zh/."""
+"""Проверка данных: уроки data/grammar/*.json, разговорник data/phrases.json и data/phrases-zh.json, китайские слова data/zh.json и data/explain/zh/."""
 import glob,json,re
 bad=[]
 js=open('js/grammar.js',encoding='utf-8').read();block=js[js.index('const LOCAL={'):js.index('const localize')]
@@ -90,32 +90,64 @@ for f in sorted(glob.glob('data/grammar/*.json')):
             for a in t.get('alt',[]):   # другой верный порядок тех же слов
                 if sorted(a.split())!=sorted(n.split()) or a in(n,' '.join(n.split()[::-1])) or t['alt'].count(a)>1:no(f'другой порядок слов: {a}')
         print(i,'заданий',len(l['tasks']),'примеров',len(l['examples']))
-th=[t for g in json.load(open('data/phrases.json',encoding='utf-8')) for t in g['themes']]
-have=re.search(r'themes:(\d+),phrases:(\d+)',open('js/phrases.js',encoding='utf-8').read()).groups()
-if have!=(str(len(th)),str(sum(len(t['items']) for t in th))):bad.append(f'PHRASE_COUNT в js/phrases.js: {have}')
+groups=json.load(open('data/phrases.json',encoding='utf-8'));th=[t for g in groups for t in g['themes']];phrases_zh=json.load(open('data/phrases-zh.json',encoding='utf-8'))
+code,icons=[open(f'js/{x}.js',encoding='utf-8').read() for x in('phrases','icons')]
+# сколько тем и фраз видно ученику: у группы с only свой язык, фраз без китайского в китайском разговорнике нет
+def amount(l):
+    t=[[x for x in t['items'] if l!='zh' or x['id'] in phrases_zh] for g in groups if g.get('only',l)==l for t in g['themes']]
+    return f'{l}:[{len(t)},{sum(map(len,t))}]'
+if f"const PHRASE_COUNT={{{amount('all')},{amount('zh')}}};" not in code:bad.append(f"PHRASE_COUNT в js/phrases.js, должно быть {amount('all')},{amount('zh')}")
+for t in th:
+    if f"'{t['icon']}':" not in icons:bad.append(f'разговорник, тема {t["id"]}: нет значка {t["icon"]}')
 # разговорник: у ученика не должно быть мест и имён чужой местности ни на одном из языков
-PLACE={'uz':'Uzbek|O‘zbek|Özbek|узбек|Tashkent|Toshkent|Taşkent|Ташкент|Samar[kq]and|Semerkant|Самарканд|Bukhara|Buxoro|Buhara|Бухар|Laylo|Лайло',
-'ru':'Russia|Rossiya|Rusya|Росси|Rus(?:cha|ça| tili)|русск|Mos[ck]o[wv]|Moskva|Москв|Kazan|Qozon|Казан|Vladimir|Владимир',
-'tr':'Turk|Türk|турец|Турци|[Iİ]stanbul|Стамбул|An[kq]ara|Анкар|Bursa|Бурс|Ayşe|Ayshe|Айше','en':'England|Angliya|İngiltere|Англи|London|Londra|Лондон|Manchester|Манчестер|Oxford|Oksford|Оксфорд'}
-seen=set()
-for x in[x for t in th for x in t['items']]:
-    by=x.get('by',{})
+PLACE={'uz':'Uzbek|O‘zbek|Özbek|узбек|Tashkent|Toshkent|Taşkent|Ташкент|Samar[kq]and|Semerkant|Самарканд|Bukhara|Buxoro|Buhara|Бухар|Laylo|Лайло|Aziz|Азиз',
+'ru':'Russia|Rossiya|Rusya|Росси|Rus(?:cha|ça| tili)|русск|Mos[ck]o[wv]|Moskva|Москв|Kazan|Qozon|Казан|Vladimir|Владимир|Anton|Антон',
+'tr':'Turk|Türk|турец|Турци|[Iİ]stanbul|Стамбул|An[kq]ara|Анкар|Bursa|Бурс|Ayşe|Ayshe|Айше|Emre|Эмре','en':'England|Angliya|İngiltere|Англи|London|Londra|Лондон|Manchester|Манчестер|Oxford|Oksford|Оксфорд|(?:Tom(?:man)?|Том)(?![a-zа-я])'}
+PLACE_ZH={'uz':'乌兹别克|塔什干|撒马尔罕|布哈拉|莱洛|阿齐兹','ru':'俄|莫斯科|喀山|弗拉基米尔|安东|安娜','tr':'土耳其|伊斯坦布尔|安卡拉|布尔萨|艾谢|埃姆雷','en':'英国|伦敦|曼彻斯特|牛津|汤姆'}
+NO_ZH={'party-11','hospital-11','social-01'}  # по-китайски так не говорят или нужны латинские буквы: «Будьте здоровы!» после чихания, группа крови A, Telegram
+seen=set();keys=set()
+for t,x in[(t,x) for t in th for x in t['items']]:
+    by=x.get('by',{});sign=t['id']=='signs'
     if x['id'] in seen:bad.append(f'разговорник: id {x["id"]} повторяется')
     seen.add(x['id'])
     for n,v in[('общая',x),*by.items()]:
         if set(v)-{'id','by'}!={'en','ru','uz','tr'} or n!='общая' and n not in PLACE:bad.append(f'разговорник {x["id"]} ({n}): не все языки')
+        for l,s in v.items():   # запись во всех фразах одна: голос читает их как написано
+            if l in('id','by'):continue
+            plain=re.sub(r' ?\([^)]*\)','',s)
+            if not re.fullmatch(r"[\w ,.?!…()‘’-]+",s) or re.search(r'\d|_|  |^ | $| [,.?!)]|\( ',s):bad.append(f'разговорник {x["id"]} {l}, лишние знаки: {s}')
+            if not s[0].isupper() or sign==(plain[-1] in '.?!'):bad.append(f'разговорник {x["id"]} {l}, большая буква или знак в конце: {s}')
+            if re.search(r"[а-яё][a-z]|[a-z][а-яё]",s,re.I) or l!='ru' and (re.search('[а-яё]',s,re.I) or '(' in s):bad.append(f'разговорник {x["id"]} {l}, чужие буквы или скобки: {s}')
+            if l=='uz' and re.search('(?i)[og]’|[^og]‘',s) or l in('en','tr') and '‘' in s:bad.append(f'разговорник {x["id"]} {l}, не тот апостроф: {s}')
+        key=x['id']+('' if n=='общая' else '-'+n);keys.add(key)
+        if (key in phrases_zh)==(x['id'] in NO_ZH):bad.append(f'разговорник {key}: в data/phrases-zh.json '+('есть фраза из NO_ZH' if key in phrases_zh else 'нет китайского'))
     for n in PLACE:
+        zh_text=phrases_zh.get(f'{x["id"]}-{n}' if n in by else x['id'],{'zh':''})['zh']
+        for m,w in PLACE_ZH.items():
+            if m!=n and (x['id'],n)!=('lang-04','en') and re.search(w,zh_text.replace('英语','').replace('安娜','' if n=='en' else '安娜')):bad.append(f'разговорник {x["id"]}: в китайском не из местности ученика ({n}): {zh_text}')
         t=json.dumps({k:v for k,v in by.get(n,x).items() if k!='by'},ensure_ascii=False)
         own=n in('ru','en') and 'Anna' in t
         for m,w in PLACE.items():
             if m!=n and (x['id'],n)!=('lang-04','en') and re.search(r'(?<!\w)(?:'+w+')',t):bad.append(f'разговорник {x["id"]}: не из местности ученика ({n}): {t}')
         if 'Anna' in t and not own:bad.append(f'разговорник {x["id"]}: чужое имя ({n}): {t}')
+for k in set(phrases_zh)-keys:bad.append(f'data/phrases-zh.json: лишняя фраза {k}')
 # китайские слова: data/zh.json и примеры data/explain/zh/, поля описаны в js/chinese.js. Верны ли тоны, отсюда не видно: новые слова сверять со словарём (tools/chinese.py check)
 import sys,unicodedata;sys.path.insert(0,'tools')
 from chinese import load,syllables,characters as han
 words={str(w['id']):w for f in re.findall(r"'([\w-]+\.json)'",re.search(r'const FILES=\{(.*?)\}',open('js/app.js',encoding='utf-8').read())[1]) for w in json.load(open('data/'+f,encoding='utf-8'))}
 zh=load();ALL={'ru','uz','tr','en'}
-NAMES=set('Zhōngwén Zhōngguó Hànzì Yīngyǔ Fǎyǔ Lādīngyǔ Yìdàlì Àodàlìyà'.split())
+# собственные имена, их пишем с большой буквы
+NAMES=set("""Zhōngwén Zhōngguó Hànzì Běijīng Chángchéng Wēixìn Zhīfùbǎo Yīngyǔ Yīngwén Yīngguó Fǎyǔ Lādīngyǔ Yìdàlì Àodàlìyà Éyǔ Éluósī Mùsīlín Jīdūtú
+Wūzībiékèyǔ Wūzībiékèsītǎn Tǔ'ěrqí Tǔ'ěrqíyǔ Āndōng Ānnà Āqízī Láiluò Āimǔléi Àixiè Tāngmǔ Mòsīkē Kāshān Fúlājīmǐ'ěr
+Tǎshígān Sāmǎ'ěrhǎn Bùhālā Yīsītǎnbù'ěr Ānkǎlā Bù'ěrsà Lúndūn Mànchèsītè Niújīn""".split())
+def chinese_text(z,y,no,sign=False):   # общее для примеров и фраз: слоги, знаки тонов, большие буквы, знаки препинания
+    if unicodedata.normalize('NFC',y)!=y:no(f'знаки тонов отдельно от букв, нужен NFC: {y}')
+    n=syllables(y)
+    if n is None or len(n)!=len(han(z)):no(f'иероглифов {len(han(z))}, а слогов {n}: {y}')
+    plain=y.replace('*','');big=[p for t in re.split('[.?!]',plain) for p in t.split()[1:] if p!=p.lower() and p.strip(',') not in NAMES]
+    if big or not plain[0].isupper():no(f'большие буквы: {y}')
+    marks=[m.translate(str.maketrans('。？！，、','.?!,,')) for m in re.findall('[^*\u4e00-\u9fff]',z)]
+    if set(marks)-set('.?!,') or marks!=re.findall('[.?!,]',plain) or re.search(r"[^\w ,.?!'*]|\d|  | [,.?!]|[,.?!]\w",y) or (z[-1] in '。？！')==sign:no(f'знаки препинания: {z} {y}')
 for i,x in zh.items():
     def no(t):bad.append(f'китайский {i} {x.get("zh")}: {t}')
     if i not in words:no('нет такого id в списках слов');continue
@@ -127,28 +159,37 @@ for i,x in zh.items():
     if own and own!=ALL:no(f'свой перевод примера не на всех языках {own}')
     if set(x)&ALL and not ALL<=set(x):no('своё объяснение не на всех языках')
     if len(han(x['zh']))!=len(x['zh']) or x['py']!=x['py'].strip().lower():no('слово или пиньинь')
-    for z,y in((x['zh'],x['py']),(e['zh'],e['py'])):
-        if unicodedata.normalize('NFC',y)!=y:no(f'знаки тонов отдельно от букв, нужен NFC: {y}')
-        n=syllables(y)
-        if n is None or len(n)!=len(han(z)):no(f'иероглифов {len(han(z))}, а слогов {n}: {y}')
+    n=syllables(x['py'])
+    if unicodedata.normalize('NFC',x['py'])!=x['py'] or n is None or len(n)!=len(x['zh']):no(f'пиньинь слова: {x["py"]}')
+    chinese_text(e['zh'],e['py'],no)
     mark=re.findall(r'\*(.+?)\*',e['zh']);say=re.findall(r'\*(.+?)\*',e['py'])
     if mark!=[x['zh']] or len(say)!=1 or say[0].lower()!=x['py'] and x['zh'][0] not in '一不':no(f'выделено не то слово: {e["zh"]} {e["py"]}')
-    big=[p for t in re.split('[.?!]',e['py'].replace('*','')) for p in t.split()[1:] if p!=p.lower() and p.strip(',') not in NAMES]
-    if big:no(f'заглавная буква внутри предложения: {big}')
-    if e['zh'][-1]+e['py'][-1] not in('。.','？?','！!') or re.search('[.,!?]',e['zh']) or re.search('[，。、！？]',e['py']):no(f'знаки препинания: {e["zh"]} {e["py"]}')
     for n in ALL:
         if not e.get(n,common['ex'].get(n)):no(f'нет перевода примера {n}')
         if ':' in x.get(n,'') or not x.get(n,'есть').strip():no(f'объяснение {n}: {x.get(n)}')
         for w in PLACE.values():
             if re.search(r'(?<!\w)(?:'+w+')',re.sub('Kazan(?=[aıdm])','',e.get(n,common['ex'].get(n,'')))):no(f'пример общий для всех родных языков, а в нём место или имя: {e.get(n,common["ex"].get(n))}')
-# одно и то же слово везде записано одинаково: tàiyang на карточке и во всех примерах
-# кроме разных слов с одними иероглифами: fēnzǐ это молекула, а fènzǐ человек из какой-то группы
-TWO={'分子'};spelled={}
-for i,x in zh.items():
-    text,at,parts=han(x['ex']['zh']),0,[(x['zh'],x['py'])]
-    for p in re.split(r'[\s*.,!?]+',x['ex']['py'].lower()):
-        n=len(syllables(p) or []);parts.append((''.join(text[at:at+n]),p));at+=n
+for k,x in phrases_zh.items():
+    if set(x)!={'zh','py'}:bad.append(f'китайская фраза {k}: лишние поля')
+    chinese_text(x['zh'],x['py'],lambda t:bad.append(f'китайская фраза {k}: {t}'),k.startswith('signs-'))
+# одно и то же слово везде записано одинаково: tàiyang на карточке, во всех примерах и фразах
+# TWO: разные слова с одними иероглифами: fēnzǐ это молекула, а fènzǐ человек из какой-то группы
+# APART: и слово, и просто соседи: gèrén это личный, а sān ge rén три человека
+TWO={'分子'};APART=set('个人 最近 一起 十分 一夜 才能 有钱 多次 地下 还是 一点 马上 不用 班车 无人 一样'.split());spelled={};runs=[]
+for i,word,text,py in[(i,[(x['zh'],x['py'])],x['ex']['zh'],x['ex']['py']) for i,x in zh.items()]+[('фраза '+k,[],x['zh'],x['py']) for k,x in phrases_zh.items()]:
+    text,at,parts=han(text),0,word
+    for piece in re.split(r'[*.,!?]+',py.lower()):
+        run=[]
+        for p in piece.split():
+            n=len(syllables(p) or []);run.append((''.join(text[at:at+n]),p));at+=n
+        runs.append((i,run));parts=parts+run
     for z,p in parts:
         if len(z)>1 and z not in TWO and spelled.setdefault(z,p)!=p:bad.append(f'китайский {i}: {z} записано {p}, а в другом месте {spelled[z]}')
-print('китайских слов',len(zh))
+for i,run in runs:
+    for a in range(len(run)):
+        if a and run[a-1][0]=='第':continue  # dì yī cì, хотя само по себе yí cì
+        for b in range(a+2,min(a+4,len(run))+1):
+            z,p=''.join(w[0] for w in run[a:b]),' '.join(w[1] for w in run[a:b])
+            if z not in APART and spelled.get(z,p)!=p:bad.append(f'китайский {i}: {z} записано {p}, а в другом месте {spelled[z]}; если это не то же слово, добавить его в APART')
+print('китайских слов',len(zh),'фраз',len(phrases_zh))
 print('\n'.join('ОШИБКА '+x for x in bad) or 'данные уроков и китайские слова в порядке');raise SystemExit(bool(bad))

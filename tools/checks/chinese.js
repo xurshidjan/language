@@ -1,4 +1,4 @@
-// Китайский: выбор языка, карточки, игры, звук, вид экранов. В обычной версии его нет.
+// Китайский: выбор языка, карточки, игры, звук, вид экранов. В обычной версии его нет. Разговорник проверяет phrases.js.
 // Слов много, поэтому каждый родной язык проходит карточки своей двенадцатой части наборов, а вид проверяется на самых длинных словах.
 // Все слова подряд: WORDS=all. Долго, поэтому по частям, при запущенном сайте: WORDS=all PARTS="cards('ru',0),view(320,568,100,'ru')" node tools/checks/chinese.js
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();let bad=0;
@@ -39,11 +39,10 @@ const choice=async()=>{const p=await open('test/',360,740,{},false),r=[],asked=(
   await p.route('**/zh.json',r=>new Promise(d=>go=()=>{d();r.continue()}));await list(p,2);await pick(p,'中文');await p.waitForTimeout(50);await p.evaluate(leave);const was=(await s())[1];go();await p.waitForFunction(()=>Object.keys(chinese).length);await p.waitForTimeout(50);
   x=await s();if(x[1]!==was)r.push('ушли во время загрузки, а язык сменился '+x[1]);await p.unroute('**/zh.json');await p.evaluate(()=>{chinese={};menu()})}
  await p.evaluate(()=>{target='en';menu()});await list(p,2);await pick(p,'中文');await ready();x=await s();const [n0,file]=await p.evaluate(()=>[countWords(),Object.keys(chinese).length]);
- if(!x[2].includes('Слов: '+n0)||n0>file||n0<file*.98||!x[2].includes('Скоро'))r.push(`после выбора ${x}, слов ${n0} из ${file}`);
+ if(!x[2].includes('Слов: '+n0)||n0>file||n0<file*.98||!/Тем: \d+ · Фраз: \d+/.test(x[2]))r.push(`после выбора ${x}, слов ${n0} из ${file}`);
  const n=await list(p,1);if(n.length!==4||n.some(t=>/中文/.test(t)))r.push('китайский в «Мой язык» '+n);await pick(p,'English');x=await s();if(x[0]!=='en'||x[1]!=='zh')r.push('сменили родной '+x);
  await list(p,2);await pick(p,'English');x=await s();if(x[0]!=='ru'||x[1]!=='en')r.push('учим родной '+x);
  await list(p,2);await pick(p,'中文');await ready();await p.reload();await p.waitForSelector('footer');x=await s();if(x[0]!=='ru'||x[1]!=='zh')r.push('после перезапуска '+x);
- for(const g of['ru','uz','tr','en'])r.push(...await p.evaluate(g=>{native=g;lessonsScreen();const t=app.innerText;return app.querySelectorAll('button').length||/undefined/.test(t)||t.length<40?['уроки '+g+' '+t]:[]},g));
  say('выбор языка:',r)};
 
 // 3. чтение: все слоги, слова и примеры на четырёх родных языках
@@ -57,6 +56,12 @@ const read=async()=>{const p=await open('test/'),r=await p.evaluate(async()=>{ta
  const want={ru:'ни̌ ха̌о|сѐ-се|цӣ|чӣ|пэ́н-ю|ню̌й-жэ́нь|да́-а̀нь',uz:'nǐ xǎo|shyè-shye|chīy|chī|péng-you|nyǔ-rén|dá-àn',tr:'ni̇̌ hǎo|şiè-şie|çi̇̄|çı̄|péng-you|nǚ-jén|dá-àn',en:'něe hǎo|shyèh-shyeh|chēe|chīr|púhng-yoh|nyǒo-rún|dáh-àhn'};
  for(const n in want){const got="nǐ hǎo|xièxie|qī|chī|péngyou|nǚrén|dá'àn".split('|').map(t=>reading(t,n)).join('|');is(got===want[n].normalize('NFC'),`образцы ${n}: ${got}`)}
  return fails});say('чтение:',r)};
+
+// знаки тонов стоят над своими буквами: если у буквы в шрифте нет точки для знака, он съезжает вправо, на соседнюю
+const marks=async()=>{const p=await open('test/'),r=await p.evaluate(async()=>{target='zh';const E=await examples(),used=new Set(),P=Object.values(await get('phrases-zh.json'));
+ for(const n in langs)for(const t of[...Object.values(chinese).map(x=>x.py),...Object.values(E).map(x=>x.py),...P.map(x=>x.py)])for(const m of (t+' '+reading(t,n)).normalize('NFD').matchAll(/\p{L}\u0308?\u0307?[\u0304\u0301\u030C\u0300]/gu))used.add(m[0].normalize('NFC'));
+ const c=document.createElement('canvas').getContext('2d');await document.fonts.load('100px Pinyin','яǎ');c.font='100px Pinyin';const box=t=>{const m=c.measureText(t);return[-m.actualBoundingBoxLeft,m.actualBoundingBoxRight]};
+ is(used.size>60,'букв со знаком '+used.size);for(const t of used){const [l,r]=box(t.normalize('NFD').replace(/[\u0304\u0301\u030C\u0300]/,'').normalize('NFC')),[a,b]=box(t),shift=Math.max(0,b-r)-Math.max(0,l-a);is(Math.abs(shift)<12,`знак не над буквой ${t}: сдвиг ${shift.toFixed(0)}`)}return fails});say('знаки тонов:',r)};
 
 // 4. карточки: часть наборов на каждом родном языке; тексты есть у каждого слова на каждом языке (на английском вместо объяснения перевод)
 const cards=async(n,k)=>{const p=await open('test/'),r=await p.evaluate(async([n,k,every])=>{fast();native=n;target='zh';settings.auto=false;const E=await examples(),all=allPairs(),vis=e=>e&&e.offsetParent,file=Object.keys(chinese).length;
@@ -132,5 +137,5 @@ const view=async(w,h,z,n)=>{const p=await open('test/',w,h),r=await p.evaluate(a
   app.textContent='';withIcon(el('p','1'),'layers');const board=el('div','','spell fill');await fillTask(board,x,pool,()=>()=>{});look('вставь '+x[0]);[...app.querySelectorAll('.choices button')].find(k=>k.firstChild.textContent!==x[0]).click();look('вставь, ошибка '+x[0])}
  return fails},[z,n,process.env.WORDS]);say(`вид ${w}×${h} ${z}% ${n}:`,r)};
 const parts=process.env.PARTS;if(parts){await Promise.all(eval(`[${parts}]`));await b.close();process.exit(bad)}
-await Promise.all([plain(),choice(),read()]);await Promise.all([cards('ru',0),cards('uz',1)]);await Promise.all([cards('tr',2),cards('en',3)]);await Promise.all([games('ru',5),games('tr',11)]);await Promise.all([sound(),view(320,568,100,'ru'),view(390,844,140,'uz'),view(360,740,80,'tr')]);
+await Promise.all([plain(),choice(),read(),marks()]);await Promise.all([cards('ru',0),cards('uz',1)]);await Promise.all([cards('tr',2),cards('en',3)]);await Promise.all([games('ru',5),games('tr',11)]);await Promise.all([sound(),view(320,568,100,'ru'),view(390,844,140,'uz'),view(360,740,80,'tr')]);
 await b.close();process.exit(bad)})().catch(e=>{console.log('ERR',e.message);process.exit(1)})

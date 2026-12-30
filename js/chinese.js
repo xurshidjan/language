@@ -14,12 +14,11 @@ function addPinyin(e,[,,id]){
   return e;
 }
 const chineseText={ru:'китайский',en:'Chinese',uz:'xitoycha',tr:'Çince'};  // подпись в списке языков, само название иероглифами
-const soonText={ru:'Скоро',en:'Coming soon',uz:'Tez orada',tr:'Yakında'};
-const soonLessons={
-  ru:'Уроков китайского пока нет. Первым появится разговорник.',
-  en:'There are no Chinese lessons yet. The phrasebook will come first.',
-  uz:'Hozircha xitoy tili darslari yo‘q. Birinchi bo‘lib so‘zlashgich chiqadi.',
-  tr:'Henüz Çince dersi yok. İlk olarak konuşma kılavuzu gelecek.'
+const grammarLater={
+  ru:'Грамматика китайского появится позже.',
+  en:'Chinese grammar will come later.',
+  uz:'Xitoy tili grammatikasi keyinroq chiqadi.',
+  tr:'Çince dil bilgisi daha sonra gelecek.'
 };
 // Что значат знаки тонов: заголовок и пять строк к буквам ā á ǎ à a
 const tonesText={

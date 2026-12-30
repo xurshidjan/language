@@ -13,6 +13,7 @@ from fontTools import subset
 from fontTools.pens.recordingPen import RecordingPen
 from fontTools.pens.t2CharStringPen import T2CharStringPen
 from fontTools.ttLib import TTFont
+from fontTools.ttLib.tables import otTables
 
 OUT = os.path.join(os.path.dirname(__file__), '..', 'css', 'pinyin.woff2')
 LETTERS = (
@@ -102,6 +103,23 @@ for name, parts in changed.items():
         for operator, points in part:
             getattr(pen, operator)(*points)
     strings[name] = pen.getCharString(private=strings[name].private, globalSubrs=strings[name].globalSubrs)
+
+# у «я» и «Ю» в Inter нет точки, над которой ставится знак, и тон съезжал вправо, на следующую букву
+POINTS = {'uni044F': (575, 1118), 'uni042E': (1312, 1490)}
+for lookup in font['GPOS'].table.LookupList.Lookup:
+    for table in lookup.SubTable:
+        table = getattr(table, 'ExtSubTable', table)
+        if table.LookupType != 4:
+            continue
+        bases = dict(zip(table.BaseCoverage.glyphs, table.BaseArray.BaseRecord))
+        for name, (x, y) in POINTS.items():
+            anchor, record = otTables.Anchor(), otTables.BaseRecord()
+            anchor.Format, anchor.XCoordinate, anchor.YCoordinate = 1, x, y
+            record.BaseAnchor = [anchor] * table.ClassCount
+            bases[name] = record
+        table.BaseCoverage.glyphs = sorted(bases, key=font.getGlyphID)
+        table.BaseArray.BaseRecord = [bases[name] for name in table.BaseCoverage.glyphs]
+        table.BaseArray.BaseCount = len(bases)
 
 # лицензия просит дать изменённому шрифту своё имя
 for record in font['name'].names:
