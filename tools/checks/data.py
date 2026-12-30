@@ -138,12 +138,13 @@ for i,x in zh.items():
         for w in PLACE.values():
             if re.search(r'(?<!\w)(?:'+w+')',re.sub('Kazan(?=[aıdm])','',e.get(n,common['ex'].get(n,'')))):no(f'пример общий для всех родных языков, а в нём место или имя: {e.get(n,common["ex"].get(n))}')
 # одно и то же слово везде записано одинаково: tàiyang на карточке и во всех примерах
-spelled={}
+# кроме разных слов с одними иероглифами: fēnzǐ это молекула, а fènzǐ человек из какой-то группы
+TWO={'分子'};spelled={}
 for i,x in zh.items():
     text,at,parts=han(x['ex']['zh']),0,[(x['zh'],x['py'])]
     for p in re.split(r'[\s*.,!?]+',x['ex']['py'].lower()):
         n=len(syllables(p) or []);parts.append((''.join(text[at:at+n]),p));at+=n
     for z,p in parts:
-        if len(z)>1 and spelled.setdefault(z,p)!=p:bad.append(f'китайский {i}: {z} записано {p}, а в другом месте {spelled[z]}')
+        if len(z)>1 and z not in TWO and spelled.setdefault(z,p)!=p:bad.append(f'китайский {i}: {z} записано {p}, а в другом месте {spelled[z]}')
 print('китайских слов',len(zh))
 print('\n'.join('ОШИБКА '+x for x in bad) or 'данные уроков и китайские слова в порядке');raise SystemExit(bool(bad))
