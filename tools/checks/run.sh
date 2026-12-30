@@ -5,8 +5,7 @@
 # Самые тяжёлые, grammar и lessons, стоят почти в конце: рядом с ними остаются только лёгкие.
 cd "$(git rev-parse --show-toplevel)"
 out=$(mktemp -d); site=$out/site/language; mkdir -p "$site/test"
-for d in js css img data audio index.html; do ln -s "$PWD/$d" "$site/$d"; [ $d = audio ] || ln -s "$PWD/$d" "$site/test/$d"; done
-mkdir "$site/test/audio"; ln -s "$PWD/audio/v2" "$site/test/audio/v2"
+for d in js css img data audio index.html; do ln -s "$PWD/$d" "$site/$d"; ln -s "$PWD/$d" "$site/test/$d"; done
 (cd "$out/site"; exec python3 -c "import http.server as h;h.ThreadingHTTPServer.request_queue_size=256;h.ThreadingHTTPServer(('',8124),h.SimpleHTTPRequestHandler).serve_forever()" >/dev/null 2>&1) & server=$!
 trap 'kill $server' EXIT; sleep 1
 [ $# -gt 0 ] || set -- data release theme buttons cards chinese grammar lessons resume phrases

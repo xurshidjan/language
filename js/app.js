@@ -1,6 +1,6 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='16.1';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
-// тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
+const VERSION='16.2';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+// тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс и озвучка у неё свои
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
 // Языки для «Учу». Китайский (js/chinese.js) можно только изучать: приложение и объяснения на него не переведены.
 // Пока он только в тестовой версии
@@ -52,11 +52,10 @@ function say(word,lang=target,done,missing){
   if(player){const old=player;player=null;old.pause()}
   // эти файлы названы с маленькой буквы, а GitHub различает регистр
   const text=word.replace(/ \(.*\)/,'').replace(/^(March|May|Земля|Yer|Dünya)$/,m=>m.toLowerCase());
-  const file=`${encodeURIComponent(fileName(text))}.mp3`,files=TEST?[`audio/v2/${voiceOf(lang)}/${file}`]:[];
-  if(lang!=='zh')files.push(`${TEST?'../':''}audio/${lang}/${file}`);
+  const file=`${encodeURIComponent(fileName(text))}.mp3`,files=[...new Set([voiceOf(lang),lang])].map(l=>`audio/${l}/${file}`);
   playFile(files,done,end=>{if(canSay(lang))speak(text,lang,end);else{end();if(missing)missing()}});
 }
-// Новые голоса пока только в тесте, их записи в audio/v2. Чего там ещё нет, читает прежняя озвучка
+// папка записей: у американского английского своя
 const voiceOf=lang=>lang==='en'&&settings.accent==='american'?'en-US':lang;
 // играет первую запись, которая нашлась; если нет ни одной, вызывает none
 function playFile(files,done,none){

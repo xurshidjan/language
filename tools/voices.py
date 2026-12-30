@@ -1,4 +1,4 @@
-"""Озвучка новыми голосами через Azure Speech: слова audio/v2/<язык>/<слово>.mp3, фразы audio/v2/phrases/<язык>/<id>.mp3.
+"""Озвучка новыми голосами через Azure Speech: слова audio/<язык>/<слово>.mp3, фразы audio/phrases/<язык>/<id>.mp3.
 
 Запуск из папки проекта (нужны numpy и ffmpeg):
   python tools/voices.py try            первый набор слов (20) и первая тема разговорника (20 фраз) для каждого голоса
@@ -20,17 +20,17 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path.insert(0, 'tools')
 from chinese import syllables
 
-# Голоса выбрал пользователь 30.12.2026. Другие настройки голосам не менять: ни стиль, ни температуру
+# Голоса выбрал пользователь 30.12.2026. Всё стандартное: скорость, стиль и температуру не менять
 #          голос                            скорость  стиль
 VOICES = {
-    'zh': ('zh-CN-YunxiNeural', '', ''),
+    'zh': ('zh-CN-Yunfan:DragonHDLatestNeural', '', ''),
     'ru': ('ru-RU-Lev:MAI-Voice-2-Flash', '', ''),
     'tr': ('tr-TR-Ahmet:DragonLatestNeural', '', ''),
     'en': ('en-GB-Ryan:DragonHDLatestNeural', '', ''),
     'en-US': ('en-US-Andrew:DragonHDLatestNeural', '', ''),
-    'uz': ('uz-UZ-SardorNeural', '-15%', ''),  # слова уже есть в audio/uz, записываем только недостающие
+    'uz': ('uz-UZ-SardorNeural', '', ''),
 }
-OUT = 'audio/v2'
+OUT = 'audio'
 LISTS = ['ngsl', 'ngsl-spoken', 'ndl', 'nawl', 'tsl', 'bsl', 'fel', 'ngsl-supplemental']
 RATE = 24000      # отсчётов в секунду
 LOUD = -19        # общая громкость, дБ
@@ -75,8 +75,6 @@ def words(lang, first=None):
                 # «-den» и «… orqali»: чёрточку и многоточие вслух не читаем
                 out.setdefault(file_name(text), (re.sub(r'\s+', ' ', re.sub(r'^-|-$|…', '', text)).strip(), ''))
     out = dict(list(out.items())[:first])
-    if lang == 'uz':  # эти слова Sardor уже читал, они в audio/uz, нужны только недостающие
-        out = {name: x for name, x in out.items() if not os.path.exists(f'audio/uz/{name}.mp3')}
     return out
 
 
@@ -280,7 +278,7 @@ def record(lang, path, text, pinyin, phrase):
     if not CHECK:
         save(path, ask(lang, escape(text)))
         return 1, ''
-    if lang == 'zh':
+    if lang == 'zh' and ':' not in VOICES[lang][0]:  # только обычный голос: Dragon каждый раз читает по-разному, сравнивать нельзя
         parts, a = pinyin_words(text, pinyin), ask(lang, escape(text))
         left = doubtful(text, parts, a)
         if left:

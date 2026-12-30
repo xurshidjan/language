@@ -120,7 +120,7 @@ const sound=async()=>{const p=await open('test/');await p.route('**/audio/**',r=
  settings.auto=false;spoken=[];card();await wait(150);is(!spoken.length&&word(),'звук выключен, а слово звучит');press();await wait(150);is(spoken.length===1,'«Прослушать» без звука');spellGame();spoken=[];press();await wait(150);is(spoken.length===1,'«Прослушать» в игре');voices=[];press();await wait(150);is(note(),'в игре нет сообщения');
  // правильный ответ вслух: карточки не застревают и без голоса
  settings.auto=settings.sayRight=true;settings.listen=false;card();const old=document.querySelector('.word');document.querySelector('.word~button:not(.say)').click();await till(()=>!old.isConnected,'карточка без голоса');return fails});
- if(p.asked.some(x=>/audio\/zh/.test(x)))r.push('запрошена запись, которой нет');say('звук:',r)};
+ say('звук:',r)};
 
 // 7. вид: ничего не шире экрана, не под значками, пиньинь своим шрифтом
 const view=async(w,h,z,n)=>{const p=await open('test/',w,h),r=await p.evaluate(async([z,n,every])=>{native=n;target='zh';settings.scale=z;settings.auto=false;applyTheme();know();menu();await document.fonts.load('1em Pinyin');is(document.fonts.check('1em Pinyin','ни̌ǎ'),'шрифт не загрузился');
