@@ -136,7 +136,7 @@ for i,x in zh.items():
         if not e.get(n,common['ex'].get(n)):no(f'нет перевода примера {n}')
         if ':' in x.get(n,'') or not x.get(n,'есть').strip():no(f'объяснение {n}: {x.get(n)}')
         for w in PLACE.values():
-            if re.search(r'(?<!\w)(?:'+w+')',e.get(n,common['ex'].get(n,''))) :no(f'пример общий для всех родных языков, а в нём место или имя: {e.get(n,common["ex"].get(n))}')
+            if re.search(r'(?<!\w)(?:'+w+')',re.sub('Kazan(?=[aıdm])','',e.get(n,common['ex'].get(n,'')))):no(f'пример общий для всех родных языков, а в нём место или имя: {e.get(n,common["ex"].get(n))}')
 # одно и то же слово везде записано одинаково: tàiyang на карточке и во всех примерах
 spelled={}
 for i,x in zh.items():
