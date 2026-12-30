@@ -4,6 +4,7 @@ bad=[]
 js=open('js/grammar.js',encoding='utf-8').read();block=js[js.index('const LOCAL={'):js.index('const localize')]
 LOCALS={g:{n:dict(re.findall(r"(\w+):'([^']+)'",v)) for n,v in re.findall(r'^  (\w\w):\{(.*?)\}',b,re.M)} for g,b in re.findall(r'(\w\w):\{\n(.*?)\n\}',block,re.S)}
 LOCAL={}  # имена и места изучаемого языка, файл которого проверяется
+MONTHS='Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık'.split()   # в дате по-турецки с большой буквы
 def local(s,no):
     '''В общем тексте на изучаемом языке имена и места только подстановками'''
     for k in re.findall(r'\{(\w+)\}',s):
@@ -11,7 +12,7 @@ def local(s,no):
             if k not in v:no(f'нет подстановки {k} для {n}')
     if re.search(r'\b(London|Paris|Tashkent|Moscow|Istanbul|Turkey|Russia|Uzbekistan|Moskova|Taşkent|İstanbul|Türkiye|Rusya|Özbekistan|Tom|Anna|Ali|dollars?|Москв\w*|Росси\w*|Ташкент\w*|Самарканд\w*|Лондон\w*|Стамбул\w*|Анна|Антон|Toshkent|Samarqand|Moskva|Rossiya|Angliya|Turkiya|Emma|Ayshe)\b',s):no(f'место или имя без подстановки: {s}')
     for m in re.finditer(r"(?<=[\w,] )[*]*([A-ZÇĞİÖŞÜА-ЯЁ][\w’]*)",re.sub(r'\{\w+\}','x',s)):
-        if m[1] not in('I','I’m','I’ll','I’ve','I’d','English','Türkçe','TV','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday','January','February','March','April','May','June','July','August','September','October','November','December'):no(f'«{m[1]}»: имя или место без подстановки: {s}')
+        if m[1].split('’')[0] not in MONTHS and m[1] not in('I','I’m','I’ll','I’ve','I’d','English','Türkçe','TV','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday','January','February','March','April','May','June','July','August','September','October','November','December'):no(f'«{m[1]}»: имя или место без подстановки: {s}')
 def foreign(x,n):
     '''В тексте на родном языке и в правиле не должно быть городов, стран и имён из чужих наборов'''
     other={w for m,v in LOCAL.items() if m!=n for w in v.values()}-set(LOCAL[n].values())
