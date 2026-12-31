@@ -69,7 +69,7 @@ function memoryGame(){
       b.className='face side'+c.side;b.textContent=text;b.lang=c.side?langTag(target):native;b.ariaLabel=null;if(c.side)addPinyin(b,c.word);
       // уменьшаем шрифт, пока слова не поместятся целиком, без переноса посреди слова
       for(let size=18;b.style.fontSize=size+'px',size>1000/settings.scale&&(b.scrollHeight>b.clientHeight||b.scrollWidth>b.clientWidth);)size--;
-      if(c.side&&settings.auto)say(c.word[0]);
+      if(c.side&&settings.auto)say(voiced(c.word));
       if(open.length<2)return;
       moves++;
       if(open[0].word!==open[1].word){clockRow.show();timer=setTimeout(close,MEMORY_SHOW);return}

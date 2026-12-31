@@ -864,7 +864,7 @@
 {"id": 746, "en": "figure", "ru": "цифра", "uz": "raqam", "tr": "rakam", "ipa": "ˈfɪɡə", "level": "A1", "rank": 357, "pos": "n", "cat": "timenum"},
 {"id": 1022, "en": "skill", "ru": "навык", "uz": "ko‘nikma", "tr": "beceri", "ipa": "skɪl", "level": "A1", "rank": 685, "pos": "n", "cat": "town"},
 {"id": 2023, "en": "pocket", "ru": "карман", "uz": "cho‘ntak", "tr": "cep", "ipa": "ˈpɒkɪt", "level": "A2", "rank": 1865, "pos": "n", "cat": "clothes"},
-{"id": 390, "en": "bowl", "ru": "миска", "uz": "kosa", "tr": "kase", "ipa": "bəʊl", "level": "B1", "rank": 2291, "pos": "n", "cat": "food"},
+{"id": 390, "en": "bowl", "ru": "миска", "uz": "kosa", "tr": "kâse", "ipa": "bəʊl", "level": "B1", "rank": 2291, "pos": "n", "cat": "food"},
 {"id": 1085, "en": "below", "ru": "ниже", "uz": "quyida", "tr": "aşağıda", "ipa": "bɪˈləʊ", "level": "A1", "rank": 761, "pos": "d", "cat": "general"},
 {"id": 219, "en": "camera", "ru": "камера", "uz": "kamera", "tr": "kamera", "ipa": "ˈkæmərə", "level": "A2", "rank": 1390, "pos": "n", "cat": "play"},
 {"id": 3806, "en": "whale", "ru": "кит", "uz": "kit", "tr": "balina", "ipa": "weɪl", "level": "B1", "pos": "n", "cat": "animals"},

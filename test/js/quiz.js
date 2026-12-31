@@ -68,8 +68,8 @@ function quizGame(){
     addPinyin(line('b',word,target),pair);const text=line('span',shown,native);
     board.querySelector('.report')?.remove();
     if(TEST)board.append(reportButton(pair,`игра: показано «${shown}»`));
-    if(settings.auto)say(word);
-    onSound=()=>{if(settings.auto)say(word)};
+    if(settings.auto)say(voiced(pair));
+    onSound=()=>{if(settings.auto)say(voiced(pair))};
     answer=yes=>{
       answer=null;
       const ok=yes===truth;

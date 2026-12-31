@@ -250,7 +250,7 @@ function game(){
     chosen[c.side]=old===c?null:c;
     if(old===c)return;
     c.b.className='on';
-    if(c.side&&settings.auto)say(c.word[0]);
+    if(c.side&&settings.auto)say(voiced(c.word));
     const pair=chosen;
     if(!pair[0]||!pair[1])return;
     chosen=[null,null];

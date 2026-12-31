@@ -23,7 +23,7 @@ function spellTask(board,pair,known,onWrong,onDone){
   // у перевода есть другое изученное слово: подсказываем, что нужно не оно
   const other=[...new Set(known.filter(w=>w[1]===right&&w[0]!==word).map(w=>w[0]))];
   if(other.length)add(box,'small','','≠ '+other.join(', ')).lang=langTag(target);
-  const hear=withIcon(add(head,'button','say'),'volume-2');hear.ariaLabel=sayText[native];hear.onclick=()=>{if(at<answer.length)sayNow(word)};
+  const hear=withIcon(add(head,'button','say'),'volume-2');hear.ariaLabel=sayText[native];hear.onclick=()=>{if(at<answer.length)sayNow(voiced(pair))};
   const cells=add(board,'div','cells'),tiles=add(board,'div','tiles');
   cells.lang=tiles.lang=target==='zh'?'zh-Latn':target;
   const places=answer.map(()=>add(cells,'span',''));places[0].className='now';
@@ -40,7 +40,7 @@ function spellTask(board,pair,known,onWrong,onDone){
       }
       b.className='used';places[at].textContent=letter;places[at].className='';
       if(++at<answer.length){places[at].className='now';return}
-      cells.classList.add('ready');if(settings.auto)say(word);onDone(wrong);
+      cells.classList.add('ready');if(settings.auto)say(voiced(pair));onDone(wrong);
     };
   }
 }
