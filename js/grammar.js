@@ -61,11 +61,11 @@ function rich(parent,text){
   return parent;
 }
 async function grammarScreen(){
-  stopAll();const mine=++phraseScreen,book=target;
-  backTo(lessonsScreen,grammarText[native]);app.textContent='';scrollTo(0,0);
+  stopAll();const book=target;app.textContent='';scrollTo(0,0);
+  backTo(lessonsScreen,grammarText[native],grammarScreen);const mine=here;
   if(!grammarRaw[book]){
     let list;try{list=await get(`grammar/${book}.json`)}catch(e){}
-    if(mine!==phraseScreen||!here.back)return;  // пока грузилось, ушли на другой экран
+    if(mine!==here)return;  // пока грузилось, ушли на другой экран
     if(!list){
       withIcon(el('p',grammarOffline[native]),'triangle-alert');
       withIcon(el('button',retryText[native],'start'),'rotate-ccw').onclick=grammarScreen;
@@ -86,7 +86,7 @@ async function grammarScreen(){
 const lessonText={ru:n=>`Урок ${n}`,en:n=>`Lesson ${n}`,uz:n=>`${n}-dars`,tr:n=>`Ders ${n}`};
 const lessonName=x=>lessonText[native](grammarBook[target].findIndex(y=>y.id===x.id)+1);
 function lessonScreen(x){
-  stopAll();phraseScreen++;app.textContent='';scrollTo(0,0);
+  stopAll();app.textContent='';scrollTo(0,0);
   rich(el('h1','','title'),x.title[native]);
   if(TEST){const b=reportButton([x.sample,bare(x.title[native]),x.id],'урок');app.append(b)}
   for(const part of x.rule[native]){

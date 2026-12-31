@@ -1,5 +1,5 @@
 #!/bin/bash
-# Проверки в браузере. Запуск: tools/checks/run.sh [release|data|theme|nav|listen|buttons|cards|chinese|grammar|lessons|resume|phrases …], без слов запускает все.
+# Проверки в браузере. Запуск: tools/checks/run.sh [release|data|theme|nav|back|listen|buttons|cards|chinese|grammar|lessons|resume|phrases …], без слов запускает все.
 # Временный сайт: /language/ обычная версия, /language/test/ тестовая. Снимки экранов кладёт в папку, её путь пишет в конце.
 # Идут по три сразу (JOBS=2 по две): если запустить все вместе, они перегружают машину и падают по времени.
 # Самые тяжёлые, grammar и lessons, стоят почти в конце: рядом с ними остаются только лёгкие.
@@ -9,7 +9,7 @@ for d in js css img data index.html; do ln -s "$PWD/$d" "$site/$d"; ln -s "$PWD/
 ln -s "$PWD/audio" "$site/audio"; mkdir "$site/test/audio"; echo '[]' >"$site/test/audio/list.json"  # записи у теста общие с обычной версией
 (cd "$out/site"; exec python3 -c "import http.server as h;h.ThreadingHTTPServer.request_queue_size=256;h.ThreadingHTTPServer(('',8124),h.SimpleHTTPRequestHandler).serve_forever()" >/dev/null 2>&1) & server=$!
 trap 'kill $server' EXIT; sleep 1
-[ $# -gt 0 ] || set -- data release theme nav listen buttons cards chinese grammar lessons resume phrases
+[ $# -gt 0 ] || set -- data release theme nav back listen buttons cards chinese grammar lessons resume phrases
 bad=0
 one(){ local from=$SECONDS; if [ "$1" = data ]; then python3 tools/checks/data.py; else timeout 100 node "tools/checks/$1.js" "$out"; fi >"$out/$1.txt" 2>&1; local code=$?; echo $((SECONDS-from)) >"$out/$1.time"; echo $code >"$out/$1.code"; }
 for t in "$@"; do

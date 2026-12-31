@@ -2,16 +2,17 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101a33;--ink:#eaf0ff;--card:#1c2a4d;--accent:#7d9fff}}
 :root[data-theme=dark]{color-scheme:dark;--bg:#101a33;--ink:#eaf0ff;--card:#1c2a4d;--accent:#7d9fff}
 /* на полном экране отступаем от чёлки и кнопок Telegram */
-:root{--zoom:1;--H:100vh;--W:100vw;--safe:calc((var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px))/var(--zoom));--top:calc(var(--safe) + 52px);--bottom:calc(max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px))/var(--zoom))}
+:root{--zoom:1;--H:100vh;--W:100vw;--safe:calc((var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px))/var(--zoom));--top:calc(var(--safe) + 52px);--bottom:calc(max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px))/var(--zoom));scroll-padding-top:var(--top)}
 body{margin:0;padding-top:var(--top);background:var(--bg);color:var(--ink);font:18px system-ui,sans-serif}
 main{position:relative;max-width:420px;margin:auto;padding:10px 16px calc(24px + var(--bottom))}
 /* полоса вверху не прокручивается и закрывает место под часами и кнопками Telegram: слева «Назад» с названием экрана, справа значки */
 #bar{position:fixed;top:0;left:0;right:0;z-index:1;box-sizing:border-box;height:var(--top);padding:var(--safe) max(12px,calc(50% - 210px)) 0;display:flex;align-items:center;gap:6px;background:var(--bg)}
-#bar button{flex:none;display:grid;place-items:center;width:38px;height:38px;margin:0;padding:0;color:var(--accent)}
+#bar button{flex:none;display:grid;place-items:center;width:clamp(30px,calc(var(--W)*.13),38px);height:38px;margin:0;padding:0;color:var(--accent)}
 #bar .icon{width:20px;height:20px;margin:0}
 #bar #back{flex:0 1 auto;min-width:0;width:auto;height:44px;padding:0 6px 0 0;display:flex;align-items:center;gap:2px;background:none;font-weight:600;text-align:left}
 #back .icon{flex:none;width:26px;height:26px;margin-left:-6px}
 #back span{min-width:0;max-height:46px;line-height:1.15;overflow:hidden;hyphens:auto;overflow-wrap:break-word}
+#back .whole{hyphens:manual;overflow-wrap:normal}
 #bar #gear{margin-left:auto}
 #bar button:empty{visibility:hidden}
 #gear[aria-pressed=true]{border-color:var(--accent)}
@@ -40,7 +41,7 @@ main>.ok{scroll-margin-bottom:16px}
 .def{padding:4px 16px;border-left:4px solid var(--accent);background:var(--card);border-radius:14px}
 [hidden]{display:none!important}
 mark{background:none;color:var(--accent);font-weight:700}
-.def p{margin:12px 0}
+.def p{margin:12px 0;overflow-wrap:break-word}
 .def .ex{font-weight:600}
 .def .tr{margin-top:-8px;opacity:.75}
 .def .note{font-size:13px;opacity:.75}
@@ -70,6 +71,8 @@ footer p{margin:4px 0;opacity:.75}
 main>button:not(.start)>.icon:first-child,h1 .icon{color:var(--accent)}
 .option{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .option{overflow-wrap:anywhere;hyphens:auto}
+.option:has(>span:last-child){flex-wrap:wrap}  /* значение словом или числом не рвём, а переносим под название */
+.option>span:last-child{margin-left:auto;overflow-wrap:normal;hyphens:manual}
 .option .icon{flex:none;width:1.7em;height:1.7em;opacity:.6}
 .option .on{color:var(--accent);opacity:1}
 .stats{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:13px}

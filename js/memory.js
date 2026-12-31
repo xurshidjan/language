@@ -78,12 +78,13 @@ function memoryGame(){
       if(found<size)return;
       const ms=clockRow.time();clockRow.hold(true);
       later(()=>{
-        gameResult(g,size,memoryScore(moves,ms),[['mouse-pointer-click',`${movesText[native]}: ${moves}`],['timer',`${timeText[native]}: ${clock(ms,true)}`]]);
-        const list=el('ul','','learned');  // все слова игры ещё раз
-        for(const word of words){
-          const li=document.createElement('li'),a=document.createElement('b'),r=document.createElement('span');
-          a.textContent=word[0];a.lang=langTag(target);addPinyin(a,word);r.textContent=word[1];r.lang=native;li.append(a,r);list.append(li);
-        }
+        gameResult(g,size,memoryScore(moves,ms),[['mouse-pointer-click',`${movesText[native]}: ${moves}`],['timer',`${timeText[native]}: ${clock(ms,true)}`]],()=>{
+          const list=el('ul','','learned');  // все слова игры ещё раз
+          for(const word of words){
+            const li=document.createElement('li'),a=document.createElement('b'),r=document.createElement('span');
+            a.textContent=word[0];a.lang=langTag(target);addPinyin(a,word);r.textContent=word[1];r.lang=native;li.append(a,r);list.append(li);
+          }
+        });
       },900);
     };
     board.append(b);

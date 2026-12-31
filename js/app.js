@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='16.10';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='16.11';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 // тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
 if(TEST)document.documentElement.classList.add('test');
@@ -26,25 +26,49 @@ const [backButton,gearButton]=bar.children;
 const panel=document.createElement('main');panel.id='panel';panel.hidden=true;
 document.body.append(bar,panel);
 const backText={ru:'Назад',en:'Back',uz:'Orqaga',tr:'Geri'};
-let here={};  // открытый экран: back куда ведёт «Назад» (у главного пусто), title название, redraw как показать его заново после смены настроек
+// Открытый экран: back куда ведёт «Назад» (у главного пусто), title название,
+// redraw как показать его заново (у игры и упражнений пусто: они начались бы сначала)
+let here={};
+// «Назад» открывает экран на том же месте, где его оставили. Место запоминаем при каждом нажатии.
+// У игры и её настройки, у урока и его упражнений название одно, а места разные
+const places={},placeKey=()=>`${here.title} ${!here.redraw}`;
+app.addEventListener('click',()=>{places[placeKey()]=scrollY},true);
 function backTo(back,title,redraw){
-  here={back,title,redraw};
+  here={title,redraw,back:back&&(()=>{stopAll();back();scrollTo(0,places[placeKey()]||0)})};
   if(!panel.hidden)hidePanel();
-  showBack(back,title);
+  showBack(here.back,title);
 }
+let backAt=-1e3;  // когда нажали «Назад» в прошлый раз
 function showBack(back,title){
   backButton.hidden=!back;backButton.textContent='';
   if(!back)return;
   const text=document.createElement('span');text.textContent=title;
-  backButton.append(icon('chevron-left'),text);backButton.ariaLabel=backButton.title=`${backText[native]}: ${title}`;backButton.onclick=back;
-  // длинное название пишем мельче, чтобы вошло целиком
-  for(let size=18;text.style.fontSize=size+'px',size*settings.scale>1100&&(text.scrollHeight>text.clientHeight+1||text.scrollWidth>text.clientWidth);)size--;
+  backButton.append(icon('chevron-left'),text);backButton.ariaLabel=backButton.title=`${backText[native]}: ${title}`;
+  backButton.onclick=()=>{  // случайное двойное нажатие не уводит на два экрана
+    const now=performance.now();if(now-backAt<300)return;
+    backAt=now;back();
+  };
+  fitBack();
 }
-// Переход дальше через ms. Пока открыты настройки, он ждёт, пока их закроют
+// Длинное название пишем мельче, чтобы вошло целиком. Слова рвём, только если без этого буквы были бы слишком мелкие
+function fitBack(){
+  const text=backButton.querySelector('span');
+  if(!text)return;
+  const fit=min=>{
+    for(let size=18;size*settings.scale>=min*100;size--){
+      text.style.fontSize=size+'px';
+      if(text.scrollHeight<=text.clientHeight+1&&text.scrollWidth<=text.clientWidth)return true;
+    }
+  };
+  text.classList.add('whole');
+  if(!fit(13)){text.classList.remove('whole');fit(11)}
+}
+// Пока открыты настройки, экран под ними ждёт, пока их закроют
 let waiting=null;
-function later(next,ms){
+const whenShown=next=>{if(panel.hidden)next();else waiting=next};
+function later(next,ms){  // переход дальше через ms
   clearTimeout(timer);waiting=null;
-  timer=setTimeout(()=>{if(panel.hidden)next();else waiting=next},ms);
+  timer=setTimeout(()=>whenShown(next),ms);
 }
 const away=()=>document.hidden||!panel.hidden;  // ученик не видит экран: часы в играх стоят
 let native='ru',target='en';
@@ -141,7 +165,7 @@ let settings=load('settings'),progress=load('progress'),stats=load('stats'),word
 for(const o of options)if(!o.values.includes(settings[o.key]))settings[o.key]=o.normal||o.values[0];
 // До 15.6 звук включался в нескольких местах. Был включён хоть в одном, остаётся включённым
 if(!settings.oneSound){settings.auto=[settings.auto,settings.listen,settings.sayRight,settings.memorySound].includes(true);delete settings.memorySound;settings.oneSound=1}
-function applyTheme(){document.documentElement.dataset.theme=settings.theme;applyScale();themeButton();muteButton()}
+function applyTheme(){document.documentElement.dataset.theme=settings.theme;applyScale();themeButton();muteButton();gear()}
 // Кнопка темы вверху справа, одна на все экраны. Показывает тему, которая включится по нажатию; «как в телефоне» есть в настройках
 const themeText={ru:'Сменить тему',en:'Switch theme',uz:'Mavzuni almashtirish',tr:'Temayı değiştir'};
 const systemDark=matchMedia('(prefers-color-scheme:dark)');
@@ -168,9 +192,10 @@ function muteButton(){
 // Масштаб: zoom увеличивает всё сразу, шрифты и кнопки. Размеры экрана для css считаем сами (--H, --W),
 // потому что 100vh внутри zoom разные браузеры понимают по-разному
 function applyScale(){
-  const s=document.documentElement.style,z=settings.scale/100;
+  const s=document.documentElement.style,z=settings.scale/100,h=innerHeight,w=innerWidth;  // размеры до смены масштаба: потом страница может на миг расползтись
   s.zoom=z;s.setProperty('--zoom',z);
-  s.setProperty('--H',innerHeight/z+'px');s.setProperty('--W',innerWidth/z+'px');
+  s.setProperty('--H',h/z+'px');s.setProperty('--W',w/z+'px');
+  fitBack();
 }
 addEventListener('resize',applyScale);
 const accentText={british:{ru:'британский',en:'British',uz:'britancha',tr:'İngiliz'},american:{ru:'американский',en:'American',uz:'amerikancha',tr:'Amerikan'}};
@@ -197,11 +222,10 @@ function hidePanel(){
 function closeSettings(){
   const {settings:old,auto,y,wiped}=before,next=waiting;
   if(wiped){menu();return}  // прогресс сброшен: прежний экран показывает старые числа
-  hidePanel();waiting=null;showBack(here.back,here.title);
-  if(next)next();
-  else if(here.redraw&&choices()!==old)here.redraw();
+  hidePanel();waiting=null;showBack(here.back,here.title);scrollTo(0,y);
+  if(next)next();  // следующая карточка сама откроется с начала
+  else if(here.redraw&&choices()!==old){here.redraw();scrollTo(0,y)}
   else if(settings.auto!==auto)onSound?.();
-  scrollTo(0,y);
 }
 function settingsScreen(){
   if(panel.hidden)openPanel();
@@ -314,8 +338,8 @@ const wordsText={ru:'Слова',en:'Words',uz:'So‘zlar',tr:'Kelimeler'};
 function wordsScreen(){
   stopAll();
   app.textContent='';scrollTo(0,0);
-  continueButton();
-  reviewButton();
+  continueButton(wordsScreen);
+  reviewButton(false,wordsScreen);
   named('button','📚').onclick=projectScreen;
   gamesButton();
   if(TEST)reportsButton();
@@ -324,13 +348,13 @@ function wordsScreen(){
 }
 // inGame: ошибки, которые исправляются как в игре (набор букв, вставка), их повтор в «Мини-играх»;
 // ошибки с выбором перевода повторяются в разделе «Слова»
-function reviewButton(inGame=false){
+function reviewButton(inGame,from){
   const due=dueWords(inGame);
-  if(due.length)withIcon(el('button',`${reviewText[native]} · ${due.length}`),'rotate-ccw').onclick=()=>review(due,inGame);
+  if(due.length)withIcon(el('button',`${reviewText[native]} · ${due.length}`),'rotate-ccw').onclick=()=>review(due,inGame,from);
 }
-function continueButton(){
+function continueButton(from){
   const next=nextPart();
-  if(next)withIcon(el('button',`${go[native]}: ${nameOf(next)}`),'play').onclick=()=>start(next);
+  if(next)withIcon(el('button',`${go[native]}: ${nameOf(next)}`),'play').onclick=()=>start(next,from);
 }
 // раздел и набор, а у прерванного ещё сколько слов осталось
 const nameOf=part=>`${sections[part.name]} · ${part.label}${pausedOf(part.key)?` · ${leftOf(part.key)}`:''}`;
@@ -338,19 +362,19 @@ function projectScreen(){
   app.textContent='';scrollTo(0,0);
   bookLine('📚');
   for(const name of order)if(wordsOf(name).length)named('button',name).onclick=()=>levelsScreen(name);
-  backTo(wordsScreen,titleOf('📚'));
+  backTo(wordsScreen,titleOf('📚'),projectScreen);
   el('p','NGSL, NAWL © Browne, Culligan & Phillips. NGSL-Spoken, NDL, TSL, BSL, FEL © Browne & Culligan. newgeneralservicelist.com. CC BY-SA 4.0. NAWL, FEL: wordfreq © Robyn Speer, CC BY-SA 4.0').style.cssText='font-size:12px;text-align:center;opacity:.7';
 }
 // Главный экран: новые разделы бота добавляйте рядом с кнопкой «Слова»
 function menu(){
   stopAll();
-  app.textContent='';backTo();themeButton();muteButton();gear();
+  app.textContent='';scrollTo(0,0);backTo();themeButton();muteButton();gear();
   const pair=el('div','','languages');  // два языка в один ряд
   picker(pair,{ru:"Мой язык",en:"My language",uz:"Mening tilim",tr:"Dilim"}[native],native,v=>{if(v===target)target=native;native=v;menu()},langs);
   picker(pair,{ru:"Учу",en:"Learning",uz:"O‘rganaman",tr:"Öğreniyorum"}[native],target,v=>{
     const learn=()=>{if(v===native)native=langs[target]?target:v==='en'?'ru':'en';target=v;menu()};
     // пока загружались китайские слова, могли выбрать другое или уйти с экрана
-    if(v==='zh')loadChinese().then(()=>{if(pair.isConnected)learn()},()=>notice(offlineText[native]));else learn();
+    if(v==='zh')loadChinese().then(()=>{if(pair.isConnected)whenShown(learn)},()=>notice(offlineText[native]));else learn();
   },studied);
   try{localStorage[DISK+'native']=native;localStorage[DISK+'target']=target}catch(e){}
   if(target==='zh')document.fonts?.load('1em Pinyin');  // шрифт для пиньиня заранее, чтобы на карточке буквы не прыгали
@@ -468,13 +492,16 @@ function dueWords(inGame){
   const byId=allPairs();
   return ids.filter(id=>byId.has(id)).map(id=>byId.get(id));
 }
-let reviewHome=wordsScreen;  // куда вернуться из повторения
-function review(due,inGame){
-  current=topic='';reviewHome=inGame?gamesScreen:wordsScreen;
-  const words=due.slice(0,settings.size);total=words.length;scrollTo(0,0);
+// Экран, с которого открыли карточки: туда ведёт «Назад» и из карточек, и с итога.
+// Следующие карточки и повтор открываются с итога, поэтому from у них пустой и экран остаётся прежним
+let cardsFrom=wordsScreen;
+let cardsName='';  // название открытого набора
+let likeGame=false;  // повторяем ошибки из игры, тем же способом
+function review(due,inGame,from=cardsFrom){
+  current=topic=cardsName='';cardsFrom=from;likeGame=inGame;
+  const words=due.slice(0,settings.size);total=words.length;
   play([...allPairs().values()],mix(words),0,0);
 }
-let group;  // открытая группа (часть речи или категория)
 let current='';  // открытый раздел; пусто во время повторения ошибок
 function partsOf(name){
   if(settings.sort!=='freq')return groupsOf(name).flatMap(g=>g.parts);
@@ -502,7 +529,7 @@ function groupsOf(name){
     const label=GROUPS[by][id][native],parts=[];
     // неверные варианты берём из той же группы, а если она слишком мала, из всего раздела
     const pool=new Set(words.map(w=>w[1])).size<6?all.map(w=>w.pair):words;
-    for(let p=0;p*n<words.length;p++)parts.push({name,group:id,pool,words:words.slice(p*n,p*n+n),
+    for(let p=0;p*n<words.length;p++)parts.push({name,pool,words:words.slice(p*n,p*n+n),
       key:`${target}${name}@${by}:${id}${p?'#'+p:''}${n===20?'':':'+n}`,
       label:label+(words.length>n?` · ${p+1}`:'')});
     return {id,label,count:words.length,parts};
@@ -535,9 +562,8 @@ function partsWith(sort,size,name){
   try{Object.assign(settings,{sort,size});return partsOf(name)}finally{Object.assign(settings,old)}
 }
 const sortOf=key=>key.match(/@(\w+):/)?.[1]||'freq',sizeOf=key=>+(key.match(/:(\d+)$/)?.[1]||20);
-function start(part,y=scrollY){
-  listY=y;scrollTo(0,0);
-  current=part.name;group=part.group;topic=part.key;total=part.words.length;
+function start(part,from=cardsFrom){
+  cardsFrom=from;cardsName=part.label;current=part.name;topic=part.key;total=part.words.length;
   try{localStorage[DISK+'last']=part.name}catch(e){}
   const id=native+'>'+topic,byId=new Map(part.words.map(w=>[w[2],w])),old=paused[id];
   // если набор с тех пор изменился (другие слова), начинаем его заново
@@ -609,7 +635,6 @@ const noGender={
   en:{uz:'Uzbek has no gender: “he” and “she” are the same word, u.',tr:'Turkish has no gender: “he” and “she” are the same word, o.'}
 };
 const heShe=/^\*?(Он|Она|He|She)\*? (?!\/)/;
-let listY=0;  // место в списке частей, чтобы вернуться к нему после карточек
 // кнопки порядка над наборами
 function sortButtons(name){
   const row=el('div','','sorts');
@@ -621,36 +646,33 @@ function sortButtons(name){
   }
 }
 // экран раздела; id: открыть одну группу
-function levelsScreen(name,y=0,id){
-  app.textContent='';
-  const all=settings.sort==='freq'?[]:groupsOf(name),one=all.find(g=>g.id===id&&g.parts.length>1);
+function levelsScreen(name,id){
+  app.textContent='';scrollTo(0,0);
+  const all=settings.sort==='freq'?[]:groupsOf(name),one=all.find(g=>g.id===id&&g.parts.length>1),again=()=>levelsScreen(name,id);
   if(one){
     el('p',`${amountText[native]}: ${one.count}`,'about');
-    partButtons(one.parts);
-    backTo(()=>levelsScreen(name,groupsY),one.label,()=>levelsScreen(name,0,id));
-    scrollTo(0,y);return;
+    partButtons(one.parts,again);
+    backTo(()=>levelsScreen(name),one.label,again);return;
   }
   bookLine(name);sortButtons(name);
-  if(settings.sort==='freq')partButtons(partsOf(name));
+  if(settings.sort==='freq')partButtons(partsOf(name),again);
   for(const g of all){
-    if(g.parts.length===1){partButtons(g.parts);continue}
+    if(g.parts.length===1){partButtons(g.parts,again);continue}
     const b=el('button',g.label),row=document.createElement('small');
     row.className='stats';
     row.textContent=`${amountText[native]}: ${g.count} · ${doneText[native]}: ${g.parts.filter(p=>progress[p.key]!==undefined).length}/${g.parts.length}`;
-    b.append(row);b.onclick=()=>{groupsY=scrollY;levelsScreen(name,0,g.id)};
+    b.append(row);b.onclick=()=>levelsScreen(name,g.id);
   }
-  backTo(projectScreen,titleOf(name),()=>levelsScreen(name));
-  scrollTo(0,y);
+  backTo(projectScreen,titleOf(name),again);
 }
-let groupsY=0;  // место в списке групп
-function partButtons(parts){
+function partButtons(parts,from){
   for(const part of parts){
     const best=progress[part.key],done=best===undefined?best:Math.min(best,part.words.length);
     const b=el('button',part.label+(done===undefined?` · ${part.words.length}`:` · ${done}/${part.words.length}`));
     const row=document.createElement('small');
     showStats(row,statOf(part.key,part.words.length));
     if(pausedOf(part.key)&&!pausedOf(part.key).fresh){const x=document.createElement('span');x.className='left';x.textContent=leftOf(part.key);row.append(withIcon(x,'play'))}
-    b.append(row);b.onclick=()=>start(part);
+    b.append(row);b.onclick=()=>start(part,from);
   }
 }
 const nextCardsText={ru:'Следующие карточки',en:'Next cards',uz:'Keyingi kartochkalar',tr:'Sonraki kartlar'};
@@ -665,23 +687,31 @@ function cardsResult(score,mistakes){
     const button=(text,name,part)=>{
       if(!part)return;
       const b=el('button','','named'),words=document.createElement('span'),small=document.createElement('small');
-      small.textContent=nameOf(part);words.append(text,small);b.append(icon(name),words);b.onclick=()=>start(part,listY);
+      small.textContent=nameOf(part);words.append(text,small);b.append(icon(name),words);b.onclick=()=>start(part);
     };
     button(nextCardsText[native],'arrow-right',list[i+1]||nextPart());  // в разделе это последние: то же, что предлагает «Продолжить»
     button(repeatText[native],'rotate-ccw',list[i]);
   }else{
-    const inGame=reviewHome===gamesScreen;
-    reviewButton(inGame);if(!inGame)continueButton();
+    reviewButton(likeGame);if(!likeGame)continueButton();
   }
-  backTo(current?wordsScreen:reviewHome,cardsTitle());
+  backTo(cardsFrom,cardsTitle());
 }
-// как называется открытый набор
-const cardsTitle=()=>current?partsWith(sortOf(topic),sizeOf(topic),current).find(p=>p.key===topic)?.label||titleOf(current):reviewText[native];
+const cardsTitle=()=>current?cardsName||titleOf(current):reviewText[native];
+// Самое длинное слово должно поместиться в строку целиком: если не помещается, пишем мельче. taken: сколько места занято по бокам
+const ruler=document.createElement('canvas').getContext('2d');
+function wholeWord(e,text,taken,weight=400){
+  // ширина слова при буквах в 1px. У шрифта айфона мелкие буквы шире крупных, поэтому меряем и те, и другие
+  const width=Math.max(...[12,100].map(size=>{
+    ruler.font=`${weight} ${size}px system-ui,sans-serif`;
+    return Math.max(...text.split(/[\s-]+/).map(x=>ruler.measureText(x).width))/size;
+  }));
+  e.style.fontSize=`min(1em,calc((min(var(--W),420px) - ${taken}px)/${width.toFixed(2)}))`;
+}
 function play(all,queue,score,mistakes){
-  app.textContent='';onSound=null;
+  app.textContent='';scrollTo(0,0);onSound=null;
   if(!queue.length){cardsResult(score,mistakes);return}
   const [word,right,id,repeat]=queue[0],zh=target==='zh',heard=voiced(queue[0]);
-  backTo(()=>{stopAll();if(current)levelsScreen(current,listY,group);else reviewHome()},cardsTitle());
+  backTo(cardsFrom,cardsTitle());
   withIcon(el('p',String(queue.length)),'layers');
   if(!current&&errors[target]?.[id]?.s){  // слово из «Собери слово»: повторяем набором букв
     const board=el('div','','spell');
@@ -711,9 +741,7 @@ function play(all,queue,score,mistakes){
   const wordRow=el('div','','word'),wordBox=document.createElement('span');
   if(listen)wordBox.append(icon('headphones'));else wordBox.textContent=word;wordRow.append(wordBox);
   if(zh){wordRow.classList.add('zh');wordBox.lang=langTag(target)}
-  // самое длинное слово должно поместиться в строку: место на экране делим на число букв
-  const longest=Math.max(...word.split(/[\s-]+/).map(x=>x.length));
-  if(longest>(zh?4:5))wordBox.style.fontSize=`min(1em,calc((var(--W) - 32px)/${longest}/${zh?1:.62}))`;
+  wholeWord(wordBox,word,34,zh?500:700);
   let go_on=null,held=false;  // go_on: переход дальше, появляется после ответа
   if(target==='en'&&settings.ipa){const i=en.indexOf(word);hints.push(el('p','['+ipa[i]+']','ipa'))}
   if(zh&&settings.ipa){  // пиньинь и примерное звучание буквами родного языка
@@ -740,6 +768,7 @@ function play(all,queue,score,mistakes){
     line(info.ex[native],native,'tr');
     const note=noGender[native]?.[target];
     if(note&&heShe.test(info.ex[native]))line(note,native,'note');
+    for(const p of box.querySelectorAll('p:not(.py,.note)'))if(p.lang!==langTag('zh'))wholeWord(p,p.textContent,70,700);
   };
   // После ответа: значок подробностей у правого края в ряду со счётчиками, «Продолжить» круглая кнопка справа под большим пальцем
   const details=document.createElement('button'),more=document.createElement('button');
@@ -769,7 +798,7 @@ function play(all,queue,score,mistakes){
   const sound=w=>sounds.get(w)||w.replace(/ \(.*\)/,'').toLowerCase();
   const alike=new Set(listen?all.filter(w=>sound(w[0])===sound(word)).map(w=>w[1]):[]);
   const others=mix([...new Set(all.map(w=>w[1]))].filter(t=>!isRight(word,t)&&!alike.has(t))).slice(0,3);
-  const buttons=mix([right,...others]).map(t=>{const b=el('button',t);b.onclick=()=>answer(b,t);return b});
+  const buttons=mix([right,...others]).map(t=>{const b=el('button',t);wholeWord(b,t,70);b.onclick=()=>answer(b,t);return b});
   here.redraw=()=>play(all,queue,score,mistakes);  // пока не ответили, новые настройки видны сразу
   function answer(b,t){
     here.redraw=null;
@@ -791,14 +820,18 @@ function play(all,queue,score,mistakes){
     }
     const next=go_on=()=>{if(!held)play(all,rest,newScore,newMistakes)};
     ready.then(()=>{if(info&&counter.isConnected)counter.append(details)});  // подробности могут ещё загружаться
-    buttons.find(x=>x.className==='ok').scrollIntoView({block:'nearest'});  // на маленьком экране верный ответ бывает ниже края
+    const seen=()=>buttons.find(x=>x.className==='ok').scrollIntoView({block:'nearest'});  // на маленьком экране верный ответ бывает ниже края
+    seen();
     if(settings.explain){
       showMore();
       // длинный ответ не прячется под круглой кнопкой
       const c=more.getBoundingClientRect(),text=document.createRange();
-      for(const _ of buttons)for(const x of buttons){  // ответ стал выше и сдвинул соседние: смотрим их снова
-        text.selectNodeContents(x);
-        if([...text.getClientRects()].some(q=>q.right>c.left&&q.bottom>c.top&&q.top<c.bottom))x.style.paddingRight='84px';
+      for(const _ of buttons){  // ответ стал выше и сдвинул соседние: смотрим их снова
+        for(const x of buttons){
+          text.selectNodeContents(x);
+          if([...text.getClientRects()].some(q=>q.right>c.left&&q.bottom>c.top&&q.top<c.bottom)){x.style.paddingRight='84px';wholeWord(x,x.textContent,138)}
+        }
+        seen();
       }
     }
     const pause=good?(listen?1200:600):(listen?2000:1500);
@@ -852,7 +885,7 @@ Promise.all([...Object.values(FILES).map(get),target==='zh'&&loadChinese(),TEST&
       for(const k in w.syn||{})syn[k+w[k]]=w.syn[k];
     }
   });
-  menu();showNews(returning);
+  whenShown(()=>{menu();showNews(returning)});
 }).catch(e=>{
   console.error(e);app.textContent='';
   withIcon(el('p',offlineText[native]),'triangle-alert');

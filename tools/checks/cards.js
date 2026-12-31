@@ -25,14 +25,14 @@ const finish=async u=>say((u||'обычная')+' конец карточек:',
   settings.sort=sort==='freq'?'pos':'freq';settings.size=40;app.textContent='';cardsResult(n-2,2);
   if(parts[1]){is(byText('Следующие карточки')?.innerText.includes(parts[1].label),`следующий ${sort}: `+byText('Следующие карточки')?.innerText);tap('Следующие карточки');is(topic===parts[1].key&&document.querySelector('.word'),'открылся не следующий '+topic);
    await pass();is(title(),'второй набор не закончился')}
-  settings.sort=sort;settings.size=size;start(parts[0]);await pass();tap('Повторить');is(topic===parts[0].key&&document.querySelector('.word')&&app.querySelector('p').textContent.trim()===String(n),`повтор ${sort}: ${topic} ${app.querySelector('p').textContent}`);
-  document.getElementById('back').click();is(byText(parts[0].label.replace(/.* · /,''))&&!document.querySelector('.word'),'назад с карточки ведёт не к наборам: '+app.innerText.slice(0,80))}
+  settings.sort=sort;settings.size=size;start(parts[0],()=>levelsScreen('📅'));await pass();tap('Повторить');is(topic===parts[0].key&&document.querySelector('.word')&&app.querySelector('p').textContent.trim()===String(n),`повтор ${sort}: ${topic} ${app.querySelector('p').textContent}`);
+  document.getElementById('back').click();is(here.title===titleOf('📅')&&!document.querySelector('.word'),'назад с карточки ведёт не к наборам: '+here.title)}
  // последний набор раздела: дальше то, что предлагает «Продолжить»
  settings.sort='freq';settings.size=20;paused={};const list=partsOf('📅'),last=list.at(-1);start(last);await pass();const next=nextPart();
  is(next&&next.key!==last.key&&byText('Следующие карточки')?.innerText.includes(next.label),'после последнего '+byText('Следующие карточки')?.innerText);
  // прерванный следующий набор продолжается с того же места
  start(list[0]);const two=list[1]||partsOf('📘')[1];start(partsOf('📘')[1]);const q=paused[native+'>'+topic];document.querySelector('.word~button:not(.say,.onward)').click();await wait(60);const left=paused[native+'>'+topic].q.length;stopAll();
- levelsScreen('📘');scrollTo(0,600);start(partsOf('📘')[0]);await pass();is(byText('Следующие карточки').innerText.includes(`осталось: ${left}`),'не видно, что набор прерван: '+byText('Следующие карточки').innerText);tap('Следующие карточки');is(app.querySelector('p').textContent.trim()===String(left),'прерванный набор начат заново');document.getElementById('back').click();is(scrollY===600,'список наборов не на том же месте '+scrollY);
+ levelsScreen('📘');scrollTo(0,600);app.querySelector('button:has(.stats)').click();await pass();is(byText('Следующие карточки').innerText.includes(`осталось: ${left}`),'не видно, что набор прерван: '+byText('Следующие карточки').innerText);tap('Следующие карточки');is(app.querySelector('p').textContent.trim()===String(left),'прерванный набор начат заново');document.getElementById('back').click();is(scrollY===600,'список наборов не на том же месте '+scrollY);
  for(const n in langs){native=n;target=n==='en'?'ru':'en';current='📘';topic=partsOf('📘')[0].key;app.textContent='';total=20;cardsResult(20,0);is(app.querySelectorAll('button').length===2&&!app.innerText.includes('undefined'),'кнопки '+n+' '+app.innerText)}
  // после повторения ошибок: сколько осталось и «Продолжить»
  native='ru';target='en';current='';errors.en={};const ws=[...allPairs().values()].slice(0,3);for(const w of ws)remember(w[2],false);wordsScreen();tap('Повторить ошибки');

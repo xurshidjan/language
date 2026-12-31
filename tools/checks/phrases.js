@@ -23,7 +23,7 @@ const flow=async()=>{const p=await open(360,740),r=[],is=(ok,t)=>{if(!ok)r.push(
  // запись есть: играет она; записи нет: сообщение
  const file=p.waitForResponse(/audio\/phrases\/en\/pharmacy-01\.mp3/);await p.click('.rows button[title="Послушать"] >> nth=0');is((await file).ok(),'записи нет');await p.waitForTimeout(400);is(!await p.locator('.notice').count(),'сообщение при готовой записи');
  await p.route('**/audio/**',r=>r.abort());await p.click('.rows button[title="Послушать"] >> nth=1');await p.waitForSelector('.notice');is((await p.textContent('.notice')).includes('позже'),'нет сообщения про озвучку');
- await p.click('#back');is(await p.evaluate(()=>scrollY)>100,'прокрутка не вернулась');await p.click('button:has-text("Избранное")');is(await p.locator('.rows li').count()===1,'избранное');await p.click('#back');
+ await p.click('#back');is(await p.evaluate(()=>scrollY)>100,'прокрутка не вернулась');await p.click('button:has-text("Избранное")');is(await p.locator('.rows li').count()===1,'избранное');await p.waitForTimeout(320);await p.click('#back');
  for(const [q,least] of[['стоит',20],['how much',30],['билет',10],['ъъъ',0]]){await p.fill('.find',q);const n=await p.locator('.rows li').count();is(least?n>=least:!n,`поиск «${q}»: ${n}`)}
  // голос телефона читает фразу без окончания в скобках
  r.push(...await p.evaluate(async()=>{voices=[{lang:'ru-RU'},{lang:'en-US'}];native='en';target='ru';await phrasesScreen();const x=allPhrases().filter(x=>/\(/.test(x.ru));is(x.length>30,'фраз со скобками '+x.length);

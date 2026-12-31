@@ -134,7 +134,7 @@ const view=async(u,w,h,z,n)=>{const p=await open(u,w,h),r=await p.evaluate(async
  // самые длинные: каждая карточка с объяснением и каждый пример с пропуском
  const pool=[...allPairs().values()],long=new Set();for(const w of pool)w.info=await explain(w[2]);
  for(const size of [w=>w[0],w=>pinyinOf(w[2]),w=>w[1],w=>w.info.ex.zh,w=>w.info.ex.py,w=>w.info.ex[n],w=>w.info[n]||''])[...pool].sort((a,b)=>size(b).length-size(a).length).slice(0,14).forEach(w=>long.add(w));
- for(const x of every?pool:long){current='📘';group=undefined;topic='';play(pool,[x],0,0);look('карточка '+x[0]);await explain(x[2]);await wait(0);const right=x[1];[...app.querySelectorAll('.word~button:not(.onward)')].find(k=>k.textContent===right).click();await wait(0);scrollTo(0,0);look('ответ '+x[0]);document.querySelector('.stats .info').click();look('объяснение '+x[0]);stopAll();
+ for(const x of every?pool:long){current='📘';topic='';play(pool,[x],0,0);look('карточка '+x[0]);await explain(x[2]);await wait(0);const right=x[1];[...app.querySelectorAll('.word~button:not(.onward)')].find(k=>k.textContent===right).click();await wait(0);scrollTo(0,0);look('ответ '+x[0]);document.querySelector('.stats .info').click();look('объяснение '+x[0]);stopAll();
   app.textContent='';withIcon(el('p','1'),'layers');const board=el('div','','spell fill');await fillTask(board,x,pool,()=>()=>{});look('вставь '+x[0]);[...app.querySelectorAll('.choices button')].find(k=>k.firstChild.textContent!==x[0]).click();look('вставь, ошибка '+x[0])}
  return fails},[z,n,process.env.WORDS]);say(`${u}вид ${w}×${h} ${z}% ${n}:`,r)};
 const parts=process.env.PARTS;if(parts){await Promise.all(eval(`[${parts}]`));await b.close();process.exit(bad)}

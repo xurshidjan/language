@@ -80,8 +80,8 @@ function gamesScreen(){
   if(ready.includes(false)){
     el('p',howText[native](Math.min(...Object.values(GAMES).filter((g,i)=>!ready[i]).map(needOf))),'hint');
   }
-  reviewButton(true);
-  backTo(wordsScreen,gamesText[native]);
+  reviewButton(true,gamesScreen);
+  backTo(wordsScreen,gamesText[native],gamesScreen);
 }
 // Лучшие результаты: best['игра@родной>изучаемый'][сколько слов было в игре]=[миллисекунды], от лучшего к худшему;
 // у игр на очки best[...][секунд в игре]=[очки]
@@ -137,7 +137,7 @@ function gameSetup(g=GAMES.pairs){
   if(g.note)el('p',g.note[native],'hint');
   const b=withIcon(el('button',startText[native],'start'),'play');b.onclick=g.play;
   showBest(g,size);
-  backTo(gamesScreen,g.name[native]);
+  backTo(gamesScreen,g.name[native],()=>gameSetup(g));
 }
 // Верхняя строка игры. values(мс от начала)=[[значок, класс, число, что это]]. board: пока он на экране, часы идут
 function gameStatus(status,board,values,onTick){
@@ -175,8 +175,8 @@ function gameStatus(status,board,values,onTick){
 const raceStatus=(ms,left,mistakes)=>[['timer','time',clock(ms)],['layers','',left],['x','no',mistakes,statText[native][2]]];
 const timeResult=(g,size,mistakes,ms)=>gameResult(g,size,Math.round(ms),[
   ['check',`${g.found[native]}: ${size}`],['x',`${statText[native][2]}: ${mistakes}`],['timer',`${timeText[native]}: ${clock(ms,true)}`]]);
-// Итог игры. key: число слов или секунд, value: время в мс или очки, lines: строки итога [[значок, текст]]
-function gameResult(g,key,value,lines){
+// Итог игры. key: число слов или секунд, value: время в мс или очки, lines: строки итога [[значок, текст]], more: что ещё показать внизу
+function gameResult(g,key,value,lines,more){
   const old=bestTimes(g,key),pair=bestKey(g);
   let place=-1;
   if(!g.score||value>0){  // ноль очков в лучшие не записываем
@@ -184,14 +184,19 @@ function gameResult(g,key,value,lines){
     old.splice(place,0,value);
     (best[pair]=best[pair]||{})[key]=old.slice(0,TOP);store('best',best);
   }
-  app.textContent='';scrollTo(0,0);
-  withIcon(el('h1','','win'),'award').setAttribute('aria-label','OK');
-  for(const [name,text] of lines)withIcon(el('p',text),name);
-  if(!place&&old.length>1)withIcon(el('p',recordText[native],'record'),'award');
-  // «Повторить» сразу начинает игру с теми же настройками, «Назад» ведёт к настройкам
-  if(g.words().length>=needOf(g))withIcon(el('button',againText[native]),'rotate-ccw').onclick=g.play;
-  reviewButton(!!g.replay);  // исправить ошибки этой игры
-  showBest(g,key,place);
+  const show=()=>{
+    app.textContent='';scrollTo(0,0);
+    withIcon(el('h1','','win'),'award').setAttribute('aria-label','OK');
+    for(const [name,text] of lines)withIcon(el('p',text),name);
+    if(!place&&old.length>1)withIcon(el('p',recordText[native],'record'),'award');
+    // «Повторить» сразу начинает игру с теми же настройками, «Назад» ведёт к настройкам
+    if(g.words().length>=needOf(g))withIcon(el('button',againText[native]),'rotate-ccw').onclick=g.play;
+    reviewButton(!!g.replay,show);  // исправить ошибки этой игры, «Назад» оттуда ведёт сюда же
+    showBest(g,key,place);
+    more?.();
+    backTo(()=>gameSetup(g),g.name[native]);
+  };
+  show();
 }
 function game(){
   stopAll();app.textContent='';scrollTo(0,0);
