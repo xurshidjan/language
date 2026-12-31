@@ -20,11 +20,11 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path.insert(0, 'tools')
 from chinese import syllables
 
-# Голоса выбрал пользователь 30.12.2026. Всё стандартное: скорость, стиль и температуру не менять
+# Голоса выбрал пользователь 31.12.2026. Всё стандартное: скорость, стиль и температуру не менять
 #          голос                            скорость  стиль
 VOICES = {
-    'zh': ('zh-CN-Yunfan:DragonHDLatestNeural', '', ''),
-    'ru': ('ru-RU-Lev:MAI-Voice-2-Flash', '', ''),
+    'zh': ('zh-CN-YunxiNeural', '', ''),
+    'ru': ('ru-RU-DmitryNeural', '', ''),
     'tr': ('tr-TR-Ahmet:DragonLatestNeural', '', ''),
     'en': ('en-GB-Ryan:DragonHDLatestNeural', '', ''),
     'en-US': ('en-US-Andrew:DragonHDLatestNeural', '', ''),
