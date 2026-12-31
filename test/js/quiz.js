@@ -92,5 +92,5 @@ function quizGame(){
       gameResult(g,seconds,points,[['award',`${pointsText[native]}: ${points}`],['check',`${rightText[native]}: ${good}`],['x',`${statText[native][2]}: ${mistakes}`]]);
     });
   next();
-  backTo(()=>{stopAll();gameSetup(g)},g.name[native]);
+  backTo(()=>gameSetup(g),g.name[native]);
 }

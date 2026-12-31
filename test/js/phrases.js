@@ -1,5 +1,5 @@
 // Раздел «Уроки», пока только для тестовой версии: внутри «Грамматика» (js/grammar.js) и «Разговорник».
-// data/phrases.json: группы [{id,name:{ru,en,uz,tr},themes:[{id,icon,name,items:[{id,en,ru,uz,tr}]}]}]. id фразы не менять:
+// data/phrases.json: группы [{id,icon,name:{ru,en,uz,tr},themes:[{id,icon,name,items:[{id,en,ru,uz,tr}]}]}]. id фразы не менять:
 // по нему хранится избранное и называется файл озвучки audio/phrases/<язык>/<id>.mp3
 // Китайский в отдельном файле data/phrases-zh.json: {id: {zh, py}}, он загружается, только когда его учат. Нескольких фраз там нет,
 // потому что по-китайски так не говорят, и в списке их тоже нет. У группы с only:'zh' фразы только для тех, кто учит китайский
@@ -13,23 +13,34 @@ const findText={ru:'Найти фразу',en:'Find a phrase',uz:'Iborani topish
 const nothingText={ru:'Ничего не найдено.',en:'Nothing found.',uz:'Hech narsa topilmadi.',tr:'Sonuç bulunamadı.'};
 const listenText={ru:'Послушать',en:'Listen',uz:'Tinglash',tr:'Dinle'};
 const phraseOffline={ru:'Не удалось загрузить фразы. Проверьте интернет.',en:'Could not load the phrases. Check your connection.',uz:'Iboralarni yuklab bo‘lmadi. Internetni tekshiring.',tr:'İfadeler yüklenemedi. İnternetinizi kontrol edin.'};
-let phraseRaw=null,phraseZh=null,phraseBook=null,phraseFor='',phraseFind='',phraseY=0,phraseScreen=0;
+let phraseRaw=null,phraseZh=null,phraseBook=null,phraseFor='',phraseFind='';
+const phraseOpen=new Set();  // id развёрнутых групп тем: сначала все свёрнуты, а после «Назад» из темы её группа остаётся открытой
 let phraseFav=load('phrases');  // {id фразы:1}, для всех языков одно
+const sectionsAmount={ru:'Разделов',en:'Sections',uz:'Bo‘limlar',tr:'Bölüm'};
 const themesAmount={ru:'Тем',en:'Topics',uz:'Mavzular',tr:'Konu'};
-// сколько тем и фраз в разговорнике: чтобы главный экран не загружал сам файл. Менять вместе с ним
+// сколько тем и фраз в разговорнике: чтобы экран «Уроки» не загружал сам файл. Менять вместе с ним
 const PHRASE_COUNT={all:[93,1615],zh:[98,1689]};
-function lessonsButton(){  // такая же, как «Слова»
-  const head=el('h1',''),b=document.createElement('button'),text=document.createElement('span'),n=document.createElement('small');
-  b.className='named';text.textContent=lessonsText[native];
-  const [themes,phrases]=PHRASE_COUNT[target]||PHRASE_COUNT.all;
-  n.textContent=`${themesAmount[native]}: ${themes} · ${phraseAmount[native]}: ${phrases}`;
-  text.append(n);b.append(icon('graduation-cap'),text);b.onclick=lessonsScreen;head.append(b);
+const amount=(name,n)=>`${name[native]}:\u00a0${n}`;  // число не отрывается от слова
+const phraseLine=(themes,phrases)=>`${amount(themesAmount,themes)} · ${amount(phraseAmount,phrases)}`;
+// кнопка: значок, название и мелкая строка под ним
+function lineButton(name,iconName,line){
+  const b=document.createElement('button'),text=document.createElement('span'),small=document.createElement('small');
+  b.className='named';text.textContent=name;small.textContent=line;
+  text.append(small);b.append(icon(iconName),text);return b;
 }
-// новый вид уроков добавляйте кнопкой сюда
+// что есть в «Уроках»; новый вид уроков добавляйте кнопкой сюда
+const lessonSections=()=>[...target==='zh'?[]:[grammarButton],phrasesButton];
+function lessonsButton(){  // такая же, как «Слова»
+  const b=lineButton(lessonsText[native],'graduation-cap',amount(sectionsAmount,lessonSections().length));
+  b.onclick=lessonsScreen;el('h1','').append(b);
+}
+function phrasesButton(){
+  const b=lineButton(phrasesText[native],'languages',phraseLine(...PHRASE_COUNT[target]||PHRASE_COUNT.all));
+  b.onclick=phrasesScreen;return b;
+}
 function lessonsScreen(){
-  stopAll();phraseScreen++;app.textContent='';scrollTo(0,0);phraseFind='';phraseY=0;
-  if(target!=='zh')grammarButton();
-  withIcon(el('button',phrasesText[native]),'languages').onclick=phrasesScreen;
+  stopAll();app.textContent='';scrollTo(0,0);phraseFind='';phraseOpen.clear();
+  app.append(...lessonSections().map(button=>button()));
   if(target==='zh'){el('p',grammarLater[native],'hint');if(settings.ipa)tonesTable()}
   backTo(menu,lessonsText[native],lessonsScreen);
 }
@@ -40,12 +51,11 @@ const starts=(text,q)=>(' '+plain(text).replace(/-/g,' ')).includes(' '+q.replac
 const inPinyin=(text,q)=>{const words=plain(text).split(' ');q=q.replace(/ /g,'');return words.some((_,i)=>words.slice(i).join('').startsWith(q))};
 const findPhrase=(x,q)=>starts(x[native],q)||(target==='zh'?x.zh.includes(q)||inPinyin(x.py,q):starts(x[target],q));
 async function phrasesScreen(){
-  stopAll();const mine=++phraseScreen;
-  backTo(lessonsScreen,phrasesText[native],phrasesScreen);
+  stopAll();app.textContent='';scrollTo(0,0);
+  backTo(lessonsScreen,phrasesText[native],phrasesScreen);const mine=here;
   if(!phraseRaw||target==='zh'&&!phraseZh){
-    app.textContent='';
     let book,zh;try{[book,zh]=await Promise.all([phraseRaw||get('phrases.json'),phraseZh||target==='zh'&&get('phrases-zh.json')])}catch(e){}
-    if(mine!==phraseScreen||!here.back)return;  // пока грузилось, ушли на другой экран
+    if(mine!==here)return;  // пока грузилось, ушли на другой экран
     if(!book){
       withIcon(el('p',phraseOffline[native]),'triangle-alert');
       withIcon(el('button',retryText[native],'start'),'rotate-ccw').onclick=phrasesScreen;
@@ -54,7 +64,6 @@ async function phrasesScreen(){
     phraseRaw=book;phraseZh=zh||null;
   }
   if(phraseFor!==native+target){phraseBook=localPhrases(phraseRaw);phraseFor=native+target}
-  app.textContent='';
   const input=el('input','','find');input.type='search';input.placeholder=input.ariaLabel=findText[native];input.value=phraseFind;
   const list=el('div','','phrases');
   const show=()=>{
@@ -65,18 +74,30 @@ async function phrasesScreen(){
       else{const p=document.createElement('p');p.textContent=nothingText[native];p.className='hint';list.append(p)}
       return;
     }
-    const open=(name,iconName,items,onclick)=>{
-      const b=document.createElement('button'),text=document.createElement('span'),n=document.createElement('small');
-      b.className='named';text.textContent=name;n.textContent=`${phraseAmount[native]}: ${items.length}`;
-      text.append(n);b.append(icon(iconName),text);b.onclick=()=>{phraseY=scrollY;onclick()};list.append(b);
+    const theme=(name,iconName,items,onclick)=>{
+      const b=lineButton(name,iconName,amount(phraseAmount,items.length));b.onclick=onclick;
+      wholeWord(b.lastChild,name,120);return b;
     };
-    open(favText[native],'star',favourites(),()=>phraseList(favText[native],favourites,favHint[native]));
-    for(const g of phraseBook){
-      const h=document.createElement('h2');h.textContent=g.name[native];list.append(h);
-      for(const t of g.themes)open(t.name[native],t.icon,t.items,()=>phraseList(t.name[native],()=>t.items));
-    }
+    list.append(theme(favText[native],'star',favourites(),()=>phraseList(favText[native],favourites,favHint[native])));
+    for(const g of phraseBook)list.append(themeGroup(g,g.themes.map(t=>theme(t.name[native],t.icon,t.items,()=>phraseList(t.name[native],()=>t.items)))));
   };
-  input.oninput=show;show();scrollTo(0,phraseY);
+  input.oninput=show;show();
+}
+// группа тем: по нажатию на название разворачивается и сворачивается
+function themeGroup(g,buttons){
+  const group=document.createElement('section'),head=document.createElement('h2'),themes=document.createElement('div');
+  const b=lineButton(g.name[native],g.icon,phraseLine(g.themes.length,g.themes.flatMap(t=>t.items).length));
+  const show=open=>{b.setAttribute('aria-expanded',open);themes.hidden=!open};
+  wholeWord(b.lastChild,g.name[native],134,600);
+  b.classList.add('fold');b.append(icon('chevron-down'));
+  b.onclick=()=>{
+    const open=!phraseOpen.delete(g.id);
+    if(open)phraseOpen.add(g.id);
+    show(open);
+    if(open)group.scrollIntoView({block:'nearest',behavior:'smooth'});  // темы нижней группы иначе открылись бы за краем экрана
+  };
+  themes.append(...buttons);show(phraseOpen.has(g.id));
+  head.append(b);group.append(head,themes);return group;
 }
 // разговорник для выбранной пары языков: города и имена из местности ученика, для китайского ещё иероглифы и пиньинь
 function localPhrases(book){
@@ -87,7 +108,7 @@ function localPhrases(book){
 const allPhrases=()=>phraseBook.flatMap(g=>g.themes).flatMap(t=>t.items);
 const favourites=()=>allPhrases().filter(x=>phraseFav[x.id]);
 function phraseList(title,items,empty){
-  stopAll();phraseScreen++;app.textContent='';scrollTo(0,0);
+  stopAll();app.textContent='';scrollTo(0,0);
   const all=items();
   if(all.length)app.append(phraseRows(all));else el('p',empty,'hint');
   backTo(phrasesScreen,title,()=>phraseList(title,items,empty));
