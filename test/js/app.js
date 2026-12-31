@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='16.8';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='16.9';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 // тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
 if(TEST)document.documentElement.classList.add('test');
@@ -125,7 +125,8 @@ const options=[
   {key:'auto',values:[false,true],label:soundText},
   {key:'listen',values:[false,true],sound:true,label:{ru:'На слух (слово скрыто)',en:'Listening (word hidden)',uz:'Tinglab topish (so‘z yashirin)',tr:'Dinleme (kelime gizli)'}},
   {key:'sayRight',values:[false,true],sound:true,label:{ru:'Озвучивать правильный ответ',en:'Read the correct answer aloud',uz:'To‘g‘ri javobni ovozli aytish',tr:'Doğru cevabı seslendir'}},
-  {key:'explain',values:[true,false],label:{ru:'Объяснение после ответа',en:'Explanation after the answer',uz:'Javobdan keyin izoh',tr:'Cevaptan sonra açıklama'}},
+  // после ответа карточка ждёт «Продолжить»; если выключено, следующая приходит сама
+  {key:'explain',values:[true,false],label:{ru:'Кнопка «Продолжить»',en:'“Continue” button',uz:'«Davom etish» tugmasi',tr:'“Devam et” düğmesi'}},
   {key:'speed',values:[1,1.25,0.75],label:{ru:'Скорость озвучки',en:'Audio speed',uz:'Ovoz tezligi',tr:'Ses hızı'}},
   {key:'accent',values:['british','american'],label:{ru:'Английский',en:'English',uz:'Ingliz tili',tr:'İngilizce'}},
   {key:'ipa',values:[true,false],label:{ru:'Транскрипция',en:'Transcription',uz:'Transkripsiya',tr:'Transkripsiyon'}},
@@ -565,7 +566,7 @@ function nextPart(){
   }
 }
 const sayText={ru:'Прослушать',en:'Listen',uz:'Tinglash',tr:'Dinle'};
-const explainText={ru:'Объяснение',en:'Explanation',uz:'Izoh',tr:'Açıklama'};
+const explainText={ru:'Подробности',en:'Details',uz:'Batafsil',tr:'Ayrıntılar'};
 // объяснения на родном языке лежат по 100 id в файле: слово 557 в data/explain/5.json
 const explainFiles={};
 const explainFile=f=>explainFiles[f]=explainFiles[f]||get(`explain/${f}.json`).catch(()=>{delete explainFiles[f];return{}});  // не загрузилось: в следующий раз пробуем снова
@@ -594,10 +595,11 @@ function countWord(id,good){
   const list=wordStats[target]=wordStats[target]||{},s=list[id]=list[id]||[0,0];
   s[good?0:1]++;store('wordStats',wordStats);
 }
-function showStats(row,s){
+function showStats(row,s,short){  // short: на карточке только значки и числа, без слов
   row.textContent='';row.classList.add('stats');
   [['n','rotate-ccw'],['ok','check'],['no','x']].forEach(([k,name],i)=>{
-    const x=document.createElement('span');x.className=k;x.textContent=`${statText[native][i]} ${s[k]}`;
+    const x=document.createElement('span');x.className=k;x.textContent=short?s[k]:`${statText[native][i]} ${s[k]}`;
+    if(short)x.ariaLabel=x.title=`${statText[native][i]} ${s[k]}`;
     row.append(withIcon(x,name));
   });
 }
@@ -720,13 +722,13 @@ function play(all,queue,score,mistakes){
   }
   if(syn[target+word]){const s=el('p','≈ '+syn[target+word]);s.style.textAlign='center';hints.push(s)}
   if(listen)for(const h of hints)h.style.visibility='hidden';
-  const counter=el('div','','center');showStats(counter,wordStat(id));
-  // объяснение и пример появляются только после ответа; *слово* в тексте выделяется
+  const counter=el('div','','center');showStats(counter,wordStat(id),true);
+  // объяснение и пример открывают значком внизу, он появляется только после ответа; *слово* в тексте выделяется
   const box=el('div','','def');box.hidden=true;
   let info=null;const ready=explain(id).then(x=>{info=x});
   if(queue[1])explain(queue[1][2]);  // объяснение следующей карточки загружаем заранее
   const showInfo=()=>{
-    held=true;box.hidden=false;box.textContent='';
+    box.hidden=false;box.textContent='';
     const line=(text,lang,cls)=>{
       const p=document.createElement('p');p.lang=langTag(lang);p.className=cls;
       text.split('*').forEach((t,i)=>{const e=document.createElement(i%2?'mark':'span');e.textContent=t;p.append(e)});
@@ -738,10 +740,26 @@ function play(all,queue,score,mistakes){
     line(info.ex[native],native,'tr');
     const note=noGender[native]?.[target];
     if(note&&heShe.test(info.ex[native]))line(note,native,'note');
-    const more=document.createElement('button');
-    more.textContent=go[native];withIcon(more,'play');more.onclick=()=>{held=false;stopAll();go_on()};box.append(more);
-    for(const x of buttons)if(!x.className)x.hidden=true;
   };
+  // После ответа: значок подробностей у правого края в ряду со счётчиками, «Продолжить» круглая кнопка справа под большим пальцем
+  const details=document.createElement('button'),more=document.createElement('button');
+  details.className='info';details.append(icon('info'));details.ariaLabel=details.title=explainText[native];
+  more.className='onward';more.append(icon('arrow-right'));more.ariaLabel=more.title=go[native];
+  const showMore=()=>{
+    if(more.isConnected)return;
+    const shown=performance.now();held=true;app.append(more);
+    more.onclick=()=>{if(performance.now()-shown<350)return;held=false;stopAll();go_on()};  // случайное двойное нажатие на ответ не листает дальше
+  };
+  const toggle=()=>{
+    if(!held)stopAll();  // карточка собиралась уйти сама, а её решили прочитать
+    showMore();
+    const open=box.hidden;
+    if(open)showInfo();else box.hidden=true;
+    details.setAttribute('aria-pressed',open);
+    for(const x of buttons)if(!x.className)x.hidden=open;
+    if(open)scrollTo(0,0);
+  };
+  details.setAttribute('aria-pressed',false);details.onclick=toggle;
   const sayIt=withIcon(el('button','','say'),'volume-2');sayIt.ariaLabel=sayText[native];sayIt.onclick=()=>sayNow(heard);
   const open=()=>{wordBox.textContent=word;for(const h of hints)h.style.visibility=''};  // показать слово, которое было на слух
   if(settings.auto)say(heard);
@@ -758,7 +776,7 @@ function play(all,queue,score,mistakes){
     const good=t===right;
     // при повторении верный ответ с первого раза отодвигает слово дальше
     if(!good)remember(id,false);else if(!current&&!repeat)remember(id,true);
-    countWord(id,good);showStats(counter,wordStat(id));
+    countWord(id,good);showStats(counter,wordStat(id),true);
     buttons.forEach(x=>{x.disabled=true;if(x.textContent===right)x.className='ok'});
     if(!good)b.className='no';
     if(!good)count('no');else if(!repeat)count('ok');
@@ -772,22 +790,18 @@ function play(all,queue,score,mistakes){
       if(!rest.length){count('n');progress[topic]=Math.max(newScore,progress[topic]||0);store('progress',progress)}
     }
     const next=go_on=()=>{if(!held)play(all,rest,newScore,newMistakes)};
-    if(info){
-      if(settings.explain)showInfo();
-      else{  // объяснения выключены в настройках: показываем их по кнопке
-        const b=document.createElement('button');
-        b.className='info';withIcon(b,'info');b.ariaLabel=b.title=explainText[native];
-        b.onclick=()=>{b.remove();stopAll();showInfo()};wordRow.append(b);
+    ready.then(()=>{if(info&&counter.isConnected)counter.append(details)});  // подробности могут ещё загружаться
+    buttons.find(x=>x.className==='ok').scrollIntoView({block:'nearest'});  // на маленьком экране верный ответ бывает ниже края
+    if(settings.explain){
+      showMore();
+      // длинный ответ не прячется под круглой кнопкой
+      const c=more.getBoundingClientRect(),text=document.createRange();
+      for(const _ of buttons)for(const x of buttons){  // ответ стал выше и сдвинул соседние: смотрим их снова
+        text.selectNodeContents(x);
+        if([...text.getClientRects()].some(q=>q.right>c.left&&q.bottom>c.top&&q.top<c.bottom))x.style.paddingRight='84px';
       }
     }
     const pause=good?(listen?1200:600):(listen?2000:1500);
-    if(!info&&settings.explain){  // медленный интернет: ждём объяснение, но не дольше 4 секунд
-      held=true;
-      Promise.race([ready,new Promise(r=>setTimeout(r,4000))]).then(()=>{
-        if(!box.isConnected)return;  // с карточки уже ушли
-        if(info)showInfo();else{held=false;later(next,pause)}
-      });
-    }
     if(!settings.auto||!settings.sayRight){if(!held)later(next,pause);return}
     if(held){say(right,native);return}
     // ждём, пока ответ дозвучит; если звук завис, идём дальше через 6 секунд
