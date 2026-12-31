@@ -81,7 +81,7 @@ function quizGame(){
       keys.classList.add('wait');
       if(!truth)text.className='crossed';
       line('span',right,native,'right');
-      timer=setTimeout(()=>{keys.classList.remove('wait');clockRow.hold(false);next()},QUIZ_PAUSE);
+      later(()=>{keys.classList.remove('wait');clockRow.hold(false);next()},QUIZ_PAUSE);
     };
   }
   const clockRow=gameStatus(status,board,
@@ -92,5 +92,5 @@ function quizGame(){
       gameResult(g,seconds,points,[['award',`${pointsText[native]}: ${points}`],['check',`${rightText[native]}: ${good}`],['x',`${statText[native][2]}: ${mistakes}`]]);
     });
   next();
-  backTo(()=>{stopAll();gameSetup(g)});
+  backTo(()=>{stopAll();gameSetup(g)},g.name[native]);
 }

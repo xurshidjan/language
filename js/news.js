@@ -2,6 +2,20 @@
 // При каждом обновлении добавляйте сюда то, что заметят ученики: NEWS[версия]=[[значок, название, пояснение]].
 // Ученик увидит всё, что новее его прошлой версии. То, что есть только в тестовой версии, сюда не пишем
 const NEWS={
+  '16.7':[
+    ['chevron-left',
+      {ru:'«Назад» теперь вверху',en:'Back is now at the top',uz:'«Orqaga» endi yuqorida',tr:'Geri düğmesi artık yukarıda'},
+      {ru:'Нажмите стрелку с названием экрана вверху слева. Кнопок внизу больше нет.',
+       en:'Tap the arrow with the screen name at the top left. The buttons at the bottom are gone.',
+       uz:'Yuqori chapdagi ekran nomi yozilgan strelkani bosing. Pastdagi tugmalar endi yo‘q.',
+       tr:'Sol üstteki, ekran adının yazılı olduğu oka dokunun. Alttaki düğmeler artık yok.'}],
+    ['settings',
+      {ru:'Настройки на каждом экране',en:'Settings on every screen',uz:'Sozlamalar har bir ekranda',tr:'Ayarlar her ekranda'},
+      {ru:'Настройки, звук и тема всегда вверху справа. Из настроек вы вернётесь туда же, где были.',
+       en:'Settings, sound and theme are always at the top right. After Settings you return to where you were.',
+       uz:'Sozlamalar, ovoz va mavzu doim yuqori o‘ngda. Sozlamalardan keyin o‘sha joyga qaytasiz.',
+       tr:'Ayarlar, ses ve tema her zaman sağ üstte. Ayarlardan sonra kaldığınız yere dönersiniz.'}]
+  ],
   '16.6':[
     ['volume-2',
       {ru:'Новая озвучка',en:'New audio',uz:'Yangi ovozlar',tr:'Yeni seslendirme'},

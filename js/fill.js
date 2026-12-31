@@ -51,7 +51,7 @@ async function fillTask(board,pair,all,onAnswer,onReady){
       for(const [e,t] of gaps){e.textContent=t;e.className='gap '+(good?'ok':'right')}
       for(const [e,on] of parts)if(on)e.className='mean';
       if(settings.auto)say(voiced(pair));
-      if(good){b.className='ok';timer=setTimeout(next,FILL_PAUSE);return}
+      if(good){b.className='ok';later(next,FILL_PAUSE);return}
       // ошибка: разбираем оба слова, дальше только по кнопке
       const row=(cls,w)=>{
         const p=add(card,'p',cls);addPinyin(add(p,'b','',w[0]),w).lang=langTag(target);p.append(' = ');add(p,'span','',w[1]).lang=native;
@@ -83,5 +83,5 @@ function fillGame(){
   }
   const clockRow=gameStatus(status,board,ms=>raceStatus(ms,size-done,mistakes));
   next();
-  backTo(()=>{stopAll();gameSetup(g)});
+  backTo(()=>{stopAll();gameSetup(g)},g.name[native]);
 }

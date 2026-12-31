@@ -57,11 +57,11 @@ function spellGame(){
     },()=>{
       done++;clockRow.show();
       const total=clockRow.time();
-      timer=setTimeout(()=>{if(done===size)timeResult(g,size,mistakes,total);else next()},700);
+      later(()=>{if(done===size)timeResult(g,size,mistakes,total);else next()},700);
     });
     if(TEST)board.append(reportButton(pair));
   }
   const clockRow=gameStatus(status,board,ms=>raceStatus(ms,size-done,mistakes));
   next();
-  backTo(()=>{stopAll();gameSetup(g)});
+  backTo(()=>{stopAll();gameSetup(g)},g.name[native]);
 }

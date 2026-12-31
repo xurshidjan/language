@@ -20,7 +20,7 @@ const torn=(e,where)=>{const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT)
 target=g;for(const n in LOCAL[g]){native=n;await grammarScreen();if(d.scrollWidth>d.clientWidth)bad.add('список '+g+n);for(const x of grammarBook[g]){lessonScreen(x);if(d.scrollWidth>d.clientWidth)bad.add(x.id+n);
 torn(app,x.id+n); // слова в правиле и примерах целые
 
-for(const t of x.tasks){practice({...x,tasks:[t]});if(d.scrollWidth>d.clientWidth)bad.add('шире '+(t.q||t.build)+n);const btn=[...document.querySelectorAll('.bricks button,.choices button')].map(b=>b.getBoundingClientRect().bottom),nv=nav.children[0].getBoundingClientRect().top;if(Math.max(...btn)>nv)bad.add('под кнопками '+n+(t.q||t.build.join(' ')));
+for(const t of x.tasks){practice({...x,tasks:[t]});if(d.scrollWidth>d.clientWidth)bad.add('шире '+(t.q||t.build)+n);const btn=[...document.querySelectorAll('.bricks button,.choices button')].map(b=>b.getBoundingClientRect().bottom),nv=innerHeight;if(Math.max(...btn)>nv)bad.add('ниже экрана '+n+(t.q||t.build.join(' ')));
 for(const q of document.querySelectorAll('.bricks button,.choices button'))for(const m of q.firstChild.data.matchAll(/\S+/g))if(rows(q.firstChild,m)>1)bad.add('слово разорвано '+m[0]+' '+n);
 if(t.q)[...document.querySelectorAll('.choices button')].find(b=>b.textContent!==t.o[0]).click();else for(const w of [...t.build].reverse())[...document.querySelectorAll('.bricks button:not(.used)')].find(b=>b.textContent===w).click();
 torn(document.querySelector('.claim'),x.id+n);if(d.scrollHeight>d.clientHeight+1)bad.add('прокрутка после ошибки '+n)}}}

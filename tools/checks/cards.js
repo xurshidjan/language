@@ -68,7 +68,7 @@ const sound=async()=>say('звук:',await (await open('test/')).evaluate(async(
  // отдельных включений в играх нет
  for(const g of Object.values(GAMES)){gameSetup(g);is(!row()&&!app.querySelector('[aria-pressed]'),'своё включение звука: '+g.name.ru)}
  // разговорник: звук выключили, запись остановилась
- settings.auto=true;muteButton();await phrasesScreen();phraseList('x','book',()=>phraseBook[0].themes[0].items);heard=[];document.querySelector('.rows .tool').click();const a=player;is(heard.length===1,'фраза не звучит');S.click();is(a.stopped&&!player,'фраза не остановилась');heard=[];document.querySelector('.rows .tool').click();is(heard.length===1,'без звука фразу не послушать');
+ settings.auto=true;muteButton();await phrasesScreen();phraseList('x',()=>phraseBook[0].themes[0].items);heard=[];document.querySelector('.rows .tool').click();const a=player;is(heard.length===1,'фраза не звучит');S.click();is(a.stopped&&!player,'фраза не остановилась');heard=[];document.querySelector('.rows .tool').click();is(heard.length===1,'без звука фразу не послушать');
  return fails.join('\n   ')||'всё верно'}));
 // 3. у кого звук был включён хоть где-то, у того он остался
 const old=async()=>{await Promise.all([[{auto:false,memorySound:true},true],[{auto:false,listen:true},true],[{auto:false,sayRight:true},true],[{auto:true},true],[{auto:false,memorySound:false},false],[{auto:false,listen:true,oneSound:1},false]].map(async([s,want])=>{

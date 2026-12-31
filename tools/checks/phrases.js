@@ -31,7 +31,7 @@ const flow=async()=>{const p=await open(360,740),r=[],is=(ok,t)=>{if(!ok)r.push(
  say('русский учит английский:',r)};
 
 // 2. китайский: счёт, экраны, строки, поиск, избранное, звук
-const chinese=async n=>{const p=await open(360,740,'test/',{native:n,target:'zh'});await p.route('**/audio/**',r=>r.abort());const r=await p.evaluate(async n=>{const $=(s,e=app)=>[...e.querySelectorAll(s)];await till(()=>native===n&&target==='zh'&&!nav.hidden===false,'главный экран');
+const chinese=async n=>{const p=await open(360,740,'test/',{native:n,target:'zh'});await p.route('**/audio/**',r=>r.abort());const r=await p.evaluate(async n=>{const $=(s,e=app)=>[...e.querySelectorAll(s)];await till(()=>native===n&&target==='zh'&&!here.back,'главный экран');
  const button=$('button').find(x=>x.textContent.startsWith(lessonsText[n])).textContent;lessonsScreen();is($('button').length===1&&$('.tones tr').length===5&&app.innerText.includes(grammarLater[n]),'экран «Уроки»: '+app.innerText);
  $('button')[0].click();await till(()=>app.querySelector('.find'),'разговорник');const all=allPhrases(),themes=phraseBook.flatMap(g=>g.themes);
  is(button.includes(`${themesAmount[n]}: ${themes.length} · ${phraseAmount[n]}: ${all.length}`),`на кнопке «${button}», а в разговорнике ${themes.length} и ${all.length}`);
@@ -47,16 +47,16 @@ const chinese=async n=>{const p=await open(360,740,'test/',{native:n,target:'zh'
  const input=app.querySelector('.find'),find=q=>{input.value=q;input.oninput();return $('.rows li').map(li=>li.firstChild.firstChild.data)},hello=all.find(x=>x.id==='greet-02');
  for(const q of['你好','nihao','ni hao','nǐ hǎo','NIHAO',hello[n].replace('!','')])is(find(q).includes('你好！'),`поиск «${q}»`);is(find('xièxie').length>5&&find('duoshao qian').length>5,'поиск «xièxie», «duoshao qian»');is(!find('ihao').includes('你好！')&&!find('ъъъ').length&&app.innerText.includes(nothingText[n]),'поиск лишнего');find('');
  // избранное общее для всех языков; фраза только для китайского в другом языке не показывается
- phraseList('x','book',()=>all);const star=id=>$('.rows li')[all.findIndex(x=>x.id===id)].querySelector('.star').click();star('greet-02');star('hanzi-01');await phrasesScreen();is(favourites().length===2,'избранное');
+ phraseList('x',()=>all);const star=id=>$('.rows li')[all.findIndex(x=>x.id===id)].querySelector('.star').click();star('greet-02');star('hanzi-01');await phrasesScreen();is(favourites().length===2,'избранное');
  target=n==='en'?'ru':'en';await phrasesScreen();is(favourites().length===1&&!phraseBook.some(g=>g.id==='china'),'группа «Китай» видна при другом языке');target='zh';await phrasesScreen();is(favourites().length===2,'избранное после смены языка');
  // флажок: в отчёте есть пиньинь
- phraseList('x','book',()=>[hello]);app.querySelector('.report').click();is(reportsText().includes('Nǐ hǎo!')&&reportsText().includes('greet-02'),'отчёт '+reportsText());
+ phraseList('x',()=>[hello]);app.querySelector('.report').click();is(reportsText().includes('Nǐ hǎo!')&&reportsText().includes('greet-02'),'отчёт '+reportsText());
  // звук: голос телефона, только китайский и не кантонский; иначе сообщение
  const press=async()=>{document.querySelector('.notice')?.remove();spoken=[];app.querySelector('.tool').click();await till(()=>spoken.length||document.querySelector('.notice'),'звук');return spoken[0]||'нет'};
  for(const v of[[],[{lang:'ru-RU'}],[{lang:'zh-HK'}]]){voices=v;is(await press()==='нет','голос '+JSON.stringify(v)+' '+spoken)}voices=[{lang:'zh-CN'}];is(await press()==='zh-CN 你好！','прозвучало '+spoken);
- phraseList('x','book',()=>[all.find(x=>x.id==='meet-07')]);await press();
+ phraseList('x',()=>[all.find(x=>x.id==='meet-07')]);await press();
  // без транскрипции остаются иероглифы и перевод
- settings.ipa=false;lessonsScreen();is(!$('.tones').length,'таблица тонов без транскрипции');phraseList('x','book',()=>all.slice(0,30));is(!$('.py').length&&$('.rows li').every(li=>li.firstChild.childNodes.length===2),'пиньинь не спрятался');return fails},n);
+ settings.ipa=false;lessonsScreen();is(!$('.tones').length,'таблица тонов без транскрипции');phraseList('x',()=>all.slice(0,30));is(!$('.py').length&&$('.rows li').every(li=>li.firstChild.childNodes.length===2),'пиньинь не спрятался');return fails},n);
  const file=n==='uz'?'meet-07.mp3':`meet-07-${n}.mp3`;if(!p.asked.some(x=>x.endsWith('audio/phrases/zh/'+file)))r.push('не запрошена запись '+file);if(p.asked.filter(x=>/phrases(-zh)?\.json/.test(x)).length!==2)r.push('файлы фраз загружены не по одному разу');
  say('китайский, родной '+n+':',r)};
 // нет интернета: сообщение и повтор
@@ -66,10 +66,10 @@ const offline=async()=>{const p=await open(360,740,'test/',{native:'ru',target:'
 // 3. вид: все фразы на всех парах языков, слова не рвутся посередине, значки у фразы рядом, заголовки тем не под значками звука и темы
 const fit=async([w,h,z])=>{const p=await open(w,h),r=await p.evaluate(async z=>{settings.scale=z;applyTheme();await loadChinese();await document.fonts.load('1em Pinyin');const D=document.documentElement,T=['sound','theme'].map(i=>document.getElementById(i)),wide=k=>is(D.scrollWidth<=D.clientWidth,'шире экрана '+k);
  const css=document.createElement('style');css.textContent='.whole div,.whole small{overflow-wrap:normal!important}';document.head.append(css);
- for(const n in langs)for(const t in studied)if(n!==t){native=n;target=t;await phrasesScreen();wide('темы '+n+t);lessonsScreen();wide('уроки '+n+t);phraseList('x','book',allPhrases);wide(n+t);
+ for(const n in langs)for(const t in studied)if(n!==t){native=n;target=t;await phrasesScreen();wide('темы '+n+t);lessonsScreen();wide('уроки '+n+t);phraseList('x',allPhrases);wide(n+t);
   const list=app.querySelector('.rows'),L=[...list.children];list.classList.add('whole');for(const li of L){const [d,s]=li.children;if(d.scrollWidth>d.clientWidth+1&&s.offsetTop<d.offsetTop+d.offsetHeight-1)is(0,`слово разорвано, хотя значки можно перенести ${n}${t}: ${d.textContent.slice(0,60)}`)}list.classList.remove('whole');
   for(const li of L){const [d,s]=li.children,a=d.getBoundingClientRect(),q=s.getBoundingClientRect(),c=li.getBoundingClientRect();if(q.right>c.right+1||s.scrollHeight>50*z/100||q.left<a.right-1&&q.top<a.bottom-1)is(0,`значки у фразы ${n}${t}: ${d.textContent.slice(0,40)}`)}
-  if(t==='en'||t==='zh'||n==='en'&&t==='ru')for(const th of phraseBook.flatMap(g=>g.themes)){phraseList(th.name[n],th.icon,()=>[]);wide('заголовок '+th.name[n]);const g=document.createRange();g.selectNodeContents(app.querySelector('h1'));
+  if(t==='en'||t==='zh'||n==='en'&&t==='ru')for(const th of phraseBook.flatMap(g=>g.themes)){phraseList(th.name[n],()=>[]);wide('заголовок '+th.name[n]);const g=document.createRange();g.selectNodeContents(document.querySelector('#back span'));
    for(const a of g.getClientRects())for(const e of T){const q=e.getBoundingClientRect();if(Math.min(a.right,q.right)-Math.max(a.left,q.left)>1&&Math.min(a.bottom,q.bottom)-Math.max(a.top,q.top)>1)is(0,'под значком '+th.name[n])}}}
  return fails},z);say(`вид ${w}×${h} ${z}%:`,r)};
 const plain=async()=>{const p=await open(360,740,'',{native:'ru',target:'zh'}),r=[];if(await p.locator('button:has-text("Уроки")').count())r.push('в обычной версии есть «Уроки»');if(p.asked.some(x=>/phrases.*json/.test(x)))r.push('загружены фразы');say('обычная версия:',r)};
