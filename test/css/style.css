@@ -226,7 +226,13 @@ main:has(>.report)>h1:first-child{margin-top:4px;padding-right:46px}
 .find{box-sizing:border-box;width:100%;margin:0 0 6px;padding:14px 16px;font:inherit;color:inherit;background:var(--card);border:2px solid transparent;border-radius:14px;outline:0}
 .find:focus{border-color:var(--accent)}
 .phrases .named>.icon{color:var(--accent)}
-.phrases h2{margin:26px 2px 8px;font-size:18px}
+.phrases h2{margin:0;font:inherit}
+/* группа тем: у развёрнутой стрелка смотрит вверх, а темы сдвинуты вправо */
+.fold>span{flex:1;min-width:0;font-weight:600}
+.phrases .fold>.icon:last-child{color:inherit;opacity:.6;transition:transform .2s}
+.fold[aria-expanded=true]>.icon:last-child{transform:rotate(180deg)}
+.phrases section{scroll-margin-bottom:calc(16px + var(--bottom))}
+.phrases section>div{padding-left:18px}
 .rows{margin:10px 0;padding:0 6px 0 14px;list-style:none;background:var(--card);border-radius:14px}
 .rows li{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;padding:10px 0}
 .rows li+li{border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}

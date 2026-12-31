@@ -1,5 +1,5 @@
 [
-{"id":"talk","name":{"en": "Conversation", "ru": "Общение", "uz": "Muloqot", "tr": "İletişim"},"themes":[
+{"id":"talk","icon":"message-circle","name":{"en": "Conversation", "ru": "Общение", "uz": "Muloqot", "tr": "İletişim"},"themes":[
 {"id":"greet","icon":"hand","name":{"en": "Greetings", "ru": "Приветствие", "uz": "Salomlashish", "tr": "Selamlaşma"},"items":[
 {"id": "greet-01", "en": "Hello!", "ru": "Здравствуйте!", "uz": "Assalomu alaykum!", "tr": "Merhaba!"},
 {"id": "greet-02", "en": "Hi!", "ru": "Привет!", "uz": "Salom!", "tr": "Selam!"},
@@ -316,7 +316,7 @@
 {"id": "phone-22", "en": "I need to top up my phone.", "ru": "Мне нужно пополнить счёт телефона.", "uz": "Telefonimga pul solishim kerak.", "tr": "Telefonuma kontör yüklemem lazım."},
 {"id": "phone-23", "en": "How much is the monthly plan?", "ru": "Сколько стоит тариф в месяц?", "uz": "Oylik tarif qancha?", "tr": "Aylık tarife ne kadar?"},
 {"id": "phone-24", "en": "There is no signal here.", "ru": "Здесь нет связи.", "uz": "Bu yerda aloqa yo‘q.", "tr": "Burada çekmiyor."}]}]},
-{"id":"china","only":"zh","name":{"en": "China", "ru": "Китай", "uz": "Xitoy", "tr": "Çin"},"themes":[
+{"id":"china","icon":"map-pinned","only":"zh","name":{"en": "China", "ru": "Китай", "uz": "Xitoy", "tr": "Çin"},"themes":[
 {"id":"hanzi","icon":"brush","name":{"en": "Characters and tones", "ru": "Иероглифы и тоны", "uz": "Iyerogliflar va ohanglar", "tr": "Karakterler ve tonlar"},"items":[
 {"id": "hanzi-01", "en": "How do you read this character?", "ru": "Как читается этот иероглиф?", "uz": "Bu iyeroglif qanday o‘qiladi?", "tr": "Bu karakter nasıl okunur?"},
 {"id": "hanzi-02", "en": "How do you write this character?", "ru": "Как пишется этот иероглиф?", "uz": "Bu iyeroglif qanday yoziladi?", "tr": "Bu karakter nasıl yazılır?"},
@@ -399,7 +399,7 @@
 {"id": "courtesy-11", "en": "I wish you wealth!", "ru": "Желаю вам богатства!", "uz": "Sizga boylik tilayman!", "tr": "Size bol kazanç dilerim!"},
 {"id": "courtesy-12", "en": "Happy Mid-Autumn Festival!", "ru": "С Праздником середины осени!", "uz": "Kuz o‘rtasi bayrami muborak!", "tr": "Güz Ortası Bayramı kutlu olsun!"},
 {"id": "courtesy-13", "en": "May everything go well for you!", "ru": "Пусть у вас всё получится!", "uz": "Hamma ishlaringiz yurishsin!", "tr": "Her şey gönlünüzce olsun!"}]}]},
-{"id":"basic","name":{"en": "Time, numbers, weather", "ru": "Время, числа, погода", "uz": "Vaqt, sonlar, ob-havo", "tr": "Zaman, sayılar, hava"},"themes":[
+{"id":"basic","icon":"clock","name":{"en": "Time, numbers, weather", "ru": "Время, числа, погода", "uz": "Vaqt, sonlar, ob-havo", "tr": "Zaman, sayılar, hava"},"themes":[
 {"id":"time","icon":"clock","name":{"en": "Time and dates", "ru": "Время и даты", "uz": "Vaqt va sana", "tr": "Saat ve tarih"},"items":[
 {"id": "time-01", "en": "What time is it?", "ru": "Который час?", "uz": "Soat necha?", "tr": "Saat kaç?"},
 {"id": "time-02", "en": "It’s three o’clock.", "ru": "Три часа.", "uz": "Soat uch.", "tr": "Saat üç."},
@@ -510,7 +510,7 @@
 {"id": "weather-20", "en": "Is it always this hot here?", "ru": "Здесь всегда так жарко?", "uz": "Bu yer doim shunaqa issiqmi?", "tr": "Burası hep böyle sıcak mı?"},
 {"id": "weather-21", "en": "It’s cold in winter here.", "ru": "Зимой здесь холодно.", "uz": "Bu yerda qish sovuq bo‘ladi.", "tr": "Burada kışlar soğuk geçer."},
 {"id": "weather-22", "en": "I like the snow.", "ru": "Мне нравится снег.", "uz": "Menga qor yoqadi.", "tr": "Karı severim."}]}]},
-{"id":"people","name":{"en": "People and leisure", "ru": "Люди и досуг", "uz": "Odamlar va dam olish", "tr": "İnsanlar ve boş zaman"},"themes":[
+{"id":"people","icon":"users","name":{"en": "People and leisure", "ru": "Люди и досуг", "uz": "Odamlar va dam olish", "tr": "İnsanlar ve boş zaman"},"themes":[
 {"id":"family","icon":"house","name":{"en": "Family", "ru": "Семья", "uz": "Oila", "tr": "Aile"},"items":[
 {"id": "family-01", "en": "Are you married?", "ru": "Вы состоите в браке?", "uz": "Oilalimisiz?", "tr": "Evli misiniz?"},
 {"id": "family-02", "en": "I am not married.", "ru": "Я не состою в браке.", "uz": "Men oilali emasman.", "tr": "Evli değilim."},
@@ -730,7 +730,7 @@
 {"id": "faith-09", "en": "Can I go inside?", "ru": "Можно зайти внутрь?", "uz": "Ichkariga kirsam bo‘ladimi?", "tr": "İçeri girebilir miyim?"},
 {"id": "faith-10", "en": "Do I need to cover my head?", "ru": "Нужно покрыть голову?", "uz": "Boshimni o‘rashim kerakmi?", "tr": "Başımı örtmem gerekiyor mu?"},
 {"id": "faith-11", "en": "Please take off your shoes.", "ru": "Снимите обувь, пожалуйста.", "uz": "Iltimos, oyoq kiyimingizni yeching.", "tr": "Lütfen ayakkabılarınızı çıkarın."}]}]},
-{"id":"trip","name":{"en": "Travel and transport", "ru": "Поездки и транспорт", "uz": "Safar va transport", "tr": "Seyahat ve ulaşım"},"themes":[
+{"id":"trip","icon":"plane","name":{"en": "Travel and transport", "ru": "Поездки и транспорт", "uz": "Safar va transport", "tr": "Seyahat ve ulaşım"},"themes":[
 {"id":"way","icon":"map","name":{"en": "Asking the way", "ru": "Как пройти", "uz": "Yo‘l so‘rash", "tr": "Yol sorma"},"items":[
 {"id": "way-01", "en": "Where is the metro station?", "ru": "Где находится станция метро?", "uz": "Metro bekati qayerda?", "tr": "Metro istasyonu nerede?"},
 {"id": "way-02", "en": "How do I get to the centre?", "ru": "Как добраться до центра?", "uz": "Markazga qanday borsa bo‘ladi?", "tr": "Merkeze nasıl gidebilirim?"},
@@ -1021,7 +1021,7 @@
 {"id": "signs-28", "en": "Lift", "ru": "Лифт", "uz": "Lift", "tr": "Asansör"},
 {"id": "signs-29", "en": "Stairs", "ru": "Лестница", "uz": "Zinapoya", "tr": "Merdiven"},
 {"id": "signs-30", "en": "Drinking water", "ru": "Питьевая вода", "uz": "Ichimlik suvi", "tr": "İçme suyu"}]}]},
-{"id":"food","name":{"en": "Food", "ru": "Еда", "uz": "Ovqat", "tr": "Yemek"},"themes":[
+{"id":"food","icon":"utensils","name":{"en": "Food", "ru": "Еда", "uz": "Ovqat", "tr": "Yemek"},"themes":[
 {"id":"cafe","icon":"utensils","name":{"en": "Café and restaurant", "ru": "Кафе и ресторан", "uz": "Kafe va restoran", "tr": "Kafe ve restoran"},"items":[
 {"id": "cafe-01", "en": "A table for two, please.", "ru": "Столик на двоих, пожалуйста.", "uz": "Ikki kishilik stol, iltimos.", "tr": "İki kişilik bir masa, lütfen."},
 {"id": "cafe-02", "en": "Can I see the menu, please?", "ru": "Можно меню, пожалуйста?", "uz": "Menyuni bering, iltimos.", "tr": "Menüyü alabilir miyim, lütfen?"},
@@ -1145,7 +1145,7 @@
 {"id": "market-25", "en": "Is it cheaper if I buy more?", "ru": "Если взять больше, будет дешевле?", "uz": "Ko‘proq olsam, arzonroq bo‘ladimi?", "tr": "Çok alırsam daha ucuz olur mu?"},
 {"id": "market-26", "en": "What is this fruit?", "ru": "Что это за фрукт?", "uz": "Bu qanday meva?", "tr": "Bu hangi meyve?"},
 {"id": "market-27", "en": "Please weigh it.", "ru": "Взвесьте, пожалуйста.", "uz": "Tortib bering, iltimos.", "tr": "Lütfen tartın."}]}]},
-{"id":"shop","name":{"en": "Shopping and services", "ru": "Покупки и услуги", "uz": "Xarid va xizmatlar", "tr": "Alışveriş ve hizmetler"},"themes":[
+{"id":"shop","icon":"shopping-cart","name":{"en": "Shopping and services", "ru": "Покупки и услуги", "uz": "Xarid va xizmatlar", "tr": "Alışveriş ve hizmetler"},"themes":[
 {"id":"clothes","icon":"shirt","name":{"en": "Clothes and shoes", "ru": "Одежда и обувь", "uz": "Kiyim va poyabzal", "tr": "Giyim ve ayakkabı"},"items":[
 {"id": "clothes-01", "en": "Can I try this on?", "ru": "Можно это примерить?", "uz": "Buni kiyib ko‘rsam bo‘ladimi?", "tr": "Bunu deneyebilir miyim?"},
 {"id": "clothes-02", "en": "Where is the fitting room?", "ru": "Где примерочная?", "uz": "Kiyinib ko‘rish xonasi qayerda?", "tr": "Kabin nerede?"},
@@ -1320,7 +1320,7 @@
 {"id": "visitor-09", "en": "What are your opening hours?", "ru": "Какие у вас часы работы?", "uz": "Ish vaqtingiz qanday?", "tr": "Çalışma saatleriniz nedir?"},
 {"id": "visitor-10", "en": "Are you open at the weekend?", "ru": "Вы работаете в выходные?", "uz": "Dam olish kunlari ishlaysizlarmi?", "tr": "Hafta sonu açık mısınız?"},
 {"id": "visitor-11", "en": "We are closed for lunch.", "ru": "У нас обед.", "uz": "Bizda tushlik tanaffusi.", "tr": "Öğle arasındayız."}]}]},
-{"id":"health","name":{"en": "Health and safety", "ru": "Здоровье и безопасность", "uz": "Salomatlik va xavfsizlik", "tr": "Sağlık ve güvenlik"},"themes":[
+{"id":"health","icon":"heart-pulse","name":{"en": "Health and safety", "ru": "Здоровье и безопасность", "uz": "Salomatlik va xavfsizlik", "tr": "Sağlık ve güvenlik"},"themes":[
 {"id":"help","icon":"siren","name":{"en": "Emergency", "ru": "Экстренные случаи", "uz": "Favqulodda holatlar", "tr": "Acil durumlar"},"items":[
 {"id": "help-01", "en": "Help!", "ru": "Помогите!", "uz": "Yordam bering!", "tr": "İmdat!"},
 {"id": "help-02", "en": "Call an ambulance!", "ru": "Вызовите скорую!", "uz": "Tez yordam chaqiring!", "tr": "Ambulans çağırın!"},
@@ -1498,7 +1498,7 @@
 {"id": "disaster-08", "en": "We need water and food.", "ru": "Нам нужны вода и еда.", "uz": "Bizga suv va ovqat kerak.", "tr": "Suya ve yiyeceğe ihtiyacımız var."},
 {"id": "disaster-09", "en": "Is everybody safe?", "ru": "Все целы?", "uz": "Hamma omonmi?", "tr": "Herkes iyi mi?"},
 {"id": "disaster-10", "en": "There are people under the rubble.", "ru": "Под завалами люди.", "uz": "Vayronalar ostida odamlar bor.", "tr": "Enkaz altında insanlar var."}]}]},
-{"id":"home","name":{"en": "Home", "ru": "Дом", "uz": "Uy", "tr": "Ev"},"themes":[
+{"id":"home","icon":"house","name":{"en": "Home", "ru": "Дом", "uz": "Uy", "tr": "Ev"},"themes":[
 {"id":"rent","icon":"key-round","name":{"en": "Renting a home", "ru": "Аренда жилья", "uz": "Uy ijarasi", "tr": "Ev kiralama"},"items":[
 {"id": "rent-01", "en": "I am looking for a flat to rent.", "ru": "Я ищу квартиру в аренду.", "uz": "Men ijaraga kvartira qidiryapman.", "tr": "Kiralık daire arıyorum."},
 {"id": "rent-02", "en": "How much is the rent per month?", "ru": "Сколько стоит аренда в месяц?", "uz": "Ijara haqi oyiga qancha?", "tr": "Aylık kira ne kadar?"},
@@ -1591,7 +1591,7 @@
 {"id": "farm-08", "en": "It was a good harvest this year.", "ru": "В этом году хороший урожай.", "uz": "Bu yil hosil yaxshi bo‘ldi.", "tr": "Bu yıl hasat iyi oldu."},
 {"id": "farm-09", "en": "Is this milk from your own cow?", "ru": "Это домашнее молоко?", "uz": "Bu o‘z sigiringizning sutimi?", "tr": "Bu süt kendi ineğinizden mi?"},
 {"id": "farm-10", "en": "How much is a sack of potatoes?", "ru": "Сколько стоит мешок картошки?", "uz": "Bir qop kartoshka qancha?", "tr": "Bir çuval patates ne kadar?"}]}]},
-{"id":"work","name":{"en": "Work and study", "ru": "Работа и учёба", "uz": "Ish va o‘qish", "tr": "İş ve eğitim"},"themes":[
+{"id":"work","icon":"briefcase","name":{"en": "Work and study", "ru": "Работа и учёба", "uz": "Ish va o‘qish", "tr": "İş ve eğitim"},"themes":[
 {"id":"work","icon":"briefcase","name":{"en": "At work", "ru": "На работе", "uz": "Ishda", "tr": "İş yerinde"},"items":[
 {"id": "work-01", "en": "Where do you work?", "ru": "Где вы работаете?", "uz": "Qayerda ishlaysiz?", "tr": "Nerede çalışıyorsunuz?"},
 {"id": "work-02", "en": "I work in an office.", "ru": "Я работаю в офисе.", "uz": "Men ofisda ishlayman.", "tr": "Ofiste çalışıyorum."},
