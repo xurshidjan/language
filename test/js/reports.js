@@ -33,7 +33,6 @@ async function copyText(text){
 }
 function reportsScreen(){
   stopAll();app.textContent='';
-  withIcon(el('h1','Слова с ошибками'),'flag');
   const keys=Object.keys(reports);
   if(!keys.length)el('p','Пока пусто. Нажмите флажок на карточке, если в слове ошибка.','hint');
   else{
@@ -60,5 +59,5 @@ function reportsScreen(){
       reports={};store('reports',reports);reportsScreen();
     };
   }
-  backTo(wordsScreen);
+  backTo(wordsScreen,'Слова с ошибками');
 }

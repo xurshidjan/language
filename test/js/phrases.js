@@ -28,11 +28,10 @@ function lessonsButton(){  // такая же, как «Слова»
 // новый вид уроков добавляйте кнопкой сюда
 function lessonsScreen(){
   stopAll();phraseScreen++;app.textContent='';scrollTo(0,0);phraseFind='';phraseY=0;
-  withIcon(el('h1',lessonsText[native],'title'),'graduation-cap');
   if(target!=='zh')grammarButton();
   withIcon(el('button',phrasesText[native]),'languages').onclick=phrasesScreen;
   if(target==='zh'){el('p',grammarLater[native],'hint');if(settings.ipa)tonesTable()}
-  backTo(menu);
+  backTo(menu,lessonsText[native],lessonsScreen);
 }
 // буквы без знаков и регистра, чтобы поиск находил и «ozbek», и «gunaydin»
 const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[‘’'`ʻʼ.,!?]/g,'').replace(/\s+/g,' ').trim();
@@ -42,11 +41,11 @@ const inPinyin=(text,q)=>{const words=plain(text).split(' ');q=q.replace(/ /g,''
 const findPhrase=(x,q)=>starts(x[native],q)||(target==='zh'?x.zh.includes(q)||inPinyin(x.py,q):starts(x[target],q));
 async function phrasesScreen(){
   stopAll();const mine=++phraseScreen;
-  backTo(lessonsScreen);
+  backTo(lessonsScreen,phrasesText[native],phrasesScreen);
   if(!phraseRaw||target==='zh'&&!phraseZh){
     app.textContent='';
     let book,zh;try{[book,zh]=await Promise.all([phraseRaw||get('phrases.json'),phraseZh||target==='zh'&&get('phrases-zh.json')])}catch(e){}
-    if(mine!==phraseScreen||nav.hidden)return;  // пока грузилось, ушли на другой экран
+    if(mine!==phraseScreen||!here.back)return;  // пока грузилось, ушли на другой экран
     if(!book){
       withIcon(el('p',phraseOffline[native]),'triangle-alert');
       withIcon(el('button',retryText[native],'start'),'rotate-ccw').onclick=phrasesScreen;
@@ -56,7 +55,6 @@ async function phrasesScreen(){
   }
   if(phraseFor!==native+target){phraseBook=localPhrases(phraseRaw);phraseFor=native+target}
   app.textContent='';
-  withIcon(el('h1',phrasesText[native],'title'),'languages');
   const input=el('input','','find');input.type='search';input.placeholder=input.ariaLabel=findText[native];input.value=phraseFind;
   const list=el('div','','phrases');
   const show=()=>{
@@ -72,10 +70,10 @@ async function phrasesScreen(){
       b.className='named';text.textContent=name;n.textContent=`${phraseAmount[native]}: ${items.length}`;
       text.append(n);b.append(icon(iconName),text);b.onclick=()=>{phraseY=scrollY;onclick()};list.append(b);
     };
-    open(favText[native],'star',favourites(),()=>phraseList(favText[native],'star',favourites,favHint[native]));
+    open(favText[native],'star',favourites(),()=>phraseList(favText[native],favourites,favHint[native]));
     for(const g of phraseBook){
       const h=document.createElement('h2');h.textContent=g.name[native];list.append(h);
-      for(const t of g.themes)open(t.name[native],t.icon,t.items,()=>phraseList(t.name[native],t.icon,()=>t.items));
+      for(const t of g.themes)open(t.name[native],t.icon,t.items,()=>phraseList(t.name[native],()=>t.items));
     }
   };
   input.oninput=show;show();scrollTo(0,phraseY);
@@ -88,12 +86,11 @@ function localPhrases(book){
 }
 const allPhrases=()=>phraseBook.flatMap(g=>g.themes).flatMap(t=>t.items);
 const favourites=()=>allPhrases().filter(x=>phraseFav[x.id]);
-function phraseList(title,iconName,items,empty){
+function phraseList(title,items,empty){
   stopAll();phraseScreen++;app.textContent='';scrollTo(0,0);
-  withIcon(el('h1',title,'title'),iconName);
   const all=items();
   if(all.length)app.append(phraseRows(all));else el('p',empty,'hint');
-  backTo(phrasesScreen);
+  backTo(phrasesScreen,title,()=>phraseList(title,items,empty));
 }
 // фразы одним списком: изучаемый язык, под ним родной, справа озвучка и звёздочка. У китайского между ними пиньинь и звучание
 function phraseRows(items){

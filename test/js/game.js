@@ -76,13 +76,12 @@ const gamesButton=()=>gameEntry('gamepad-2',gamesText[native],true,gamesScreen);
 // Экран «Мини-игры»: список игр берётся из GAMES
 function gamesScreen(){
   stopAll();app.textContent='';scrollTo(0,0);
-  withIcon(el('h1',gamesText[native]),'gamepad-2');
   const ready=Object.values(GAMES).map(g=>gameEntry(g.icon,g.name[native],false,()=>gameSetup(g),g.words().length,g.fit,needOf(g)));
   if(ready.includes(false)){
     el('p',howText[native](Math.min(...Object.values(GAMES).filter((g,i)=>!ready[i]).map(needOf))),'hint');
   }
   reviewButton(true);
-  backTo(wordsScreen);
+  backTo(wordsScreen,gamesText[native]);
 }
 // Лучшие результаты: best['игра@родной>изучаемый'][сколько слов было в игре]=[миллисекунды], от лучшего к худшему;
 // у игр на очки best[...][секунд в игре]=[очки]
@@ -117,7 +116,6 @@ function gameSetup(g=GAMES.pairs){
   stopAll();app.textContent='';scrollTo(0,0);
   const n=g.words().length;
   if(n<needOf(g)){gamesScreen();return}
-  withIcon(el('h1',g.name[native]),g.icon);
   let size;  // от чего зависит список лучших: число слов или секунд
   const rows=GAME_ROWS.includes(settings.gameRows)?settings.gameRows:GAME_ROWS[0];
   const withBest=(text,k)=>bestOf(g,k)?`${text} · ${showResult(g,bestOf(g,k))}`:text;
@@ -139,20 +137,21 @@ function gameSetup(g=GAMES.pairs){
   if(g.note)el('p',g.note[native],'hint');
   const b=withIcon(el('button',startText[native],'start'),'play');b.onclick=g.play;
   showBest(g,size);
-  backTo(gamesScreen);
+  backTo(gamesScreen,g.name[native]);
 }
 // Верхняя строка игры. values(мс от начала)=[[значок, класс, число, что это]]. board: пока он на экране, часы идут
 function gameStatus(status,board,values,onTick){
-  // часы стоят, пока приложение свёрнуто или игра сама их остановила: hold(true)
+  // часы стоят, пока приложение свёрнуто, открыты настройки или игра сама их остановила: hold(true)
   let held=false,spent=0,since=performance.now(),shown='';
   const time=()=>spent+(since===null?0:performance.now()-since);
   const onHide=()=>{
-    if(document.hidden){spent=time();since=null}else if(since===null&&!held)since=performance.now();
+    if(away()){spent=time();since=null}else if(since===null&&!held)since=performance.now();
   };
   const hold=on=>{
-    held=on;spent=time();since=on||document.hidden?null:performance.now();
+    held=on;spent=time();since=on||away()?null:performance.now();
   };
-  document.addEventListener('visibilitychange',onHide);
+  const events=['visibilitychange','away'];  // приложение свернули или открыли настройки
+  for(const e of events)document.addEventListener(e,onHide);
   const show=()=>{
     const items=values(time()),text=items.join();
     if(text===shown)return;
@@ -165,7 +164,7 @@ function gameStatus(status,board,values,onTick){
     if(status.lastChild.offsetTop>status.firstChild.offsetTop+4)status.classList.add('short');  // узкий экран: только значки и числа
   };
   const tick=setInterval(()=>{
-    if(!board.isConnected){clearInterval(tick);document.removeEventListener('visibilitychange',onHide);return}
+    if(!board.isConnected){clearInterval(tick);for(const e of events)document.removeEventListener(e,onHide);return}
     show();onTick?.(time());
   },100);
   show();
@@ -269,5 +268,5 @@ function game(){
   }
   fill();
   const clockRow=gameStatus(status,board,ms=>raceStatus(ms,size-found,mistakes));
-  backTo(()=>gameSetup());
+  backTo(()=>gameSetup(),gameText[native]);
 }

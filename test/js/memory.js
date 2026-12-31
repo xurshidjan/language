@@ -72,12 +72,12 @@ function memoryGame(){
       if(c.side&&settings.auto)say(voiced(c.word));
       if(open.length<2)return;
       moves++;
-      if(open[0].word!==open[1].word){clockRow.show();timer=setTimeout(close,MEMORY_SHOW);return}
+      if(open[0].word!==open[1].word){clockRow.show();later(close,MEMORY_SHOW);return}
       for(const x of open){x.done=true;x.b.className='face found side'+x.side}
       open=[];found++;clockRow.show();
       if(found<size)return;
       const ms=clockRow.time();clockRow.hold(true);
-      timer=setTimeout(()=>{
+      later(()=>{
         gameResult(g,size,memoryScore(moves,ms),[['mouse-pointer-click',`${movesText[native]}: ${moves}`],['timer',`${timeText[native]}: ${clock(ms,true)}`]]);
         const list=el('ul','','learned');  // все слова игры ещё раз
         for(const word of words){
@@ -90,5 +90,5 @@ function memoryGame(){
   }
   const clockRow=gameStatus(status,board,ms=>[['timer','time',clock(ms)],['mouse-pointer-click','',moves,movesText[native]],['layers','',size-found]]);
   clockRow.hold(true);
-  backTo(()=>gameSetup(g));
+  backTo(()=>gameSetup(g),g.name[native]);
 }
