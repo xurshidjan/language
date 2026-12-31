@@ -2,6 +2,26 @@
 // При каждом обновлении добавляйте сюда то, что заметят ученики: NEWS[версия]=[[значок, название, пояснение]].
 // Ученик увидит всё, что новее его прошлой версии. То, что есть только в тестовой версии, сюда не пишем
 const NEWS={
+  '16.6':[
+    ['volume-2',
+      {ru:'Новая озвучка',en:'New audio',uz:'Yangi ovozlar',tr:'Yeni seslendirme'},
+      {ru:'Все слова записаны заново. Короткие слова слышно лучше, громкость везде одинаковая.',
+       en:'All the words have been recorded again. Short words are easier to hear, and the volume is the same everywhere.',
+       uz:'Barcha so‘zlar qaytadan yozildi. Qisqa so‘zlar yaxshiroq eshitiladi, ovoz balandligi hamma joyda bir xil.',
+       tr:'Bütün kelimeler yeniden kaydedildi. Kısa kelimeler daha iyi duyuluyor, ses düzeyi her yerde aynı.'}],
+    ['languages',
+      {ru:'Можно учить китайский',en:'You can now learn Chinese',uz:'Endi xitoy tilini o‘rganish mumkin',tr:'Artık Çince öğrenebilirsiniz'},
+      {ru:'На главном экране под словом «Учу» выберите 中文. У каждого слова написано, как оно читается, и его можно послушать.',
+       en:'On the home screen, choose 中文 under Learning. Every word shows how to read it, and you can listen to it.',
+       uz:'Bosh sahifadagi «O‘rganaman» ostidan 中文 ni tanlang. Har bir so‘zning o‘qilishi yozilgan, uni tinglash ham mumkin.',
+       tr:'Ana ekranda Öğreniyorum yazısının altından 中文 seçin. Her kelimenin okunuşu yazılıdır, kelimeyi dinleyebilirsiniz.'}],
+    ['headphones',
+      {ru:'Два произношения английского',en:'Two English accents',uz:'Ingliz tili uchun ikki xil talaffuz',tr:'İngilizce için iki telaffuz'},
+      {ru:'В «Настройках» можно выбрать британское или американское произношение. Транскрипция пока британская.',
+       en:'Choose British or American pronunciation in Settings. The transcription is still British.',
+       uz:'«Sozlamalar»da britancha yoki amerikancha talaffuzni tanlash mumkin. Transkripsiya hozircha britancha.',
+       tr:'Ayarlar’da İngiliz ya da Amerikan telaffuzunu seçebilirsiniz. Transkripsiyon şimdilik İngiliz telaffuzuna göredir.'}]
+  ],
   '15.6':[
     ['volume-2',
       {ru:'Звук на каждом экране',en:'Sound switch on every screen',uz:'Ovoz har bir ekranda',tr:'Ses her ekranda'},
