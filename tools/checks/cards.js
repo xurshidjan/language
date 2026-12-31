@@ -11,7 +11,7 @@ await p.evaluate(()=>{window.wait=ms=>new Promise(r=>setTimeout(r,ms));window.fa
  window.byText=t=>[...document.querySelectorAll('#app button')].find(b=>b.innerText.includes(t));window.tap=t=>{const b=byText(t);if(b)b.click();else fails.push('нет кнопки '+t)};
  window.know=()=>{const l=wordStats[target]={};[...allPairs().keys()].slice(0,60).forEach(i=>l[i]=[1,0])};
  // пройти открытый набор до конца; wrong: на скольких первых карточках ошибиться
- window.pass=async(wrong=0)=>{let n=0;while(document.querySelector('.word')){const q=paused[native+'>'+topic]?.q,id=q?.[0][0]??queueId();const right=allPairs().get(id)[1],keys=[...document.querySelectorAll('.word~button:not(.say)')];
+ window.pass=async(wrong=0)=>{let n=0;while(document.querySelector('.word')){const q=paused[native+'>'+topic]?.q,id=q?.[0][0]??queueId();const right=allPairs().get(id)[1],keys=[...document.querySelectorAll('.word~button:not(.say,.onward)')];
   const key=n++<wrong?keys.find(k=>k.textContent!==right):keys.find(k=>k.textContent===right);if(!key){fails.push('нет ответа '+right);return}const old=document.querySelector('.word');key.click();if(!await till(()=>!old.isConnected,'следующая карточка'))return}}});
 return p};
 // 1. конец набора
@@ -31,7 +31,7 @@ const finish=async u=>say((u||'обычная')+' конец карточек:',
  settings.sort='freq';settings.size=20;paused={};const list=partsOf('📅'),last=list.at(-1);start(last);await pass();const next=nextPart();
  is(next&&next.key!==last.key&&byText('Следующие карточки')?.innerText.includes(next.label),'после последнего '+byText('Следующие карточки')?.innerText);
  // прерванный следующий набор продолжается с того же места
- start(list[0]);const two=list[1]||partsOf('📘')[1];start(partsOf('📘')[1]);const q=paused[native+'>'+topic];document.querySelector('.word~button:not(.say)').click();await wait(60);const left=paused[native+'>'+topic].q.length;stopAll();
+ start(list[0]);const two=list[1]||partsOf('📘')[1];start(partsOf('📘')[1]);const q=paused[native+'>'+topic];document.querySelector('.word~button:not(.say,.onward)').click();await wait(60);const left=paused[native+'>'+topic].q.length;stopAll();
  levelsScreen('📘');scrollTo(0,600);start(partsOf('📘')[0]);await pass();is(byText('Следующие карточки').innerText.includes(`осталось: ${left}`),'не видно, что набор прерван: '+byText('Следующие карточки').innerText);tap('Следующие карточки');is(app.querySelector('p').textContent.trim()===String(left),'прерванный набор начат заново');document.getElementById('back').click();is(scrollY===600,'список наборов не на том же месте '+scrollY);
  for(const n in langs){native=n;target=n==='en'?'ru':'en';current='📘';topic=partsOf('📘')[0].key;app.textContent='';total=20;cardsResult(20,0);is(app.querySelectorAll('button').length===2&&!app.innerText.includes('undefined'),'кнопки '+n+' '+app.innerText)}
  // после повторения ошибок: сколько осталось и «Продолжить»
@@ -45,7 +45,7 @@ const sound=async()=>say('звук:',await (await open('test/')).evaluate(async(
  const heardIn=async f=>{stopAll();heard=[];await f();return heard.length};
  const card=async()=>{start(partsOf('📘')[0]);await wait(20)},games={
   карточка:card,
-  'правильный ответ':async()=>{settings.sayRight=true;settings.auto&&=true;await card();heard=[];document.querySelector('.word~button:not(.say)').click();await wait(20);settings.sayRight=false},
+  'правильный ответ':async()=>{settings.sayRight=true;settings.auto&&=true;await card();heard=[];document.querySelector('.word~button:not(.say,.onward)').click();await wait(20);settings.sayRight=false},
   пары:async()=>{game();for(const c of document.querySelectorAll('.pairs button')){c.click();await wait(5)}},
   верно:async()=>{quizGame();await wait(20)},
   память:async()=>{memoryGame();for(const c of[...document.querySelectorAll('.memory button')].slice(0,2))c.click();stopAll();if(!heard.length){memoryGame();const all=[...document.querySelectorAll('.memory button')];for(let i=0;i<all.length&&!heard.length;i+=2){memoryGame();const c=document.querySelectorAll('.memory button');c[i].click();c[i+1].click()}}},
@@ -61,7 +61,7 @@ const sound=async()=>say('звук:',await (await open('test/')).evaluate(async(
  settings.listen=true;await card();const word=()=>document.querySelector('.word').innerText.trim();is(word()===''&&heard.length,'на слух: слово не скрыто');S.click();is(word()!==''&&getComputedStyle(document.querySelector('.ipa')).visibility==='visible','звук выключили, а слово скрыто');
  await card();is(word()!=='','звук выключен, а слово скрыто');S.click();await card();is(word()==='','звук вернули, а режим «на слух» пропал');settings.listen=false;
  // звук выключили, пока звучит правильный ответ: карточки идут дальше
- settings.sayRight=true;await card();const old=document.querySelector('.word');document.querySelector('.word~button:not(.say)').click();await wait(30);S.click();const t0=performance.now();await till(()=>!old.isConnected,'после выключения звука карточка');is(performance.now()-t0<2500,'карточка ждала '+Math.round(performance.now()-t0));settings.sayRight=false;
+ settings.sayRight=true;await card();const old=document.querySelector('.word');document.querySelector('.word~button:not(.say,.onward)').click();await wait(30);S.click();const t0=performance.now();await till(()=>!old.isConnected,'после выключения звука карточка');is(performance.now()-t0<2500,'карточка ждала '+Math.round(performance.now()-t0));settings.sayRight=false;
  // настройки и значок показывают одно и то же
  settingsScreen();is(row().ariaPressed==='false','в настройках звук включён');S.click();is(row().ariaPressed==='true','значок не меняет настройки');row().click();is(S.ariaPressed==='false'&&!settings.auto,'настройки не меняют значок');
  const listen=()=>[...document.querySelectorAll('.option')].find(o=>o.innerText.includes('На слух'));listen().click();is(settings.auto&&settings.listen&&S.ariaPressed==='true'&&listen().ariaPressed==='true','«На слух» не включил звук');S.click();is(listen().ariaPressed==='false','звук выключен, а «На слух» включён');settings.listen=false;
