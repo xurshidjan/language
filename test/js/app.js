@@ -1,10 +1,9 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='16.5';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
-// тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс и озвучка у неё свои
+const VERSION='16.6';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+// тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
-// Языки для «Учу». Китайский (js/chinese.js) можно только изучать: приложение и объяснения на него не переведены.
-// Пока он только в тестовой версии
-const studied=TEST?{...langs,zh:'中文'}:langs;
+// Языки для «Учу». Китайский (js/chinese.js) можно только изучать: приложение и объяснения на него не переведены
+const studied={...langs,zh:'中文'};
 const langTag=lang=>lang==='zh'?'zh-Hans':lang;  // для атрибута lang: без пометки телефон может взять японский вид иероглифов
 let timer,levels={},syn={},total=0,topics={},groups={},ipa=[],en=[];
 const app=document.getElementById('app');
@@ -28,7 +27,7 @@ function backTo(screen){
 let native='ru',target='en';
 try{native=localStorage[DISK+'native']||native;target=localStorage[DISK+'target']||target}catch(e){}
 if(!studied[target])target=native==='en'?'ru':'en';
-// то же правило имён, что и в tools/make_audio.py
+// то же правило имён, что и file_name в tools/voices.py
 function fileName(text){
   return text.replace(/[<>:"\/\\|?*]/g,'').replace(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?=\.|$)/i,'$1_');
 }
@@ -52,13 +51,17 @@ function say(word,lang=target,done,missing){
   if(player){const old=player;player=null;old.pause()}
   // эти файлы названы с маленькой буквы, а GitHub различает регистр
   const text=word.replace(/ \(.*\)/,'').replace(/^(March|May|Земля|Yer|Dünya)$/,m=>m.toLowerCase());
-  const file=`${encodeURIComponent(fileName(text))}.mp3`,files=[...new Set([voiceOf(lang),lang])].map(l=>`audio/${l}/${file}`);
+  const files=[...new Set([voiceOf(lang),lang])].map(l=>soundFile(l,fileName(text)));
   playFile(files,done,end=>{if(canSay(lang))speak(lang==='zh'?text.split(' ')[0]:text,lang,end);else{end();if(missing)missing()}});
 }
 // у этих китайских слов по два чтения, поэтому в имени записи есть ещё и пиньинь: «打 dǎ»
 const voiced=pair=>target==='zh'&&/^[打系啊]$/.test(pair[0])?`${pair[0]} ${pinyinOf(pair[2])}`:pair[0];
 // папка записей: у американского английского своя
 const voiceOf=lang=>lang==='en'&&settings.accent==='american'?'en-US':lang;
+// Записи у теста общие с обычной версией. В его папке audio/ лежат только новые, которых у учеников ещё нет: их список кладёт tools/publish_test.sh
+let newSounds=[];
+const loadNewSounds=()=>fetch('audio/list.json',{cache:'no-cache'}).then(r=>r.json()).then(x=>{newSounds=x}).catch(()=>{});
+const soundFile=(folder,name)=>`${TEST&&!newSounds.includes(folder+'/'+name)?'../':''}audio/${folder}/${encodeURIComponent(name)}.mp3`;
 // играет первую запись, которая нашлась; если нет ни одной, вызывает none
 function playFile(files,done,none){
   const a=player=new Audio(files[0]);
@@ -70,7 +73,7 @@ function playFile(files,done,none){
   });
   play(0);
 }
-// У китайского записаны ещё не все слова, остальные читает голос телефона, если он есть. Гонконгский голос не годится: там другие звуки
+// Записи может не быть у нового китайского слова, тогда его читает голос телефона, если он китайский. Гонконгский голос не годится: там другие звуки
 const canSay=lang=>lang!=='zh'||!!window.speechSynthesis&&speechSynthesis.getVoices().some(v=>/^(zh|cmn)/i.test(v.lang)&&!/hk|mo/i.test(v.lang));
 const noSoundText={ru:'Озвучка появится позже',en:'Audio is coming later',uz:'Ovoz keyinroq qo‘shiladi',tr:'Ses daha sonra eklenecek'};
 // короткое сообщение внизу экрана, исчезает само
@@ -101,7 +104,7 @@ const options=[
   {key:'sayRight',values:[false,true],sound:true,label:{ru:'Озвучивать правильный ответ',en:'Read the correct answer aloud',uz:'To‘g‘ri javobni ovozli aytish',tr:'Doğru cevabı seslendir'}},
   {key:'explain',values:[true,false],label:{ru:'Объяснение после ответа',en:'Explanation after the answer',uz:'Javobdan keyin izoh',tr:'Cevaptan sonra açıklama'}},
   {key:'speed',values:[1,1.25,0.75],label:{ru:'Скорость озвучки',en:'Audio speed',uz:'Ovoz tezligi',tr:'Ses hızı'}},
-  ...(TEST?[{key:'accent',values:['british','american'],label:{ru:'Английский',en:'English',uz:'Ingliz tili',tr:'İngilizce'}}]:[]),
+  {key:'accent',values:['british','american'],label:{ru:'Английский',en:'English',uz:'Ingliz tili',tr:'İngilizce'}},
   {key:'ipa',values:[true,false],label:{ru:'Транскрипция',en:'Transcription',uz:'Transkripsiya',tr:'Transkripsiyon'}},
   {key:'theme',values:['auto','light','dark'],label:{ru:'Тема',en:'Theme',uz:'Mavzu',tr:'Tema'}}
 ];
@@ -770,7 +773,7 @@ const FILES={'📘':'ngsl.json','🗣':'ngsl-spoken.json','🎓':'tsl.json','�
 const get=f=>fetch('data/'+f,{cache:'no-cache'}).then(r=>r.json());
 const offlineText={ru:'Не удалось загрузить слова. Проверьте интернет.',en:'Could not load the words. Check your connection.',uz:'So‘zlarni yuklab bo‘lmadi. Internetni tekshiring.',tr:'Kelimeler yüklenemedi. İnternet bağlantınızı kontrol edin.'};
 const retryText={ru:'Попробовать ещё раз',en:'Try again',uz:'Qayta urinish',tr:'Tekrar dene'};
-Promise.all([...Object.values(FILES).map(get),target==='zh'&&loadChinese()]).then(lists=>{
+Promise.all([...Object.values(FILES).map(get),target==='zh'&&loadChinese(),TEST&&loadNewSounds()]).then(lists=>{
   const seen=new Set();
   Object.keys(FILES).forEach((icon,n)=>{
     const ws=lists[n];
