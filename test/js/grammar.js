@@ -62,10 +62,10 @@ function rich(parent,text){
 }
 async function grammarScreen(){
   stopAll();const mine=++phraseScreen,book=target;
-  backTo(lessonsScreen);app.textContent='';scrollTo(0,0);
+  backTo(lessonsScreen,grammarText[native]);app.textContent='';scrollTo(0,0);
   if(!grammarRaw[book]){
     let list;try{list=await get(`grammar/${book}.json`)}catch(e){}
-    if(mine!==phraseScreen||nav.hidden)return;  // пока грузилось, ушли на другой экран
+    if(mine!==phraseScreen||!here.back)return;  // пока грузилось, ушли на другой экран
     if(!list){
       withIcon(el('p',grammarOffline[native]),'triangle-alert');
       withIcon(el('button',retryText[native],'start'),'rotate-ccw').onclick=grammarScreen;
@@ -74,7 +74,6 @@ async function grammarScreen(){
     grammarRaw[book]=list;
   }
   if(grammarOf[book]!==native){grammarBook[book]=localize(grammarRaw[book]);grammarOf[book]=native}
-  withIcon(el('h1',grammarText[native],'title'),'book-open');
   let level='';
   grammarBook[book].forEach((x,i)=>{
     if(x.level!==level)el('h2',level=x.level,'level');
@@ -84,6 +83,8 @@ async function grammarScreen(){
     b.onclick=()=>lessonScreen(x);
   });
 }
+const lessonText={ru:n=>`Урок ${n}`,en:n=>`Lesson ${n}`,uz:n=>`${n}-dars`,tr:n=>`Ders ${n}`};
+const lessonName=x=>lessonText[native](grammarBook[target].findIndex(y=>y.id===x.id)+1);
 function lessonScreen(x){
   stopAll();phraseScreen++;app.textContent='';scrollTo(0,0);
   rich(el('h1','','title'),x.title[native]);
@@ -115,7 +116,7 @@ function lessonScreen(x){
   }
   withIcon(el('button',(grammarPaused[x.id]?goOnText:practiceText)[native],'start'),'play').onclick=()=>practice(x);
   nextLesson(x);
-  backTo(grammarScreen);
+  backTo(grammarScreen,lessonName(x),()=>lessonScreen(x));
 }
 // Кнопка с названием следующего урока. Упражнения обязательны: пока их не сделали, вместо перехода предупреждение
 function nextLesson(x){
@@ -142,7 +143,7 @@ function practice(x){
   const queue=fits?old.q.map(i=>x.tasks[i]):mix(x.tasks.filter(t=>t.q)).concat(mix(x.tasks.filter(t=>t.build)));
   const missed=new Set(fits?old.m.map(i=>x.tasks[i]):[]),number=t=>x.tasks.indexOf(t);
   let left=queue.length;
-  backTo(()=>lessonScreen(x));
+  backTo(()=>lessonScreen(x),lessonName(x));
   function next(){
     stopAll();app.textContent='';scrollTo(0,0);
     if(!queue.length){lessonResult(x,total-missed.size,total);return}
@@ -157,7 +158,7 @@ function practice(x){
       queue.shift();
       if(ok)left--;else{missed.add(t);queue.push(t)}
       grammarPaused[x.id]={q:queue.map(number),m:[...missed].map(number)};store('grammarPaused',grammarPaused);
-      if(ok){timer=setTimeout(next,1100);return}
+      if(ok){later(next,1100);return}
       const why=document.createElement('p');why.className='why';rich(why,t.why[native]);card.append(why);
       keys.textContent='';keys.className='choices one';
       const go=document.createElement('button');go.className='start';go.textContent=moreText[native];go.onclick=next;keys.append(withIcon(go,'play'));go.focus({preventScroll:true});
@@ -211,5 +212,5 @@ function lessonResult(x,good,total){
   nextLesson(x);
   withIcon(el('button',practiceAgain[native]),'rotate-ccw').onclick=()=>practice(x);
   withIcon(el('button',ruleText[native]),'book-open').onclick=()=>lessonScreen(x);
-  backTo(grammarScreen);
+  backTo(grammarScreen,lessonName(x));
 }

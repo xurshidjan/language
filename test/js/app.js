@@ -1,7 +1,8 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='16.6';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='16.7';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 // тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс у неё свой, озвучка общая
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
+if(TEST)document.documentElement.classList.add('test');
 // Языки для «Учу». Китайский (js/chinese.js) можно только изучать: приложение и объяснения на него не переведены
 const studied={...langs,zh:'中文'};
 const langTag=lang=>lang==='zh'?'zh-Hans':lang;  // для атрибута lang: без пометки телефон может взять японский вид иероглифов
@@ -16,14 +17,36 @@ function icon(name){
 }
 // значок перед текстом элемента
 function withIcon(e,name){if(e.textContent)e.prepend(' ');e.prepend(icon(name));return e}
-// плавающие кнопки внизу: «Назад» ведёт на предыдущий экран, «Домой» на главный
-const nav=document.getElementById('nav'),backText={ru:'Назад',en:'Back',uz:'Orqaga',tr:'Geri'},homeText={ru:'Домой',en:'Home',uz:'Bosh sahifa',tr:'Ana sayfa'};
-function backTo(screen){
-  const [back,home]=nav.children;
-  back.textContent='';back.append(icon('arrow-left'));back.ariaLabel=back.title=backText[native];back.onclick=screen;
-  home.textContent='';home.append(icon('house'));home.ariaLabel=home.title=homeText[native];home.onclick=menu;
-  nav.hidden=false;
+// Полоса вверху, всегда на месте: слева «Назад» с названием открытого экрана, справа настройки, звук и тема
+const bar=document.createElement('header');
+bar.id='bar';
+for(const id of ['back','gear','sound','theme']){const b=document.createElement('button');b.id=id;bar.append(b)}
+const [backButton,gearButton]=bar.children;
+// настройки открываются поверх экрана: он ждёт под ними таким, каким его оставили
+const panel=document.createElement('main');panel.id='panel';panel.hidden=true;
+document.body.append(bar,panel);
+const backText={ru:'Назад',en:'Back',uz:'Orqaga',tr:'Geri'};
+let here={};  // открытый экран: back куда ведёт «Назад» (у главного пусто), title название, redraw как показать его заново после смены настроек
+function backTo(back,title,redraw){
+  here={back,title,redraw};
+  if(!panel.hidden)hidePanel();
+  showBack(back,title);
 }
+function showBack(back,title){
+  backButton.hidden=!back;backButton.textContent='';
+  if(!back)return;
+  const text=document.createElement('span');text.textContent=title;
+  backButton.append(icon('chevron-left'),text);backButton.ariaLabel=backButton.title=`${backText[native]}: ${title}`;backButton.onclick=back;
+  // длинное название пишем мельче, чтобы вошло целиком
+  for(let size=18;text.style.fontSize=size+'px',size*settings.scale>1100&&(text.scrollHeight>text.clientHeight+1||text.scrollWidth>text.clientWidth);)size--;
+}
+// Переход дальше через ms. Пока открыты настройки, он ждёт, пока их закроют
+let waiting=null;
+function later(next,ms){
+  clearTimeout(timer);waiting=null;
+  timer=setTimeout(()=>{if(panel.hidden)next();else waiting=next},ms);
+}
+const away=()=>document.hidden||!panel.hidden;  // ученик не видит экран: часы в играх стоят
 let native='ru',target='en';
 try{native=localStorage[DISK+'native']||native;target=localStorage[DISK+'target']||target}catch(e){}
 if(!studied[target])target=native==='en'?'ru':'en';
@@ -34,7 +57,7 @@ function fileName(text){
 let player=null;
 let onSound=null;  // что сделать на открытом экране, когда звук включили или выключили
 function stopAll(){  // остановить звук и переход к следующей карточке
-  clearTimeout(timer);onSound=null;
+  clearTimeout(timer);waiting=onSound=null;
   const a=player;player=null;
   if(a)a.pause();
   if(window.speechSynthesis)speechSynthesis.cancel();
@@ -134,13 +157,11 @@ systemDark.addEventListener?.('change',themeButton);
 // Звук выключен: слова сами не звучат ни в карточках, ни в играх, а кнопка «Прослушать» работает всегда
 function muteButton(){
   const b=document.getElementById('sound');
-  if(!b)return;  // браузер ещё показывает старую страницу без этой кнопки
   b.textContent='';b.append(icon(settings.auto?'volume-2':'volume-x'));b.ariaLabel=b.title=soundText[native];b.setAttribute('aria-pressed',settings.auto);
   b.onclick=()=>{
     settings.auto=!settings.auto;store('settings',settings);muteButton();
     if(!settings.auto)quiet();
-    onSound?.();
-    if(document.querySelector('.option.theme'))settingsScreen();  // открыты настройки
+    if(panel.hidden)onSound?.();else settingsScreen();
   };
 }
 // Масштаб: zoom увеличивает всё сразу, шрифты и кнопки. Размеры экрана для css считаем сами (--H, --W),
@@ -158,9 +179,33 @@ function show(v){
   const i=icon(name);if(v===true)i.classList.add('on');
   return i;
 }
+function gear(){
+  gearButton.textContent='';gearButton.append(icon('settings'));gearButton.ariaLabel=gearButton.title=titles[native];
+  gearButton.setAttribute('aria-pressed',!panel.hidden);gearButton.onclick=()=>panel.hidden?settingsScreen():closeSettings();
+}
+let before=null;  // что было, когда открыли настройки: {settings, auto, y, wiped}
+// от темы экран не зависит, а смену звука он узнаёт через onSound
+const choices=()=>JSON.stringify({...settings,theme:0,auto:0});
+function openPanel(){
+  before={settings:choices(),auto:settings.auto,y:scrollY};
+  app.hidden=true;panel.hidden=false;gear();scrollTo(0,0);document.dispatchEvent(new Event('away'));
+}
+function hidePanel(){
+  panel.hidden=true;panel.textContent='';app.hidden=false;gear();document.dispatchEvent(new Event('away'));
+}
+function closeSettings(){
+  const {settings:old,auto,y,wiped}=before,next=waiting;
+  if(wiped){menu();return}  // прогресс сброшен: прежний экран показывает старые числа
+  hidePanel();waiting=null;showBack(here.back,here.title);
+  if(next)next();
+  else if(here.redraw&&choices()!==old)here.redraw();
+  else if(settings.auto!==auto)onSound?.();
+  scrollTo(0,y);
+}
 function settingsScreen(){
-  app.textContent='';
-  withIcon(el('h1',titles[native]),'settings');
+  if(panel.hidden)openPanel();
+  panel.textContent='';
+  const el=(tag,text,cls='')=>{const e=document.createElement(tag);e.textContent=text;e.className=cls;panel.append(e);return e};
   for(const o of options){
     if(o.step){  // меньше и больше: размер меняется сразу
       const row=el('div','','option step'),name=document.createElement('span'),value=document.createElement('span'),keys=document.createElement('div');
@@ -193,9 +238,9 @@ function settingsScreen(){
   let armed=false;
   r.onclick=()=>{
     if(!armed){armed=true;r.textContent=sure[native];withIcon(r,'triangle-alert');return}
-    progress={};store('progress',progress);errors={};store('errors',errors);stats={};store('stats',stats);wordStats={};store('wordStats',wordStats);paused={};store('paused',paused);best={};store('best',best);grammarDone={};store('grammar',grammarDone);grammarPaused={};store('grammarPaused',grammarPaused);r.textContent='';withIcon(r,'check');
+    progress={};store('progress',progress);errors={};store('errors',errors);stats={};store('stats',stats);wordStats={};store('wordStats',wordStats);paused={};store('paused',paused);best={};store('best',best);grammarDone={};store('grammar',grammarDone);grammarPaused={};store('grammarPaused',grammarPaused);before.wiped=true;r.textContent='';withIcon(r,'check');
   };
-  backTo(menu);
+  showBack(closeSettings,titles[native]);
 }
 // окно выбора внутри приложения вместо системного; items: {value,text,lang}, lang добавляет флаг
 function choose(title,items,value,set){
@@ -244,7 +289,13 @@ const localNames={
   '🏋':{ru:'Слова о фитнесе',uz:'Fitnes so‘zlari',tr:'Fitness Kelimeleri'},
   '📅':{ru:'Дни, месяцы и числа',uz:'Kunlar, oylar va sonlar',tr:'Günler, Aylar ve Sayılar'}
 };
-// заголовок или кнопка раздела: значок, крупное название, мелкий оригинал
+const titleOf=name=>localNames[name][native]||fullNames[name]||PROJECT;
+// под полосой с названием раздела: мелкий оригинал и сколько слов
+function bookLine(name){
+  const p=el('p',`${amountText[native]}: ${countWords(name==='📚'?'':name)}`,'about');
+  if(localNames[name][native]){const s=document.createElement('span');s.lang='en';s.textContent=fullNames[name]||PROJECT;p.prepend(s,document.createElement('br'))}
+}
+// кнопка раздела: значок, крупное название, мелкий оригинал
 function named(tag,name){
   const amount=document.createElement('small');amount.className='amount';
   amount.textContent=`${amountText[native]}: ${countWords(name==='📚'?'':name)}`;
@@ -262,14 +313,13 @@ const wordsText={ru:'Слова',en:'Words',uz:'So‘zlar',tr:'Kelimeler'};
 function wordsScreen(){
   stopAll();
   app.textContent='';scrollTo(0,0);
-  withIcon(el('h1',wordsText[native]),'globe');
   continueButton();
   reviewButton();
   named('button','📚').onclick=projectScreen;
   gamesButton();
   if(TEST)reportsButton();
   if(target==='zh'&&settings.ipa)tonesTable();
-  backTo(menu);
+  backTo(menu,wordsText[native],wordsScreen);
 }
 // inGame: ошибки, которые исправляются как в игре (набор букв, вставка), их повтор в «Мини-играх»;
 // ошибки с выбором перевода повторяются в разделе «Слова»
@@ -285,15 +335,15 @@ function continueButton(){
 const nameOf=part=>`${sections[part.name]} · ${part.label}${pausedOf(part.key)?` · ${leftOf(part.key)}`:''}`;
 function projectScreen(){
   app.textContent='';scrollTo(0,0);
-  named('h1','📚');
+  bookLine('📚');
   for(const name of order)if(wordsOf(name).length)named('button',name).onclick=()=>levelsScreen(name);
-  backTo(wordsScreen);
+  backTo(wordsScreen,titleOf('📚'));
   el('p','NGSL, NAWL © Browne, Culligan & Phillips. NGSL-Spoken, NDL, TSL, BSL, FEL © Browne & Culligan. newgeneralservicelist.com. CC BY-SA 4.0. NAWL, FEL: wordfreq © Robyn Speer, CC BY-SA 4.0').style.cssText='font-size:12px;text-align:center;opacity:.7';
 }
 // Главный экран: новые разделы бота добавляйте рядом с кнопкой «Слова»
 function menu(){
   stopAll();
-  app.textContent='';nav.hidden=true;themeButton();muteButton();
+  app.textContent='';backTo();themeButton();muteButton();gear();
   const pair=el('div','','languages');  // два языка в один ряд
   picker(pair,{ru:"Мой язык",en:"My language",uz:"Mening tilim",tr:"Dilim"}[native],native,v=>{if(v===target)target=native;native=v;menu()},langs);
   picker(pair,{ru:"Учу",en:"Learning",uz:"O‘rganaman",tr:"Öğreniyorum"}[native],target,v=>{
@@ -308,7 +358,7 @@ function menu(){
   text.append(amount);words.append(icon('globe'),text);words.onclick=wordsScreen;
   const head=el('h1','');head.append(words);
   if(TEST)lessonsButton();
-  withIcon(el('button',titles[native]),'settings').onclick=()=>{scrollTo(0,0);settingsScreen()};
+  withIcon(el('button',titles[native]),'settings').onclick=settingsScreen;
   // внизу экрана мелко: версия и сколько человек сейчас учатся
   const foot=el('footer',''),version=document.createElement('p'),now=document.createElement('p');
   version.textContent=`Debira v${VERSION}${TEST?' · TEST':''}`;now.className='online';foot.append(version,now);showOnline();
@@ -460,7 +510,7 @@ function groupsOf(name){
 }
 // Прерванные наборы: paused['родной>ключ набора']={name, sort, size, q:[[id, повтор]], score, mistakes, t}.
 // Запись обновляется после каждого ответа, поэтому набор продолжается с того же места,
-// даже если нажать «Назад» или «Домой», сменить порядок или размер набора либо закрыть приложение
+// даже если нажать «Назад», сменить порядок или размер набора либо закрыть приложение
 const leftText={ru:'осталось',en:'left',uz:'qoldi',tr:'kaldı'};
 const pausedOf=key=>paused[native+'>'+key];
 const leftOf=key=>`${leftText[native]}: ${pausedOf(key).q.length}`;
@@ -574,13 +624,12 @@ function levelsScreen(name,y=0,id){
   app.textContent='';
   const all=settings.sort==='freq'?[]:groupsOf(name),one=all.find(g=>g.id===id&&g.parts.length>1);
   if(one){
-    const h=el('h1',one.label),s=document.createElement('small');
-    s.className='amount';s.textContent=`${amountText[native]}: ${one.count}`;h.className='group';h.append(s);
+    el('p',`${amountText[native]}: ${one.count}`,'about');
     partButtons(one.parts);
-    backTo(()=>levelsScreen(name,groupsY));
+    backTo(()=>levelsScreen(name,groupsY),one.label,()=>levelsScreen(name,0,id));
     scrollTo(0,y);return;
   }
-  named('h1',name);sortButtons(name);
+  bookLine(name);sortButtons(name);
   if(settings.sort==='freq')partButtons(partsOf(name));
   for(const g of all){
     if(g.parts.length===1){partButtons(g.parts);continue}
@@ -589,7 +638,7 @@ function levelsScreen(name,y=0,id){
     row.textContent=`${amountText[native]}: ${g.count} · ${doneText[native]}: ${g.parts.filter(p=>progress[p.key]!==undefined).length}/${g.parts.length}`;
     b.append(row);b.onclick=()=>{groupsY=scrollY;levelsScreen(name,0,g.id)};
   }
-  backTo(projectScreen);
+  backTo(projectScreen,titleOf(name),()=>levelsScreen(name));
   scrollTo(0,y);
 }
 let groupsY=0;  // место в списке групп
@@ -623,13 +672,15 @@ function cardsResult(score,mistakes){
     const inGame=reviewHome===gamesScreen;
     reviewButton(inGame);if(!inGame)continueButton();
   }
-  backTo(current?wordsScreen:reviewHome);
+  backTo(current?wordsScreen:reviewHome,cardsTitle());
 }
+// как называется открытый набор
+const cardsTitle=()=>current?partsWith(sortOf(topic),sizeOf(topic),current).find(p=>p.key===topic)?.label||titleOf(current):reviewText[native];
 function play(all,queue,score,mistakes){
   app.textContent='';onSound=null;
   if(!queue.length){cardsResult(score,mistakes);return}
   const [word,right,id,repeat]=queue[0],zh=target==='zh',heard=voiced(queue[0]);
-  backTo(()=>{stopAll();if(current)levelsScreen(current,listY,group);else reviewHome()});
+  backTo(()=>{stopAll();if(current)levelsScreen(current,listY,group);else reviewHome()},cardsTitle());
   withIcon(el('p',String(queue.length)),'layers');
   if(!current&&errors[target]?.[id]?.s){  // слово из «Собери слово»: повторяем набором букв
     const board=el('div','','spell');
@@ -639,7 +690,7 @@ function play(all,queue,score,mistakes){
       if(good&&!repeat)remember(id,true);
       countWord(id,good);
       if(!good)rest.push([word,right,id,true]);
-      timer=setTimeout(()=>play(all,rest,score+(good&&!repeat?1:0),mistakes+(good?0:1)),700);
+      later(()=>play(all,rest,score+(good&&!repeat?1:0),mistakes+(good?0:1)),700);
     });
     return;
   }
@@ -702,7 +753,9 @@ function play(all,queue,score,mistakes){
   const alike=new Set(listen?all.filter(w=>sound(w[0])===sound(word)).map(w=>w[1]):[]);
   const others=mix([...new Set(all.map(w=>w[1]))].filter(t=>!isRight(word,t)&&!alike.has(t))).slice(0,3);
   const buttons=mix([right,...others]).map(t=>{const b=el('button',t);b.onclick=()=>answer(b,t);return b});
+  here.redraw=()=>play(all,queue,score,mistakes);  // пока не ответили, новые настройки видны сразу
   function answer(b,t){
+    here.redraw=null;
     const good=t===right;
     // при повторении верный ответ с первого раза отодвигает слово дальше
     if(!good)remember(id,false);else if(!current&&!repeat)remember(id,true);
@@ -733,18 +786,18 @@ function play(all,queue,score,mistakes){
       held=true;
       Promise.race([ready,new Promise(r=>setTimeout(r,4000))]).then(()=>{
         if(!box.isConnected)return;  // с карточки уже ушли
-        if(info)showInfo();else{held=false;timer=setTimeout(next,pause)}
+        if(info)showInfo();else{held=false;later(next,pause)}
       });
     }
-    if(!settings.auto||!settings.sayRight){if(!held)timer=setTimeout(next,pause);return}
+    if(!settings.auto||!settings.sayRight){if(!held)later(next,pause);return}
     if(held){say(right,native);return}
     // ждём, пока ответ дозвучит; если звук завис, идём дальше через 6 секунд
     const began=Date.now();
-    timer=setTimeout(()=>{stopAll();next()},6000);
+    later(()=>{stopAll();next()},6000);
     say(right,native,()=>{
       if(held)return;
       clearTimeout(timer);
-      timer=setTimeout(next,Math.max(300,pause-(Date.now()-began)));
+      later(next,Math.max(300,pause-(Date.now()-began)));
     });
   }
 }
