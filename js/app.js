@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='16.4';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='16.5';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 // тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс и озвучка у неё свои
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
 // Языки для «Учу». Китайский (js/chinese.js) можно только изучать: приложение и объяснения на него не переведены.

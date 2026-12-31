@@ -2810,7 +2810,7 @@
 {"id": 1, "en": "hello", "ru": "привет", "uz": "salom", "tr": "merhaba", "ipa": "həˈləʊ", "level": "B1", "syn": {"en": "hi", "ru": "здравствуйте"}, "rank": 2803, "pos": "n", "cat": "talk"},
 {"id": 2877, "en": "hunger", "ru": "голод", "uz": "ochlik", "tr": "açlık", "ipa": "ˈhʌŋɡə", "level": "B1", "rank": 2804, "pos": "n", "cat": "body"},
 {"id": 2878, "en": "insure", "ru": "страховать", "uz": "sug‘urtalamoq", "tr": "sigortalamak", "ipa": "ɪnˈʃʊə", "level": "B1", "rank": 2805, "pos": "v", "cat": "money"},
-{"id": 2879, "en": "ashamed", "ru": "пристыженный", "uz": "uyalgan", "tr": "utanmış", "ipa": "əˈʃeɪmd", "level": "B1", "rank": 2806, "pos": "a", "cat": "feelings"},
+{"id": 2879, "en": "ashamed", "ru": "пристыжённый", "uz": "uyalgan", "tr": "utanmış", "ipa": "əˈʃeɪmd", "level": "B1", "rank": 2806, "pos": "a", "cat": "feelings"},
 {"id": 2880, "en": "found", "ru": "основывать", "uz": "asos solmoq", "tr": "kurmak", "ipa": "faʊnd", "level": "B1", "rank": 2807, "pos": "v", "cat": "general"},
 {"id": 2881, "en": "blog", "ru": "блог", "uz": "blog", "tr": "blog", "ipa": "blɒɡ", "level": "B1", "rank": 2808, "pos": "n", "cat": "talk"},
 {"id": 2882, "en": "thirst", "ru": "жажда", "uz": "chanqoqlik", "tr": "susuzluk", "ipa": "θɜːst", "level": "B1", "rank": 2809, "pos": "n", "cat": "body"}

@@ -4,13 +4,16 @@
   python tools/voices.py try            первый набор слов (20) и первая тема разговорника (20 фраз) для каждого голоса
   python tools/voices.py all ru tr      всё, чего ещё нет, для этих языков; без языков для всех
   python tools/voices.py try --check    то же с проверкой каждой записи
+  python tools/voices.py check en       ничего не записывает: проверяет звук готовых файлов
 
 Готовые файлы остаются как есть. Записать заново: удалить файл и запустить ещё раз.
+Если голос сам читает слово неверно, как надо написано в tools/voices_hints.json: ударение, live и read, китайский тон.
 Ключ берётся из переменной AZURE_SPEECH_KEY. В облачной сессии её нет: ключ к запросу добавляет сама среда.
 
-Без --check голос читает один раз, запись сохраняется как есть. С --check каждая запись проверяется: не пустая ли она, нет ли после слова лишнего звука, не слишком ли она длинная или короткая.
-Неудачную голос читает заново, до TRIES раз. Что не вышло и что стоит послушать, скрипт печатает.
-Тишина по краям обрезается, громкость у всех голосов одна.
+Новые слова записывать с --check: не пустая ли запись, целое ли начало, нет ли после слова щелчка или лишнего звука, не слишком ли она длинная или короткая.
+Живой голос (Dragon) читает каждое слово несколько раз, до TRIES, скрипт берёт чтение обычной длины. Что не вышло и что стоит послушать, он печатает.
+Лишняя тишина по краям обрезается.
+Без --check голос читает один раз. Громкость у всех записей одна, LOUD.
 """
 import collections, concurrent.futures as cf, json, os, re, subprocess, sys, threading, time, urllib.error, urllib.request
 from xml.sax.saxutils import escape
@@ -33,10 +36,12 @@ VOICES = {
 OUT = 'audio'
 LISTS = ['ngsl', 'ngsl-spoken', 'ndl', 'nawl', 'tsl', 'bsl', 'fel', 'ngsl-supplemental']
 RATE = 24000      # отсчётов в секунду
-LOUD = -19        # общая громкость, дБ
+LOUD = -18        # общая громкость речи, как её слышит ухо (LUFS)
 CHECK = '--check' in sys.argv
 TRIES = 8         # сколько раз читать заново, если запись не удалась
 PER_SECOND = 16   # чаще Azure отвечает 429
+SHORT = re.compile(r'/ru/[бвгджзклмнпрстфхцчшщ]\.mp3$')   # «к», «с», «в»: гласной нет, поэтому они короче и тише других слов
+HINTS = json.load(open('tools/voices_hints.json', encoding='utf-8'))
 URL = f"https://{os.environ.get('AZURE_SPEECH_REGION', 'westeurope')}.tts.speech.microsoft.com/cognitiveservices/v1"
 
 
@@ -73,7 +78,8 @@ def words(lang, first=None):
             for part in value.split(' / '):
                 text = re.sub(r' \(.*\)', '', part)
                 # «-den» и «… orqali»: чёрточку и многоточие вслух не читаем
-                out.setdefault(file_name(text), (re.sub(r'\s+', ' ', re.sub(r'^-|-$|…', '', text)).strip(), ''))
+                # знак ударения («временно́й») разрывает слово, его голосу не даём
+                out.setdefault(file_name(text), (re.sub(r'\s+', ' ', re.sub(r'^-|-$|…|\u0301', '', text)).strip(), ''))
     out = dict(list(out.items())[:first])
     return out
 
@@ -130,6 +136,19 @@ def ask(lang, body):
             if attempt == 6:
                 raise
         time.sleep(3 * (attempt + 1))
+
+
+def hinted(path, text):
+    """Текст для голоса. Подсказка из voices_hints.json: запись всего текста или [слово, запись этого слова]."""
+    folder, name = os.path.split(path[len(OUT) + 1:-len('.mp3')])
+    hint = HINTS.get(folder, {}).get(name)
+    if not hint:
+        return escape(text)
+    word, sound = hint if isinstance(hint, list) else (text, hint)
+    at = text.lower().index(word)
+    inside = text[at:at + len(word)]
+    inside = tag(inside, sound.split()) if folder.endswith('zh') else f"<phoneme alphabet='ipa' ph='{sound}'>{inside}</phoneme>"
+    return escape(text[:at]) + inside + escape(text[at + len(word):])
 
 
 # --- китайский: читать надо так, как написано в пиньине ---
@@ -243,42 +262,77 @@ def trouble(a, text, phrase):
         return 'пустая'
     if p[-1][1] > len(a) / RATE - .05:  # после последнего слова всегда есть тишина
         return 'оборвана'
+    db = levels(a)
+    if 20 * np.log10(np.sqrt(np.mean(a[:RATE // 200] ** 2)) + 1e-6) > db.max() - 20:
+        return 'обрублено начало'
+    far = np.ones(len(db), bool)
+    for s, e in p:
+        far[max(0, round(s * 100) - 10):round(e * 100) + 10] = False
+    if (far & (db > -45)).any():
+        return 'щелчок'
     pauses = [b[0] - a[1] for a, b in zip(p, p[1:])]
     if len(p) > (1 + len(re.findall(r'[.,!?;:…—–，。！？、；：](?=.)', text)) if phrase else 1) or max(pauses, default=0) > 1:
         return 'лишний звук'
-    # сколько примерно длится такой текст: иероглиф как три с половиной буквы
-    usual = (.3 if phrase else .27) + .047 * len(re.findall(r'\w', text)) * (3.5 if re.search('[\u4e00-\u9fff]', text) else 1)
-    length = (p[-1][1] - p[0][0] - sum(pauses)) / usual
-    return 'слишком длинная' if length > (1.6 if phrase else 1.45) and length * usual > .9 else 'слишком короткая' if length < .6 else ''
+    # сколько примерно длится такой текст: цифра как пять букв, иероглиф почти как три
+    letters = len(re.findall(r'\w', re.sub(r'\d', 'xxxxx', text))) * (2.7 if re.search('[\u4e00-\u9fff]', text) else 1)
+    usual, length = (.3 if phrase else .27) + .047 * letters, p[-1][1] - p[0][0] - sum(pauses)
+    return 'слишком длинная' if length > max(.9, usual * 1.6) else 'слишком короткая' if length < usual * .5 else ''
+
+
+def loudness(a):
+    """Громкость речи по-слышимому: фильтр K из ITU-R BS.1770, без тихих мест, окно 50 мс."""
+    z = np.exp(-2j * np.pi * np.fft.rfftfreq(len(a) + RATE, 1 / RATE) / 48000)
+    part = lambda b, a: (b[0] + b[1] * z + b[2] * z * z) / (a[0] + a[1] * z + a[2] * z * z)
+    k = np.abs(part((1.53512486, -2.69169619, 1.19839281), (1, -1.69065929, .73248077)) * part((1, -2, 1), (1, -1.99004745, .99007225)))
+    x = np.fft.irfft(np.fft.rfft(a, len(a) + RATE) * k, len(a) + RATE)[:len(a)] ** 2
+    total, window = np.concatenate([[0], np.cumsum(x)]), RATE // 20
+    at = np.arange(0, max(1, len(a) - window), RATE // 100)
+    power = (total[np.minimum(at + window, len(a))] - total[at]) / window
+    for _ in range(2):
+        power = power[power > max(power.mean() * .1, 1e-7)] if (power > 1e-7).any() else power
+    return 10 * np.log10(power.mean() + 1e-12) - .69
+
+
+def even(a, loud=LOUD):
+    """Одна громкость у всех записей. Короткие хлопки «п», «т», «к» прижимаем, чтобы не хрипело."""
+    top, n = .86, RATE // 200
+    smooth = np.hanning(2 * n + 3)[1:-1]
+    for _ in range(3):
+        a = a * 10 ** ((loud - loudness(a)) / 20)
+        need = np.pad(np.minimum(1, top / np.maximum(np.abs(a), 1e-9)), (n, n), constant_values=1)
+        need = np.pad(np.lib.stride_tricks.sliding_window_view(need, 2 * n + 1).min(1), (n, n), constant_values=1)
+        a = a * np.convolve(need, smooth / smooth.sum(), 'valid')
+    return a
 
 
 def save(path, a, cut=None):
     if CHECK:
         a = polish(a, cut)
+    p = pieces(a)  # перед словом не меньше 0,12 с тишины: телефон глотает самое начало записи
+    if p and p[0][0] < .12:
+        a = np.concatenate([np.zeros(int((.12 - p[0][0]) * RATE)), a])
+    a = even(a, LOUD - 4 if SHORT.search(path) else LOUD)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '48k',
                     '-id3v2_version', '0', '-f', 'mp3', path + '.part'], input=(a * 32767).astype('<i2').tobytes(), check=True)
     os.replace(path + '.part', path)
 
 
-def polish(a, cut):  # тишина по краям и одна громкость
-    a = trim(a, cut)
-    db = levels(a)
-    gain = 10 ** ((LOUD - 10 * np.log10(np.mean(10 ** (db[db > db.max() - 35] / 10)))) / 20)
-    a = a * gain
-    peak = .7  # выше этого пики мягко прижимаем, чтобы не хрипело
-    over = np.abs(a) > peak
-    a[over] = np.sign(a[over]) * (peak + (.95 - peak) * np.tanh((np.abs(a[over]) - peak) / (.95 - peak)))
-    fade = np.linspace(0, 1, RATE // 200)
-    a[:len(fade)] *= fade
-    a[-len(fade):] *= fade[::-1]
-    return np.concatenate([np.zeros(int(.05 * RATE)), a, np.zeros(int(.15 * RATE))])
+def polish(a, cut):  # лишняя тишина по краям; конец слова не обрезаем вплотную
+    p = pieces(a)
+    if not p:
+        return a
+    start, end = max(0, int((p[0][0] - .15) * RATE)), min(len(a), int(((cut or p[-1][1]) + .08) * RATE))
+    a = a[start:end].copy()
+    fade = np.linspace(1, 0, min(len(a), int(.06 * RATE)))
+    a[-len(fade):] *= fade
+    return np.concatenate([a, np.zeros(int(.22 * RATE))])
 
 
 def record(lang, path, text, pinyin, phrase):
     """Записывает файл и возвращает (сколько раз читали, замечание)."""
     if not CHECK:
-        body = escape(text)
+        body = hinted(path, text)
         if lang == 'zh' and not phrase:  # одно слово без пиньиня голос может прочитать другим тоном
             parts = pinyin_words(text, pinyin)
             body = next(tagged(text, parts, parts))
@@ -293,17 +347,19 @@ def record(lang, path, text, pinyin, phrase):
         save(path, a)
         return 1, trouble(a, text, phrase) or (left and 'пиньинь подсказан: ' + ', '.join(f"{text[a:b]} {' '.join(s)}" for a, b, s in left) or '')
     if VOICES[lang][0].endswith('Neural') and ':' not in VOICES[lang][0]:  # обычный голос каждый раз читает одинаково
-        a = ask(lang, escape(text))
+        a = ask(lang, hinted(path, text))
         save(path, a)
         return 1, trouble(a, text, phrase)
-    bad = []
+    good, bad = [], []  # живой голос каждый раз читает по-разному: из трёх хороших чтений берём среднее по длине
     for attempt in range(1, TRIES + 1):
-        a = ask(lang, escape(text))
+        a = ask(lang, hinted(path, text))
         problem = trouble(a, text, phrase)
-        if not problem:
-            save(path, a)
-            return attempt, ''
-        bad.append((problem, a))
+        (bad if problem else good).append((problem, a))
+        if len(good) == 3:
+            break
+    if good:
+        save(path, sorted(good, key=lambda x: len(trim(x[1])))[len(good) // 2][1])
+        return attempt, ''
     whole = sorted((x for x in bad if x[0] != 'пустая'), key=lambda x: len(trim(x[1])))
     if not whole:
         return TRIES, 'не записано: все пустые'
@@ -339,8 +395,32 @@ def run(langs, first=None):
     print(f'Готово за {time.time() - start:.0f} с, символов к оплате {billed[0]}')
 
 
+def check(langs):
+    """Проверяет звук готовых файлов: python tools/voices.py check en ru"""
+    def one(job):
+        path, text, phrase = job
+        if not os.path.exists(path):
+            return path, 'нет файла'
+        raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-f', 's16le', '-ac', '1', '-ar', str(RATE), '-'], capture_output=True).stdout
+        a = np.frombuffer(raw, '<i2') / 32768
+        note = '' if len(a) and SHORT.search(path) else trouble(a, text, phrase) if len(a) else 'не читается'
+        if not note and abs(loudness(a) - LOUD) > 2 and not SHORT.search(path):
+            note = f'громкость {loudness(a):.0f}'
+        return path, note
+    jobs = [(f'{OUT}/{folder}/{name}.mp3', text, phrase) for lang in langs
+            for folder, texts, phrase in ((lang, words(lang), False), (f'phrases/{lang}', phrases(lang), True)) for name, (text, _) in texts.items()]
+    with cf.ThreadPoolExecutor(os.cpu_count()) as pool:
+        bad = [x for x in pool.map(one, jobs) if x[1]]
+    for path, note in bad:
+        print(f'  {path}: {note}')
+    print(f'Проверено {len(jobs)}, замечаний {len(bad)}')
+
+
 if __name__ == '__main__':
     args = [x for x in sys.argv[1:] if x != '--check']
+    if args[:1] == ['check'] and not set(args[1:]) - set(VOICES):
+        check(args[1:] or list(VOICES))
+        raise SystemExit
     mode, langs = (args[:1] or [''])[0], args[1:] or list(VOICES)
     if mode not in ('try', 'all') or set(langs) - set(VOICES):
         raise SystemExit(__doc__)

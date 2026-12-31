@@ -20,7 +20,9 @@ const flow=async()=>{const p=await open(360,740),r=[],is=(ok,t)=>{if(!ok)r.push(
  is(button.includes(`Тем: ${have[0]} · Фраз: ${have[1]}`),`на кнопке «${button}», а в разговорнике ${have}`);is(have[2]===9&&!have[3],'групп и пустых значков '+have);is(!p.asked.some(x=>/phrases-zh/.test(x)),'китайский загружен, хотя учат английский');
  await p.click('button:has-text("Аптека")');await p.screenshot({path:o+'/P1.png'});await p.click('.rows div >> nth=0');is(!await p.locator('dialog').count(),'окно по нажатию на фразу');
  await p.click('.rows .star >> nth=1');await p.click('.rows .report >> nth=1');is((await p.evaluate(()=>reportsText())).includes('pharmacy-02'),'флажок не записался');
- await p.click('.rows button[title="Послушать"] >> nth=0');await p.waitForSelector('.notice');is((await p.textContent('.notice')).includes('позже'),'нет сообщения про озвучку');
+ // запись есть: играет она; записи нет: сообщение
+ const file=p.waitForResponse(/audio\/phrases\/en\/pharmacy-01\.mp3/);await p.click('.rows button[title="Послушать"] >> nth=0');is((await file).ok(),'записи нет');await p.waitForTimeout(400);is(!await p.locator('.notice').count(),'сообщение при готовой записи');
+ await p.route('**/audio/**',r=>r.abort());await p.click('.rows button[title="Послушать"] >> nth=1');await p.waitForSelector('.notice');is((await p.textContent('.notice')).includes('позже'),'нет сообщения про озвучку');
  await p.click('#back');is(await p.evaluate(()=>scrollY)>100,'прокрутка не вернулась');await p.click('button:has-text("Избранное")');is(await p.locator('.rows li').count()===1,'избранное');await p.click('#back');
  for(const [q,least] of[['стоит',20],['how much',30],['билет',10],['ъъъ',0]]){await p.fill('.find',q);const n=await p.locator('.rows li').count();is(least?n>=least:!n,`поиск «${q}»: ${n}`)}
  // голос телефона читает фразу без окончания в скобках
