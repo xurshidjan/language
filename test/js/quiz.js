@@ -26,6 +26,7 @@ function quizWords(){
     const texts=row.split('\t'),id=texts.pop();
     if(!id||quizData.has(id))return;
     const parts=new Set(texts.flatMap((t,i)=>{
+      if(!t)return [];  // на этом языке слова ещё нет
       const all=[t,t.replace(/\s*\(.*\)/,''),...t.split(/[\s(),/]+/).filter(x=>x.length>3)];
       return all.map(x=>i+':'+x.trim().toLowerCase());
     }));
@@ -34,17 +35,17 @@ function quizWords(){
   return quizData;
 }
 // слова из all, которые точно не подходят к этому, но похожи: сначала та же тема, потом та же часть речи
-function similar([word,right,id],all,need){
-  const data=quizWords(),me=data.get(id),synonym=syn[target+word];
-  const fits=([w,t,other])=>{
-    const x=data.get(other);
-    return x.pos===me.pos&&t!==right&&w!==word&&w!==synonym&&![...x.parts].some(p=>me.parts.has(p));
+function similar(pair,all,need){
+  const data=quizWords(),me=data.get(pair[2]),synonym=syn[target+pair[0]];
+  const fits=w=>{
+    const x=data.get(w[2]);
+    return x.pos===me.pos&&w[0]!==synonym&&!clash(pair,w)&&![...x.parts].some(p=>me.parts.has(p));
   };
   const same=all.filter(fits),near=same.filter(w=>data.get(w[2]).cat===me.cat);
   return near.length>=need?near:same.length>=need?same:null;
 }
 function wrongTranslation(pair,all){
-  const list=similar(pair,all,4)||similar(pair,all,1)||all.filter(w=>w[0]!==pair[0]&&w[1]!==pair[1]);
+  const list=similar(pair,all,4)||similar(pair,all,1)||all.filter(w=>!clash(pair,w));
   return list[Math.floor(Math.random()*list.length)][1];
 }
 function quizGame(){
@@ -58,17 +59,17 @@ function quizGame(){
     const b=document.createElement('button');b.textContent=text[native];b.className=yes?'yes':'not';
     b.onclick=()=>answer?.(yes);keys.append(withIcon(b,name));
   }
-  const line=(tag,text,lang,cls='')=>{const e=document.createElement(tag);e.textContent=text;e.lang=lang;e.className=cls;card.append(e);return e};
+  const line=(tag,text,lang,cls='')=>{const e=document.createElement(tag);e.textContent=text;e.lang=langTag(lang);e.className=cls;card.append(e);return e};
   function next(){
     if(!queue.length)queue=mix([...words]);
     const pair=queue.pop(),[word,right,id]=pair;
     const truth=Math.random()<.5,shown=truth?right:wrongTranslation(pair,all);
     card.textContent='';
-    line('b',word,target);const text=line('span',shown,native);
+    addPinyin(line('b',word,target),pair);const text=line('span',shown,native);
     board.querySelector('.report')?.remove();
     if(TEST)board.append(reportButton(pair,`игра: показано «${shown}»`));
-    if(settings.auto)say(word);
-    onSound=()=>{if(settings.auto)say(word)};
+    if(settings.auto)say(voiced(pair));
+    onSound=()=>{if(settings.auto)say(voiced(pair))};
     answer=yes=>{
       answer=null;
       const ok=yes===truth;

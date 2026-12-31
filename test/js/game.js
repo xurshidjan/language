@@ -205,7 +205,7 @@ function game(){
   // cells[строка][сторона]: кнопка и слово на ней; сторона 0 родной язык, 1 изучаемый
   const cells=Array.from({length:rows},()=>[0,1].map(side=>{
     const b=document.createElement('button'),cell={b,side,word:null};
-    b.lang=side?target:native;b.className='gone';b.onclick=()=>tap(cell);board.append(b);return cell;
+    b.lang=side?langTag(target):native;b.className='gone';b.onclick=()=>tap(cell);board.append(b);return cell;
   })).flat();
   const free=side=>cells.filter(c=>c.side===side&&!c.word);
   const on=side=>cells.filter(c=>c.side===side&&c.word).map(c=>c.word);
@@ -214,11 +214,12 @@ function game(){
     const c=mix(free(side))[0];
     c.word=word;c.b.textContent=word[side?0:1];c.b.className='new';
     c.b.style.fontSize=c.b.textContent.length>16?'16px':'';  // длинные переводы чуть мельче, чтобы строка не росла
+    if(side)addPinyin(c.b,word);
   };
   // новое слово; одинаковых слов и переводов на экране быть не должно, иначе верных пар станет больше
   const fresh=()=>{
-    const seen=new Set([...on(0),...on(1)].flatMap(w=>[w[0],w[1]]));
-    const i=queue.findIndex(w=>!seen.has(w[0])&&!seen.has(w[1]));
+    const shown=[...on(0),...on(1)],seen=new Set(shown.flatMap(w=>[w[0],w[1]]));
+    const i=queue.findIndex(w=>!seen.has(w[0])&&!seen.has(w[1])&&!shown.some(x=>clash(x,w)));
     return i<0?undefined:queue.splice(i,1)[0];
   };
   // На экране одна или две верные пары (PAIRS), у остальных слов пара придёт позже.
@@ -249,7 +250,7 @@ function game(){
     chosen[c.side]=old===c?null:c;
     if(old===c)return;
     c.b.className='on';
-    if(c.side&&settings.auto)say(c.word[0]);
+    if(c.side&&settings.auto)say(voiced(c.word));
     const pair=chosen;
     if(!pair[0]||!pair[1])return;
     chosen=[null,null];

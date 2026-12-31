@@ -40,7 +40,7 @@ function memoryPick(words,size){
   const data=quizWords(),used=new Set(),out=[],rest=[];
   for(const w of mix([...words])){
     const parts=[...data.get(w[2]).parts];
-    if(parts.some(p=>used.has(p))){rest.push(w);continue}
+    if(parts.some(p=>used.has(p))||out.some(x=>clash(x,w))){rest.push(w);continue}
     parts.forEach(p=>used.add(p));out.push(w);
     if(out.length===size)return out;
   }
@@ -66,10 +66,10 @@ function memoryGame(){
       else if(open.includes(c))return;
       if(!moves&&!open.length)clockRow.hold(false);  // часы пошли с первой карточки
       open.push(c);
-      b.className='face side'+c.side;b.textContent=text;b.lang=c.side?target:native;b.ariaLabel=null;
+      b.className='face side'+c.side;b.textContent=text;b.lang=c.side?langTag(target):native;b.ariaLabel=null;if(c.side)addPinyin(b,c.word);
       // уменьшаем шрифт, пока слова не поместятся целиком, без переноса посреди слова
       for(let size=18;b.style.fontSize=size+'px',size>1000/settings.scale&&(b.scrollHeight>b.clientHeight||b.scrollWidth>b.clientWidth);)size--;
-      if(c.side&&settings.auto)say(c.word[0]);
+      if(c.side&&settings.auto)say(voiced(c.word));
       if(open.length<2)return;
       moves++;
       if(open[0].word!==open[1].word){clockRow.show();timer=setTimeout(close,MEMORY_SHOW);return}
@@ -80,9 +80,9 @@ function memoryGame(){
       timer=setTimeout(()=>{
         gameResult(g,size,memoryScore(moves,ms),[['mouse-pointer-click',`${movesText[native]}: ${moves}`],['timer',`${timeText[native]}: ${clock(ms,true)}`]]);
         const list=el('ul','','learned');  // все слова игры ещё раз
-        for(const [w,t] of words){
+        for(const word of words){
           const li=document.createElement('li'),a=document.createElement('b'),r=document.createElement('span');
-          a.textContent=w;a.lang=target;r.textContent=t;r.lang=native;li.append(a,r);list.append(li);
+          a.textContent=word[0];a.lang=langTag(target);addPinyin(a,word);r.textContent=word[1];r.lang=native;li.append(a,r);list.append(li);
         }
       },900);
     };

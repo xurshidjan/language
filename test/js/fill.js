@@ -12,7 +12,7 @@ const FILL_PENALTY=5000,FILL_PAUSE=1200;  // мс: штраф за ошибку;
 // три неверных слова: сначала похожие изученные, потом похожие из самых частых, чтобы редкое слово не выдавало ответ
 function fillWrong(pair,all,known){
   const words=new Map();
-  for(const list of [similar(pair,known,3),similar(pair,known,1),similar(pair,all,1)?.slice(0,40),all.filter(w=>w[0]!==pair[0]&&w[1]!==pair[1])]){
+  for(const list of [similar(pair,known,3),similar(pair,known,1),similar(pair,all,1)?.slice(0,40),all.filter(w=>!clash(pair,w))]){
     for(const w of mix([...list||[]]))if(words.size<3&&!words.has(w[0]))words.set(w[0],w);
     if(words.size===3)break;
   }
@@ -29,29 +29,32 @@ async function fillTask(board,pair,all,onAnswer,onReady){
   const text=info?.ex?.[target]||'*'+word+'*',meaning=info?.ex?.[native]||right;
   const add=(parent,tag,cls,t='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=t;parent.append(e);return e};
   const card=add(board,'div','claim'),keys=add(board,'div','choices');
-  const gaps=[],sentence=add(card,'p','sentence');sentence.lang=target;
-  text.split('*').forEach((t,i)=>{
-    const e=add(sentence,i%2?'mark':'span','',i%2?'':t);
-    if(i%2){e.className='gap';gaps.push([e,t])}
-  });
+  const gaps=[];
+  for(const [t,lang,cls] of [[text,target,'sentence'],...info?.ex?.py&&settings.ipa&&target==='zh'?[[info.ex.py,'zh-Latn','pinyin']]:[]]){
+    const sentence=add(card,'p',cls);sentence.lang=langTag(lang);
+    t.split('*').forEach((t,i)=>{
+      const e=add(sentence,i%2?'mark':'span','',i%2?'':t);
+      if(i%2){e.className='gap';gaps.push([e,t])}
+    });
+  }
   // какое слово перевода соответствует пропуску, видно только после ответа
   const below=add(card,'p','meaning');below.lang=native;
   const parts=meaning.split('*').map((t,i)=>[add(below,'span','',t),i%2]);
   if(TEST)board.append(reportButton(pair,'пример: '+text));
   let answered=false;
   for(const w of mix([pair,...fillWrong(pair,all,learnedWords())])){
-    const b=add(keys,'button','',w[0]);b.lang=target;
+    const b=addPinyin(add(keys,'button','',w[0]),w);b.lang=langTag(target);
     b.onclick=()=>{
       if(answered)return;
       answered=true;
       const good=w===pair,next=onAnswer(good);
       for(const [e,t] of gaps){e.textContent=t;e.className='gap '+(good?'ok':'right')}
       for(const [e,on] of parts)if(on)e.className='mean';
-      if(settings.auto)say(word);
+      if(settings.auto)say(voiced(pair));
       if(good){b.className='ok';timer=setTimeout(next,FILL_PAUSE);return}
       // ошибка: разбираем оба слова, дальше только по кнопке
-      const row=(cls,[a,t])=>{
-        const p=add(card,'p',cls);add(p,'b','',a).lang=target;p.append(' = ');add(p,'span','',t).lang=native;
+      const row=(cls,w)=>{
+        const p=add(card,'p',cls);addPinyin(add(p,'b','',w[0]),w).lang=langTag(target);p.append(' = ');add(p,'span','',w[1]).lang=native;
       };
       row('pick right',pair);row('pick wrong',w);
       keys.textContent='';keys.classList.add('one');

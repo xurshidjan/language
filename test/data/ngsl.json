@@ -2295,7 +2295,7 @@
 {"id": 2399, "en": "mate", "ru": "приятель", "uz": "o‘rtoq", "tr": "kanka", "ipa": "meɪt", "level": "B1", "rank": 2288, "pos": "n", "cat": "people"},
 {"id": 2400, "en": "occasionally", "ru": "изредка", "uz": "onda-sonda", "tr": "ara sıra", "ipa": "əˈkeɪʒnəli", "level": "B1", "rank": 2289, "pos": "d", "cat": "time"},
 {"id": 2401, "en": "shareholder", "ru": "акционер", "uz": "aksiyador", "tr": "hissedar", "ipa": "ˈʃeəhəʊldə", "level": "B1", "rank": 2290, "pos": "n", "cat": "money"},
-{"id": 390, "en": "bowl", "ru": "миска", "uz": "kosa", "tr": "kase", "ipa": "bəʊl", "level": "B1", "rank": 2291, "pos": "n", "cat": "food"},
+{"id": 390, "en": "bowl", "ru": "миска", "uz": "kosa", "tr": "kâse", "ipa": "bəʊl", "level": "B1", "rank": 2291, "pos": "n", "cat": "food"},
 {"id": 2402, "en": "discovery", "ru": "открытие (находка)", "uz": "kashfiyot", "tr": "keşif", "ipa": "dɪˈskʌvəri", "level": "B1", "rank": 2292, "pos": "n", "cat": "study"},
 {"id": 2403, "en": "resistance", "ru": "сопротивление", "uz": "qarshilik", "tr": "direnç", "ipa": "rɪˈzɪstəns", "level": "B1", "rank": 2293, "pos": "n", "cat": "general"},
 {"id": 2404, "en": "bath", "ru": "ванна", "uz": "vanna", "tr": "küvet", "ipa": "bɑːθ", "level": "B1", "rank": 2294, "pos": "n", "cat": "home"},
@@ -2810,7 +2810,7 @@
 {"id": 1, "en": "hello", "ru": "привет", "uz": "salom", "tr": "merhaba", "ipa": "həˈləʊ", "level": "B1", "syn": {"en": "hi", "ru": "здравствуйте"}, "rank": 2803, "pos": "n", "cat": "talk"},
 {"id": 2877, "en": "hunger", "ru": "голод", "uz": "ochlik", "tr": "açlık", "ipa": "ˈhʌŋɡə", "level": "B1", "rank": 2804, "pos": "n", "cat": "body"},
 {"id": 2878, "en": "insure", "ru": "страховать", "uz": "sug‘urtalamoq", "tr": "sigortalamak", "ipa": "ɪnˈʃʊə", "level": "B1", "rank": 2805, "pos": "v", "cat": "money"},
-{"id": 2879, "en": "ashamed", "ru": "пристыженный", "uz": "uyalgan", "tr": "utanmış", "ipa": "əˈʃeɪmd", "level": "B1", "rank": 2806, "pos": "a", "cat": "feelings"},
+{"id": 2879, "en": "ashamed", "ru": "пристыжённый", "uz": "uyalgan", "tr": "utanmış", "ipa": "əˈʃeɪmd", "level": "B1", "rank": 2806, "pos": "a", "cat": "feelings"},
 {"id": 2880, "en": "found", "ru": "основывать", "uz": "asos solmoq", "tr": "kurmak", "ipa": "faʊnd", "level": "B1", "rank": 2807, "pos": "v", "cat": "general"},
 {"id": 2881, "en": "blog", "ru": "блог", "uz": "blog", "tr": "blog", "ipa": "blɒɡ", "level": "B1", "rank": 2808, "pos": "n", "cat": "talk"},
 {"id": 2882, "en": "thirst", "ru": "жажда", "uz": "chanqoqlik", "tr": "susuzluk", "ipa": "θɜːst", "level": "B1", "rank": 2809, "pos": "n", "cat": "body"}
