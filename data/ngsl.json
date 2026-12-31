@@ -2295,7 +2295,7 @@
 {"id": 2399, "en": "mate", "ru": "приятель", "uz": "o‘rtoq", "tr": "kanka", "ipa": "meɪt", "level": "B1", "rank": 2288, "pos": "n", "cat": "people"},
 {"id": 2400, "en": "occasionally", "ru": "изредка", "uz": "onda-sonda", "tr": "ara sıra", "ipa": "əˈkeɪʒnəli", "level": "B1", "rank": 2289, "pos": "d", "cat": "time"},
 {"id": 2401, "en": "shareholder", "ru": "акционер", "uz": "aksiyador", "tr": "hissedar", "ipa": "ˈʃeəhəʊldə", "level": "B1", "rank": 2290, "pos": "n", "cat": "money"},
-{"id": 390, "en": "bowl", "ru": "миска", "uz": "kosa", "tr": "kase", "ipa": "bəʊl", "level": "B1", "rank": 2291, "pos": "n", "cat": "food"},
+{"id": 390, "en": "bowl", "ru": "миска", "uz": "kosa", "tr": "kâse", "ipa": "bəʊl", "level": "B1", "rank": 2291, "pos": "n", "cat": "food"},
 {"id": 2402, "en": "discovery", "ru": "открытие (находка)", "uz": "kashfiyot", "tr": "keşif", "ipa": "dɪˈskʌvəri", "level": "B1", "rank": 2292, "pos": "n", "cat": "study"},
 {"id": 2403, "en": "resistance", "ru": "сопротивление", "uz": "qarshilik", "tr": "direnç", "ipa": "rɪˈzɪstəns", "level": "B1", "rank": 2293, "pos": "n", "cat": "general"},
 {"id": 2404, "en": "bath", "ru": "ванна", "uz": "vanna", "tr": "küvet", "ipa": "bɑːθ", "level": "B1", "rank": 2294, "pos": "n", "cat": "home"},

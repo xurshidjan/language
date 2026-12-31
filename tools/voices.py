@@ -122,6 +122,8 @@ def ask(lang, body):
             billed[0] += len(body) + len(re.findall('[\u4e00-\u9fff]', body))
             return np.frombuffer(sound, '<i2').astype(float) / 32768
         except urllib.error.HTTPError as e:
+            if e.code == 400:
+                raise ValueError(f'Azure не принял запрос: {body}')
             if e.code not in (429, 500, 502, 503) or attempt == 6:
                 raise SystemExit(f'Azure ответил {e.code} {e.reason}. Проверьте ключ, регион и название голоса {voice}.')
         except (urllib.error.URLError, TimeoutError, ConnectionError):
@@ -132,7 +134,7 @@ def ask(lang, body):
 
 # --- китайский: читать надо так, как написано в пиньине ---
 def tag(text, sounds):
-    ph = ' - '.join(f"{s[:-1].replace('ü', 'v')} {s[-1]}" for s in sounds)
+    ph = ' - '.join(f"{s[:-1].replace('üe', 'ue').replace('ü', 'v')} {s[-1]}" for s in sounds)
     return f"<phoneme alphabet='sapi' ph='{ph}'>{text}</phoneme>"
 
 
@@ -276,7 +278,11 @@ def polish(a, cut):  # тишина по краям и одна громкост
 def record(lang, path, text, pinyin, phrase):
     """Записывает файл и возвращает (сколько раз читали, замечание)."""
     if not CHECK:
-        save(path, ask(lang, escape(text)))
+        body = escape(text)
+        if lang == 'zh' and not phrase:  # одно слово без пиньиня голос может прочитать другим тоном
+            parts = pinyin_words(text, pinyin)
+            body = next(tagged(text, parts, parts))
+        save(path, ask(lang, body))
         return 1, ''
     if lang == 'zh' and ':' not in VOICES[lang][0]:  # только обычный голос: Dragon каждый раз читает по-разному, сравнивать нельзя
         parts, a = pinyin_words(text, pinyin), ask(lang, escape(text))
@@ -307,6 +313,13 @@ def record(lang, path, text, pinyin, phrase):
     return TRIES, f'{problem}, послушать'
 
 
+def attempt(job):  # одно неудачное слово не останавливает остальные
+    try:
+        return record(*job)
+    except Exception as e:
+        return 1, f'НЕ ЗАПИСАНО: {e}'
+
+
 def run(langs, first=None):
     start, jobs = time.time(), []
     for lang in langs:
@@ -317,7 +330,7 @@ def run(langs, first=None):
                     jobs.append((lang, path, text, pinyin, phrase))
     done = collections.defaultdict(list)
     with cf.ThreadPoolExecutor(24) as pool:
-        for job, (tries, note) in zip(jobs, pool.map(lambda j: record(*j), jobs)):
+        for job, (tries, note) in zip(jobs, pool.map(attempt, jobs)):
             done[job[0]].append(tries)
             if note:
                 print(f'  {job[1]} «{job[2]}»: {note}')

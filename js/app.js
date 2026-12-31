@@ -1,5 +1,5 @@
 const langs={en:"English",ru:"Русский",uz:"O‘zbekcha",tr:"Türkçe"};
-const VERSION='16.3';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
+const VERSION='16.4';  // увеличивайте при каждом обновлении здесь и в index.html (?v=)
 // тестовая копия лежит в папке test/ того же сайта (см. tools/publish_test.sh): прогресс и озвучка у неё свои
 const TEST=location.pathname.includes('/test/'),DISK=TEST?'test.':'';
 // Языки для «Учу». Китайский (js/chinese.js) можно только изучать: приложение и объяснения на него не переведены.
@@ -53,8 +53,10 @@ function say(word,lang=target,done,missing){
   // эти файлы названы с маленькой буквы, а GitHub различает регистр
   const text=word.replace(/ \(.*\)/,'').replace(/^(March|May|Земля|Yer|Dünya)$/,m=>m.toLowerCase());
   const file=`${encodeURIComponent(fileName(text))}.mp3`,files=[...new Set([voiceOf(lang),lang])].map(l=>`audio/${l}/${file}`);
-  playFile(files,done,end=>{if(canSay(lang))speak(text,lang,end);else{end();if(missing)missing()}});
+  playFile(files,done,end=>{if(canSay(lang))speak(lang==='zh'?text.split(' ')[0]:text,lang,end);else{end();if(missing)missing()}});
 }
+// у этих китайских слов по два чтения, поэтому в имени записи есть ещё и пиньинь: «打 dǎ»
+const voiced=pair=>target==='zh'&&/^[打系啊]$/.test(pair[0])?`${pair[0]} ${pinyinOf(pair[2])}`:pair[0];
 // папка записей: у американского английского своя
 const voiceOf=lang=>lang==='en'&&settings.accent==='american'?'en-US':lang;
 // играет первую запись, которая нашлась; если нет ни одной, вызывает none
@@ -623,7 +625,7 @@ function cardsResult(score,mistakes){
 function play(all,queue,score,mistakes){
   app.textContent='';onSound=null;
   if(!queue.length){cardsResult(score,mistakes);return}
-  const [word,right,id,repeat]=queue[0],zh=target==='zh';
+  const [word,right,id,repeat]=queue[0],zh=target==='zh',heard=voiced(queue[0]);
   backTo(()=>{stopAll();if(current)levelsScreen(current,listY,group);else reviewHome()});
   withIcon(el('p',String(queue.length)),'layers');
   if(!current&&errors[target]?.[id]?.s){  // слово из «Собери слово»: повторяем набором букв
@@ -687,10 +689,10 @@ function play(all,queue,score,mistakes){
     more.textContent=go[native];withIcon(more,'play');more.onclick=()=>{held=false;stopAll();go_on()};box.append(more);
     for(const x of buttons)if(!x.className)x.hidden=true;
   };
-  const sayIt=withIcon(el('button','','say'),'volume-2');sayIt.ariaLabel=sayText[native];sayIt.onclick=()=>sayNow(word);
+  const sayIt=withIcon(el('button','','say'),'volume-2');sayIt.ariaLabel=sayText[native];sayIt.onclick=()=>sayNow(heard);
   const open=()=>{wordBox.textContent=word;for(const h of hints)h.style.visibility=''};  // показать слово, которое было на слух
-  if(settings.auto)say(word);
-  onSound=()=>{if(settings.auto)say(word);else if(listen)open()};
+  if(settings.auto)say(heard);
+  onSound=()=>{if(settings.auto)say(heard);else if(listen)open()};
   // другие верные переводы этого же слова в варианты не попадают, а на слух и переводы слов, которые звучат так же (two, too)
   const sounds=new Map(!listen?[]:zh?Object.values(chinese).map(x=>[x.zh,x.py]):target==='en'?en.map((w,i)=>[w,ipa[i]]):[]);
   const sound=w=>sounds.get(w)||w.replace(/ \(.*\)/,'').toLowerCase();
