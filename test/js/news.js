@@ -2,6 +2,14 @@
 // При каждом обновлении добавляйте сюда то, что заметят ученики: NEWS[версия]=[[значок, название, пояснение]].
 // Ученик увидит всё, что новее его прошлой версии. То, что есть только в тестовой версии, сюда не пишем
 const NEWS={
+  '16.9':[
+    ['info',
+      {ru:'Подробности по нажатию',en:'Details when you need them',uz:'Batafsil bosganda ochiladi',tr:'Ayrıntılar dokununca açılır'},
+      {ru:'После ответа справа появятся значок подробностей и круглая кнопка «Продолжить». Объяснение само больше не открывается.',
+       en:'After you answer, a details icon and a round Continue button appear on the right. The explanation no longer opens by itself.',
+       uz:'Javobdan keyin o‘ngda batafsil belgisi va dumaloq «Davom etish» tugmasi chiqadi. Izoh endi o‘zi ochilmaydi.',
+       tr:'Cevaptan sonra sağda ayrıntı simgesi ve yuvarlak “Devam et” düğmesi çıkar. Açıklama artık kendiliğinden açılmaz.'}]
+  ],
   '16.7':[
     ['chevron-left',
       {ru:'«Назад» теперь вверху',en:'Back is now at the top',uz:'«Orqaga» endi yuqorida',tr:'Geri düğmesi artık yukarıda'},

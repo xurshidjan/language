@@ -29,7 +29,14 @@ h1.named{font-size:30px}
 button.ok{background:var(--ok);color:#fff}
 button.no{background:var(--no);color:#fff}
 .word{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;font-size:48px;font-weight:700;text-align:center;margin:40px 0}
-.info{width:48px;height:48px;margin:0;padding:0;font-size:22px;line-height:1;text-align:center}
+/* карточка после ответа: значок подробностей у правого края в ряду со счётчиками и круглая «Продолжить» под большим пальцем */
+.stats.center:has(>.info){position:relative}
+.stats .info{position:absolute;right:0;top:50%;display:grid;place-items:center;width:38px;height:38px;margin:-19px 0 0;padding:0;border-radius:50%;color:var(--accent)}
+.stats .info .icon{width:22px;height:22px;margin:0}
+.stats .info[aria-pressed=true]{border-color:var(--accent)}
+.word~.onward{position:fixed;right:max(14px,calc(50% - 196px));bottom:calc(var(--H)*.175);z-index:1;display:grid;place-items:center;width:64px;height:64px;margin:0;padding:0;border-radius:50%;color:var(--bg);background:var(--accent);box-shadow:0 4px 16px #0006}
+main>.onward>.icon.icon:first-child{width:30px;height:30px;margin:0;color:inherit}
+main>.ok{scroll-margin-bottom:16px}
 .def{padding:4px 16px;border-left:4px solid var(--accent);background:var(--card);border-radius:14px}
 [hidden]{display:none!important}
 mark{background:none;color:var(--accent);font-weight:700}
@@ -37,7 +44,6 @@ mark{background:none;color:var(--accent);font-weight:700}
 .def .ex{font-weight:600}
 .def .tr{margin-top:-8px;opacity:.75}
 .def .note{font-size:13px;opacity:.75}
-.def button{border-color:var(--accent);text-align:center}
 /* окно выбора: языки, размер набора */
 .pick{display:flex;align-items:center;gap:12px}
 .pick .icon:last-child{margin-left:auto;opacity:.6}
