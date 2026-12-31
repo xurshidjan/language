@@ -31,6 +31,11 @@ const flow=async()=>{const p=await open(360,740),r=[],is=(ok,t)=>{if(!ok)r.push(
  await p.route('**/audio/**',r=>r.abort());await p.click('.rows button[title="Послушать"] >> nth=1');await p.waitForSelector('.notice');is((await p.textContent('.notice')).includes('позже'),'нет сообщения про озвучку');
  await p.click('#back');is(await p.evaluate(()=>scrollY)>100,'прокрутка не вернулась');is(await seen()===17,'после «Назад» группы свернулись');await p.click('button:has-text("Избранное")');is(await p.locator('.rows li').count()===1,'избранное');await p.waitForTimeout(320);await p.click('#back');
  for(const [q,least] of[['стоит',20],['how much',30],['билет',10],['ъъъ',0]]){await p.fill('.find',q);const n=await p.locator('.rows li').count();is(least?n>=least:!n,`поиск «${q}»: ${n}`)}
+ // поиск находит и темы: на родном и на изучаемом языке, сверху; из темы «Назад» ведёт к тому же поиску
+ const names=async q=>{await p.fill('.find',q);return p.evaluate(()=>[...document.querySelectorAll('.phrases .named')].filter(b=>b.offsetParent).map(b=>(b.matches('.fold')?'группа ':'')+b.children[1].firstChild.data))};
+ for(const [q,want] of[['апт','Аптека'],['АПТЕКА','Аптека'],['pharm','Аптека'],['еда','группа Еда'],['время и','Время и даты'],['ъъъ','']]){const got=(await names(q)).join('|');is(got===want,`темы по «${q}»: ${got}`)}
+ is((await names('и')).length<9&&(await names('and')).length===0,'темы по союзу «и»: '+await names('и'));is((await names('')).length===27,'без поиска '+(await names('')).length);
+ await names('апт');await p.click('.phrases .named');is(await p.locator('#back').innerText()==='Аптека','тема из поиска');await p.waitForTimeout(320);await p.click('#back');is(await p.inputValue('.find')==='апт'&&await p.locator('.phrases .named').count()===1,'после «Назад» поиск пропал');
  await p.fill('.find','');is(await seen()===17,'после поиска группы свернулись');await p.waitForTimeout(320);await p.click('#back');await p.click('main button:has-text("Разговорник")');is(!await seen(),'разговорник открылся с развёрнутыми группами');
  // голос телефона читает фразу без окончания в скобках
  r.push(...await p.evaluate(async()=>{voices=[{lang:'ru-RU'},{lang:'en-US'}];native='en';target='ru';await phrasesScreen();const x=allPhrases().filter(x=>/\(/.test(x.ru));is(x.length>30,'фраз со скобками '+x.length);

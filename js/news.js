@@ -2,6 +2,20 @@
 // При каждом обновлении добавляйте сюда то, что заметят ученики: NEWS[версия]=[[значок, название, пояснение]].
 // Ученик увидит всё, что новее его прошлой версии. То, что есть только в тестовой версии, сюда не пишем
 const NEWS={
+  '16.13':[
+    ['chevron-left',
+      {ru:'«Назад» возвращает на то же место',en:'Back returns to the same place',uz:'«Orqaga» o‘sha joyga qaytaradi',tr:'Geri düğmesi aynı yere döndürür'},
+      {ru:'Кнопка вверху слева ведёт туда, откуда вы пришли. Длинный список откроется там, где вы его оставили.',
+       en:'The button at the top left takes you back to where you came from. A long list opens where you left it.',
+       uz:'Yuqori chapdagi tugma siz kelgan joyga qaytaradi. Uzun ro‘yxat to‘xtagan joyingizdan ochiladi.',
+       tr:'Sol üstteki düğme sizi geldiğiniz yere götürür. Uzun liste bıraktığınız yerden açılır.'}],
+    ['whole-word',
+      {ru:'Длинные слова видны целиком',en:'Long words fit on the screen',uz:'Uzun so‘zlar to‘liq ko‘rinadi',tr:'Uzun kelimeler tam görünür'},
+      {ru:'На маленьком экране и с крупным текстом длинное слово пишется мельче и не вылезает за край.',
+       en:'On a small screen or with large text, a long word is written smaller, so it no longer runs off the edge.',
+       uz:'Kichik ekranda yoki yirik matnda uzun so‘z maydaroq yoziladi va chetdan chiqib ketmaydi.',
+       tr:'Küçük ekranda ya da büyük yazıda uzun kelime daha küçük yazılır ve kenardan taşmaz.'}]
+  ],
   '16.9':[
     ['info',
       {ru:'Подробности по нажатию',en:'Details when you need them',uz:'Batafsil bosganda ochiladi',tr:'Ayrıntılar dokununca açılır'},

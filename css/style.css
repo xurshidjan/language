@@ -225,6 +225,8 @@ main:has(>.report)>h1:first-child{margin-top:4px;padding-right:46px}
 .title{font-size:min(30px,calc(var(--W)*.082));overflow-wrap:anywhere}
 .find{box-sizing:border-box;width:100%;margin:0 0 6px;padding:14px 16px;font:inherit;color:inherit;background:var(--card);border:2px solid transparent;border-radius:14px;outline:0}
 .find:focus{border-color:var(--accent)}
+.find:placeholder-shown{text-overflow:ellipsis}
+.find::placeholder{color:inherit;opacity:.6}
 .phrases .named>.icon{color:var(--accent)}
 .phrases h2{margin:0;font:inherit}
 /* группа тем: у развёрнутой стрелка смотрит вверх, а темы сдвинуты вправо */

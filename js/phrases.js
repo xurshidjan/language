@@ -9,7 +9,7 @@ const phrasesText={ru:'Разговорник',en:'Phrasebook',uz:'So‘zlashgic
 const phraseAmount={ru:'Фраз',en:'Phrases',uz:'Iboralar',tr:'İfade'};
 const favText={ru:'Избранное',en:'Favourites',uz:'Sevimlilar',tr:'Favoriler'};
 const favHint={ru:'Нажмите звёздочку у фразы, и она появится здесь.',en:'Tap the star next to a phrase to keep it here.',uz:'Ibora yonidagi yulduzchani bosing, u shu yerda paydo bo‘ladi.',tr:'Bir ifadenin yanındaki yıldıza dokunun, burada görünür.'};
-const findText={ru:'Найти фразу',en:'Find a phrase',uz:'Iborani topish',tr:'İfade ara'};
+const findText={ru:'Найти тему или фразу',en:'Find a topic or phrase',uz:'Mavzu yoki iborani topish',tr:'Konu veya ifade ara'};
 const nothingText={ru:'Ничего не найдено.',en:'Nothing found.',uz:'Hech narsa topilmadi.',tr:'Sonuç bulunamadı.'};
 const listenText={ru:'Послушать',en:'Listen',uz:'Tinglash',tr:'Dinle'};
 const phraseOffline={ru:'Не удалось загрузить фразы. Проверьте интернет.',en:'Could not load the phrases. Check your connection.',uz:'Iboralarni yuklab bo‘lmadi. Internetni tekshiring.',tr:'İfadeler yüklenemedi. İnternetinizi kontrol edin.'};
@@ -50,6 +50,9 @@ const starts=(text,q)=>(' '+plain(text).replace(/-/g,' ')).includes(' '+q.replac
 // пиньинь находим и слитно, и без знаков тона: «nihao», «ni hao»
 const inPinyin=(text,q)=>{const words=plain(text).split(' ');q=q.replace(/ /g,'');return words.some((_,i)=>words.slice(i).join('').startsWith(q))};
 const findPhrase=(x,q)=>starts(x[native],q)||(target==='zh'?x.zh.includes(q)||inPinyin(x.py,q):starts(x[target],q));
+// тему и группу тем находим по названию на родном и на изучаемом языке. Союз «и» есть почти в каждом названии, отдельно его не ищем
+const themeName=(name,q)=>q.includes(' ')?name:name.replace(/ (и|and|va|ve) /g,' ');
+const findTheme=(x,q)=>[native,target].some(l=>x.name[l]&&starts(themeName(x.name[l],q),q));
 async function phrasesScreen(){
   stopAll();app.textContent='';scrollTo(0,0);
   backTo(lessonsScreen,phrasesText[native],phrasesScreen);const mine=here;
@@ -66,20 +69,19 @@ async function phrasesScreen(){
   if(phraseFor!==native+target){phraseBook=localPhrases(phraseRaw);phraseFor=native+target}
   const input=el('input','','find');input.type='search';input.placeholder=input.ariaLabel=findText[native];input.value=phraseFind;
   const list=el('div','','phrases');
+  const button=(name,iconName,items,empty)=>{
+    const b=lineButton(name,iconName,amount(phraseAmount,items().length));b.onclick=()=>phraseList(name,items,empty);
+    wholeWord(b.lastChild,name,120);return b;
+  };
+  const theme=t=>button(t.name[native],t.icon,()=>t.items),group=g=>themeGroup(g,g.themes.map(theme));
   const show=()=>{
-    list.textContent='';phraseFind=input.value;const q=plain(phraseFind);
-    if(q){
-      const found=allPhrases().filter(x=>findPhrase(x,q));
-      if(found.length)list.append(phraseRows(found));
-      else{const p=document.createElement('p');p.textContent=nothingText[native];p.className='hint';list.append(p)}
-      return;
-    }
-    const theme=(name,iconName,items,onclick)=>{
-      const b=lineButton(name,iconName,amount(phraseAmount,items.length));b.onclick=onclick;
-      wholeWord(b.lastChild,name,120);return b;
-    };
-    list.append(theme(favText[native],'star',favourites(),()=>phraseList(favText[native],favourites,favHint[native])));
-    for(const g of phraseBook)list.append(themeGroup(g,g.themes.map(t=>theme(t.name[native],t.icon,t.items,()=>phraseList(t.name[native],()=>t.items)))));
+    phraseFind=input.value;const q=plain(phraseFind);
+    if(!q){list.replaceChildren(button(favText[native],'star',favourites,favHint[native]),...phraseBook.map(group));return}
+    // сначала темы, под ними фразы
+    const fits=x=>findTheme(x,q),phrases=allPhrases().filter(x=>findPhrase(x,q));
+    list.replaceChildren(...phraseBook.filter(fits).map(group),...phraseBook.flatMap(g=>g.themes).filter(fits).map(theme));
+    if(phrases.length)list.append(phraseRows(phrases));
+    if(!list.firstChild){const p=document.createElement('p');p.textContent=nothingText[native];p.className='hint';list.append(p)}
   };
   input.oninput=show;show();
 }
