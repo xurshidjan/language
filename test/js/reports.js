@@ -32,7 +32,7 @@ async function copyText(text){
   t.remove();return ok;
 }
 function reportsScreen(){
-  stopAll();app.textContent='';
+  stopAll();app.textContent='';scrollTo(0,0);
   const keys=Object.keys(reports);
   if(!keys.length)el('p','Пока пусто. Нажмите флажок на карточке, если в слове ошибка.','hint');
   else{

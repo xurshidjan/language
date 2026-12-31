@@ -63,5 +63,5 @@ function spellGame(){
   }
   const clockRow=gameStatus(status,board,ms=>raceStatus(ms,size-done,mistakes));
   next();
-  backTo(()=>{stopAll();gameSetup(g)},g.name[native]);
+  backTo(()=>gameSetup(g),g.name[native]);
 }

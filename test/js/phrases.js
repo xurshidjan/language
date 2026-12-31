@@ -13,7 +13,7 @@ const findText={ru:'Найти фразу',en:'Find a phrase',uz:'Iborani topish
 const nothingText={ru:'Ничего не найдено.',en:'Nothing found.',uz:'Hech narsa topilmadi.',tr:'Sonuç bulunamadı.'};
 const listenText={ru:'Послушать',en:'Listen',uz:'Tinglash',tr:'Dinle'};
 const phraseOffline={ru:'Не удалось загрузить фразы. Проверьте интернет.',en:'Could not load the phrases. Check your connection.',uz:'Iboralarni yuklab bo‘lmadi. Internetni tekshiring.',tr:'İfadeler yüklenemedi. İnternetinizi kontrol edin.'};
-let phraseRaw=null,phraseZh=null,phraseBook=null,phraseFor='',phraseFind='',phraseY=0,phraseScreen=0;
+let phraseRaw=null,phraseZh=null,phraseBook=null,phraseFor='',phraseFind='';
 let phraseFav=load('phrases');  // {id фразы:1}, для всех языков одно
 const themesAmount={ru:'Тем',en:'Topics',uz:'Mavzular',tr:'Konu'};
 // сколько тем и фраз в разговорнике: чтобы главный экран не загружал сам файл. Менять вместе с ним
@@ -27,7 +27,7 @@ function lessonsButton(){  // такая же, как «Слова»
 }
 // новый вид уроков добавляйте кнопкой сюда
 function lessonsScreen(){
-  stopAll();phraseScreen++;app.textContent='';scrollTo(0,0);phraseFind='';phraseY=0;
+  stopAll();app.textContent='';scrollTo(0,0);phraseFind='';
   if(target!=='zh')grammarButton();
   withIcon(el('button',phrasesText[native]),'languages').onclick=phrasesScreen;
   if(target==='zh'){el('p',grammarLater[native],'hint');if(settings.ipa)tonesTable()}
@@ -40,12 +40,11 @@ const starts=(text,q)=>(' '+plain(text).replace(/-/g,' ')).includes(' '+q.replac
 const inPinyin=(text,q)=>{const words=plain(text).split(' ');q=q.replace(/ /g,'');return words.some((_,i)=>words.slice(i).join('').startsWith(q))};
 const findPhrase=(x,q)=>starts(x[native],q)||(target==='zh'?x.zh.includes(q)||inPinyin(x.py,q):starts(x[target],q));
 async function phrasesScreen(){
-  stopAll();const mine=++phraseScreen;
-  backTo(lessonsScreen,phrasesText[native],phrasesScreen);
+  stopAll();app.textContent='';scrollTo(0,0);
+  backTo(lessonsScreen,phrasesText[native],phrasesScreen);const mine=here;
   if(!phraseRaw||target==='zh'&&!phraseZh){
-    app.textContent='';
     let book,zh;try{[book,zh]=await Promise.all([phraseRaw||get('phrases.json'),phraseZh||target==='zh'&&get('phrases-zh.json')])}catch(e){}
-    if(mine!==phraseScreen||!here.back)return;  // пока грузилось, ушли на другой экран
+    if(mine!==here)return;  // пока грузилось, ушли на другой экран
     if(!book){
       withIcon(el('p',phraseOffline[native]),'triangle-alert');
       withIcon(el('button',retryText[native],'start'),'rotate-ccw').onclick=phrasesScreen;
@@ -54,7 +53,6 @@ async function phrasesScreen(){
     phraseRaw=book;phraseZh=zh||null;
   }
   if(phraseFor!==native+target){phraseBook=localPhrases(phraseRaw);phraseFor=native+target}
-  app.textContent='';
   const input=el('input','','find');input.type='search';input.placeholder=input.ariaLabel=findText[native];input.value=phraseFind;
   const list=el('div','','phrases');
   const show=()=>{
@@ -68,7 +66,7 @@ async function phrasesScreen(){
     const open=(name,iconName,items,onclick)=>{
       const b=document.createElement('button'),text=document.createElement('span'),n=document.createElement('small');
       b.className='named';text.textContent=name;n.textContent=`${phraseAmount[native]}: ${items.length}`;
-      text.append(n);b.append(icon(iconName),text);b.onclick=()=>{phraseY=scrollY;onclick()};list.append(b);
+      text.append(n);b.append(icon(iconName),text);b.onclick=onclick;list.append(b);
     };
     open(favText[native],'star',favourites(),()=>phraseList(favText[native],favourites,favHint[native]));
     for(const g of phraseBook){
@@ -76,7 +74,7 @@ async function phrasesScreen(){
       for(const t of g.themes)open(t.name[native],t.icon,t.items,()=>phraseList(t.name[native],()=>t.items));
     }
   };
-  input.oninput=show;show();scrollTo(0,phraseY);
+  input.oninput=show;show();
 }
 // разговорник для выбранной пары языков: города и имена из местности ученика, для китайского ещё иероглифы и пиньинь
 function localPhrases(book){
@@ -87,7 +85,7 @@ function localPhrases(book){
 const allPhrases=()=>phraseBook.flatMap(g=>g.themes).flatMap(t=>t.items);
 const favourites=()=>allPhrases().filter(x=>phraseFav[x.id]);
 function phraseList(title,items,empty){
-  stopAll();phraseScreen++;app.textContent='';scrollTo(0,0);
+  stopAll();app.textContent='';scrollTo(0,0);
   const all=items();
   if(all.length)app.append(phraseRows(all));else el('p',empty,'hint');
   backTo(phrasesScreen,title,()=>phraseList(title,items,empty));

@@ -33,11 +33,11 @@ function audioList(voice,lang){
   return audioRows[voice]=[...out.values()];
 }
 async function audioScreen(){
-  stopAll();const mine=++phraseScreen;app.textContent='';scrollTo(0,0);
-  backTo(menu,'Проверка озвучки');
+  stopAll();app.textContent='';scrollTo(0,0);
+  backTo(menu,'Проверка озвучки',audioScreen);const mine=here;
   if(!audioFixed){
     let got;try{got=await Promise.all([get('audio-fixed.json'),get('phrases.json'),get('phrases-zh.json'),loadChinese()])}catch(e){}
-    if(mine!==phraseScreen||!here.back)return;  // пока грузилось, ушли на другой экран
+    if(mine!==here)return;  // пока грузилось, ушли на другой экран
     if(!got){
       withIcon(el('p',offlineText.ru),'triangle-alert');
       withIcon(el('button',retryText.ru,'start'),'rotate-ccw').onclick=audioScreen;
@@ -81,7 +81,7 @@ function copyMarks(n){
   };
 }
 function audioVoice(voice,lang,name,all=false,find=''){
-  stopAll();phraseScreen++;app.textContent='';scrollTo(0,0);
+  stopAll();app.textContent='';scrollTo(0,0);
   backTo(audioScreen,name);
   const rows=audioList(voice,lang),tabs=el('div','','sorts');
   for(const [text,on,i] of [[voice==='uz'?'Короткие слова':'Исправленные',false,'check'],['Все записи',true,'library']]){
