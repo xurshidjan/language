@@ -6,7 +6,7 @@ const open=async(u,list='[]')=>{const p=await b.newPage({viewport:{width:360,hei
 const screens=async(u,lang)=>{const p=await open(u);
 const r=await p.evaluate(async lang=>{await loadChinese();native='ru';target=lang;const l=wordStats[lang]={};[...allPairs().keys()].slice(0,60).forEach(i=>l[i]=[1,0]);settings.auto=false;const r={};
 const S={menu,wordsScreen,projectScreen,settingsScreen,gamesScreen,раздел:()=>levelsScreen('📘'),карточка:()=>start(partsOf('📘')[0]),повтор:()=>review([...allPairs().values()].slice(0,5)),настройка:()=>gameSetup(),пары:()=>game(),собери:()=>spellGame(),верно:()=>quizGame(),вставь:()=>fillGame(),память:()=>memoryGame()};
-for(const k in S){S[k]();await new Promise(r=>setTimeout(r,400));r[k]=document.querySelectorAll('.report').length+/ошибками/.test(app.innerText)+app.innerText.includes(lessonsText[native])}return r},lang);
+for(const k in S){S[k]();await new Promise(r=>setTimeout(r,400));r[k]=document.querySelectorAll('.report').length+/ошибками|озвучки/.test(app.innerText)+app.innerText.includes(lessonsText[native])}return r},lang);
 console.log(u||'обычная',lang,JSON.stringify(r));if(!u&&Object.values(r).some(Boolean))bad=1;if(u&&!Object.values(r).some(Boolean)){bad=1;console.log('в тесте ничего не найдено: проверка сломана')}await p.close()};
 const sounds=async u=>{const mine=['en/dog','zh/你好','phrases/ru/greet-01'],p=await open(u,JSON.stringify(mine));  // эти три будто бы новые, их слышно только в тесте
 const got=await p.evaluate(async()=>{await loadChinese();const got=new Set();playFile=(files,done)=>{got.add(files[0]);done?.()};
