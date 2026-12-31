@@ -21,7 +21,7 @@ async function open(b,{u='test/',w=360,h=740,z=100,routes=[],start=true}={}){
 const answer=async(p,ok)=>{await p.evaluate(()=>{const w=app.querySelector('.word').textContent,x=[...allPairs().values()].filter(q=>q[0]===w).map(q=>q[1]),all=[...app.querySelectorAll('.word~button:not(.say,.onward)')],yes=all.find(b=>x.includes(b.textContent));yes.dataset.t='yes';all.filter(k=>k!==yes).at(-1).dataset.t='no'});await p.tap(ok?'[data-t=yes]':'[data-t=no]')};
 const mistakes=(p,kind)=>p.evaluate(kind=>{const l=errors[target]={};[...allPairs().values()].filter(w=>/^[a-z]{3,8}$/.test(w[0])).slice(5,8).forEach(w=>l[w[2]]={n:0,t:Date.now()-1e3,...kind&&{[kind]:1}})},kind);
 const T={},O={};
-// Дерево экранов. name: какой должна быть надпись, tap: что нажать, wait: чего ждать, kids: что открывается отсюда
+// Дерево экранов. name: какой должна быть надпись, tap: что нажать, wait: чего ждать, kids: что открывается отсюда, first: что сделать на экране, прежде чем идти глубже
 const nth=(s,n)=>p=>p.locator(s).nth(n).tap(),game=name=>({name,tap:btn(name),wait:'.start',kids:[{name,tap:'.start',wait:'.stats',play:true}]});
 const tree=test=>[
   {name:'Слова',tap:W,kids:[{name:/./,tap:btn('Продолжить'),wait:'.word'},
@@ -30,7 +30,7 @@ const tree=test=>[
     ...test?[{name:'Слова с ошибками',tap:btn('Слова с ошибками')}]:[]]},
   ...test?[{name:'Уроки',tap:U,kids:[
     {name:'Грамматика',tap:btn('Грамматика'),wait:'.lesson',kids:[{name:'Урок 40',tap:nth('.lesson',39),wait:'.start',kids:[{name:'Урок 40',tap:'.start',wait:'.task'}]}]},
-    {name:'Разговорник',tap:btn('Разговорник'),wait:'.phrases button',kids:[{name:/./,tap:nth('.phrases button',60),wait:'.rows'}]}]},
+    {name:'Разговорник',tap:btn('Разговорник'),wait:'.fold',first:async p=>{for(const i of [6,2]){await nth('.fold',i)(p);await p.waitForTimeout(500)}},kids:[{name:'Аптека',tap:btn('Аптека'),wait:'.rows'},{name:'Избранное',tap:btn('Избранное'),wait:'.hint'}]}]},
   {name:'Проверка озвучки',tap:btn('Проверка озвучки'),wait:'.pick',kids:[{name:'Китайский',tap:btn('Китайский'),wait:'.rows'}]}]:[]];
 for(const [u,w,h,z] of [['test/',360,740,100],['test/',320,568,140],['',360,740,100]]){
   const title=`все экраны, ${u?'тест':'обычная версия'} ${w} ${z}%`;O[title]={u,w,h,z};
@@ -46,6 +46,7 @@ for(const [u,w,h,z] of [['test/',360,740,100],['test/',320,568,140],['',360,740,
       await p.evaluate(()=>scrollTo(0,120));const y=await p.y(),html=await p.html();if(await icons()!==place)err(at+': значки сдвинулись');
       await p.tap('#gear');if(await p.title_()!=='Настройки')err(at+': настройки');await p.back();
       if(await p.title_()!==t||await p.y()!==y||!x.play&&await p.html()!==html)err(at+': после настроек другой экран или место');
+      await x.first?.(p);
       for(const k of x.kids||[]){
         const was=await walk(k,at),now=await p.title_(),y=await p.y();
         if(now!==t)throw Error(`«Назад» из «${k.name}» ведёт в «${now}», а пришли из «${t}»`);if(Math.abs(was-y)>2)err(`«Назад» из «${k.name}» в «${t}»: место ${was} → ${y}`);

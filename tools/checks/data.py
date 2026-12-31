@@ -90,6 +90,8 @@ for f in sorted(glob.glob('data/grammar/*.json')):
             for a in t.get('alt',[]):   # другой верный порядок тех же слов
                 if sorted(a.split())!=sorted(n.split()) or a in(n,' '.join(n.split()[::-1])) or t['alt'].count(a)>1:no(f'другой порядок слов: {a}')
         print(i,'заданий',len(l['tasks']),'примеров',len(l['examples']))
+lessons=','.join(f'{g}:{len(json.load(open(f"data/grammar/{g}.json",encoding="utf-8")))}' for g in('en','ru','tr','uz'))
+if f'const LESSON_COUNT={{{lessons}}};' not in js:bad.append(f'LESSON_COUNT в js/grammar.js, должно быть {lessons}')
 groups=json.load(open('data/phrases.json',encoding='utf-8'));th=[t for g in groups for t in g['themes']];phrases_zh=json.load(open('data/phrases-zh.json',encoding='utf-8'))
 code,icons=[open(f'js/{x}.js',encoding='utf-8').read() for x in('phrases','icons')]
 # сколько тем и фраз видно ученику: у группы с only свой язык, фраз без китайского в китайском разговорнике нет
@@ -97,8 +99,8 @@ def amount(l):
     t=[[x for x in t['items'] if l!='zh' or x['id'] in phrases_zh] for g in groups if g.get('only',l)==l for t in g['themes']]
     return f'{l}:[{len(t)},{sum(map(len,t))}]'
 if f"const PHRASE_COUNT={{{amount('all')},{amount('zh')}}};" not in code:bad.append(f"PHRASE_COUNT в js/phrases.js, должно быть {amount('all')},{amount('zh')}")
-for t in th:
-    if f"'{t['icon']}':" not in icons:bad.append(f'разговорник, тема {t["id"]}: нет значка {t["icon"]}')
+for t in groups+th:
+    if f"'{t['icon']}':" not in icons:bad.append(f'разговорник, {t["id"]}: нет значка {t["icon"]}')
 # разговорник: у ученика не должно быть мест и имён чужой местности ни на одном из языков
 PLACE={'uz':'Uzbek|O‘zbek|Özbek|узбек|Tashkent|Toshkent|Taşkent|Ташкент|Samar[kq]and|Semerkant|Самарканд|Bukhara|Buxoro|Buhara|Бухар|Laylo|Лайло|Aziz|Азиз',
 'ru':'Russia|Rossiya|Rusya|Росси|Rus(?:cha|ça| tili)|русск|Mos[ck]o[wv]|Moskva|Москв|Kazan|Qozon|Казан|Vladimir|Владимир|Anton|Антон',

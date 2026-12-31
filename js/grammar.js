@@ -43,7 +43,12 @@ const grammarRaw={},grammarBook={};  // {изучаемый:[уроки]}: ка�
 const grammarOf={};
 let grammarDone=load('grammar');  // {id урока:[верно с первого раза, всего]}, лучший результат
 let grammarPaused=load('grammarPaused');  // {id урока:{q:[номера оставшихся заданий],m:[номера, где была ошибка]}}, прерванные упражнения
-function grammarButton(){withIcon(el('button',grammarText[native]),'book-open').onclick=grammarScreen}
+// сколько тем в грамматике каждого языка: чтобы экран «Уроки» не загружал сам файл. Менять вместе с ним
+const LESSON_COUNT={en:95,ru:80,tr:75,uz:74};
+function grammarButton(){
+  const b=lineButton(grammarText[native],'book-open',amount(themesAmount,LESSON_COUNT[target]));
+  b.onclick=grammarScreen;return b;
+}
 // текст с выделением: _изучаемый язык_, *ключевое слово на изучаемом*, **важное**. Знаки можно вкладывать: _I *live* here_
 const bare=s=>s.replace(/[*_]/g,'');
 function rich(parent,text){

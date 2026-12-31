@@ -14,17 +14,24 @@ await p.evaluate(()=>{window.fails=[];window.is=(ok,text)=>{if(!ok)fails.push(te
 // 1. путь ученика: русский учит английский
 const flow=async()=>{const p=await open(360,740),r=[],is=(ok,t)=>{if(!ok)r.push(t)};
  is(!p.asked.some(x=>/phrases.*json/.test(x)),'фразы загружены до «Уроков»');
- const button=await p.textContent('button:has-text("Уроки")');await p.click('button:has-text("Уроки")');is(await p.locator('main button').count()===2,'в «Уроках» не две кнопки');
+ const words=async t=>(await p.textContent(`main button:has-text("${t}")`)).replace(/\s+/g,' ').trim();
+ is(await words('Уроки')==='УрокиРазделов: 2','на главном «'+await words('Уроки')+'»');await p.click('button:has-text("Уроки")');is(await p.locator('main button').count()===2,'в «Уроках» не две кнопки');
+ const button=await words('Разговорник'),lessons=await words('Грамматика');
  await p.click('button:has-text("Разговорник")');await p.waitForSelector('.find');await p.screenshot({path:o+'/P0.png'});
- const have=await p.evaluate(()=>[document.querySelectorAll('.phrases .named').length-1,allPhrases().length,document.querySelectorAll('.phrases h2').length,[...document.querySelectorAll('.icon')].filter(i=>!i.children.length).length]);
- is(button.includes(`Тем: ${have[0]} · Фраз: ${have[1]}`),`на кнопке «${button}», а в разговорнике ${have}`);is(have[2]===9&&!have[3],'групп и пустых значков '+have);is(!p.asked.some(x=>/phrases-zh/.test(x)),'китайский загружен, хотя учат английский');
+ const have=await p.evaluate(()=>[document.querySelectorAll('.phrases section .named:not(.fold)').length,allPhrases().length,document.querySelectorAll('.phrases .fold').length,[...document.querySelectorAll('.icon')].filter(i=>!i.children.length).length]);
+ is(button===`РазговорникТем: ${have[0]} · Фраз: ${have[1]}`,`на кнопке «${button}», а в разговорнике ${have}`);is(lessons==='ГрамматикаТем: '+await p.evaluate(async()=>(await get('grammar/en.json')).length),'на кнопке «'+lessons+'»');is(have[2]===9&&!have[3],'групп и пустых значков '+have);is(!p.asked.some(x=>/phrases-zh/.test(x)),'китайский загружен, хотя учат английский');
+ // группы свёрнуты; нажатие разворачивает и сворачивает, после «Назад» из темы группа открыта, а после выхода в «Уроки» снова свёрнута
+ const seen=()=>p.locator('.phrases section .named:not(.fold):visible').count(),group=p.locator('.fold:has-text("Здоровье")'),inside=async()=>{await p.waitForTimeout(700);return p.evaluate(()=>{const g=[...document.querySelectorAll('.phrases section')].find(s=>!s.lastChild.hidden),a=g.getBoundingClientRect(),top=bar.getBoundingClientRect().bottom;return a.top>=top-1&&(a.bottom<=innerHeight||a.top<top+20)})};
+ is(!await seen()&&await p.locator('.phrases .named:visible').count()===10,'темы не свёрнуты');await group.click();is(await seen()===11&&await group.getAttribute('aria-expanded')==='true','группа не развернулась');is(await inside(),'темы открылись за краем экрана');
+ await group.click();is(!await seen()&&await group.getAttribute('aria-expanded')==='false','группа не свернулась');await group.click();await p.click('.fold:has-text("Дом") >> nth=0');is(await seen()===17,'вторая группа не развернулась');await p.waitForTimeout(700);
  await p.click('button:has-text("Аптека")');await p.screenshot({path:o+'/P1.png'});await p.click('.rows div >> nth=0');is(!await p.locator('dialog').count(),'окно по нажатию на фразу');
  await p.click('.rows .star >> nth=1');await p.click('.rows .report >> nth=1');is((await p.evaluate(()=>reportsText())).includes('pharmacy-02'),'флажок не записался');
  // запись есть: играет она; записи нет: сообщение
  const file=p.waitForResponse(/audio\/phrases\/en\/pharmacy-01\.mp3/);await p.click('.rows button[title="Послушать"] >> nth=0');is((await file).ok(),'записи нет');await p.waitForTimeout(400);is(!await p.locator('.notice').count(),'сообщение при готовой записи');
  await p.route('**/audio/**',r=>r.abort());await p.click('.rows button[title="Послушать"] >> nth=1');await p.waitForSelector('.notice');is((await p.textContent('.notice')).includes('позже'),'нет сообщения про озвучку');
- await p.click('#back');is(await p.evaluate(()=>scrollY)>100,'прокрутка не вернулась');await p.click('button:has-text("Избранное")');is(await p.locator('.rows li').count()===1,'избранное');await p.waitForTimeout(320);await p.click('#back');
+ await p.click('#back');is(await p.evaluate(()=>scrollY)>100,'прокрутка не вернулась');is(await seen()===17,'после «Назад» группы свернулись');await p.click('button:has-text("Избранное")');is(await p.locator('.rows li').count()===1,'избранное');await p.waitForTimeout(320);await p.click('#back');
  for(const [q,least] of[['стоит',20],['how much',30],['билет',10],['ъъъ',0]]){await p.fill('.find',q);const n=await p.locator('.rows li').count();is(least?n>=least:!n,`поиск «${q}»: ${n}`)}
+ await p.fill('.find','');is(await seen()===17,'после поиска группы свернулись');await p.waitForTimeout(320);await p.click('#back');await p.click('main button:has-text("Разговорник")');is(!await seen(),'разговорник открылся с развёрнутыми группами');
  // голос телефона читает фразу без окончания в скобках
  r.push(...await p.evaluate(async()=>{voices=[{lang:'ru-RU'},{lang:'en-US'}];native='en';target='ru';await phrasesScreen();const x=allPhrases().filter(x=>/\(/.test(x.ru));is(x.length>30,'фраз со скобками '+x.length);
   for(const y of x)is(!/[()]|  | [.,?!]/.test(readable(y.ru))&&readable(y.ru).length>5,'вслух: '+readable(y.ru));sayPhrase(x.find(x=>x.id==='feel-03'));await till(()=>spoken.length,'голос');is(spoken[0]==='ru-RU Я устал.','прозвучало '+spoken);return fails}));
@@ -32,10 +39,10 @@ const flow=async()=>{const p=await open(360,740),r=[],is=(ok,t)=>{if(!ok)r.push(
 
 // 2. китайский: счёт, экраны, строки, поиск, избранное, звук
 const chinese=async n=>{const p=await open(360,740,'test/',{native:n,target:'zh'});await p.route('**/audio/**',r=>r.abort());const r=await p.evaluate(async n=>{const $=(s,e=app)=>[...e.querySelectorAll(s)];await till(()=>native===n&&target==='zh'&&!here.back,'главный экран');
- const button=$('button').find(x=>x.textContent.startsWith(lessonsText[n])).textContent;lessonsScreen();is($('button').length===1&&$('.tones tr').length===5&&app.innerText.includes(grammarLater[n]),'экран «Уроки»: '+app.innerText);
+ const text=e=>e.textContent.replace(/\s+/g,' ').trim(),first=text($('button').find(x=>x.textContent.startsWith(lessonsText[n])));is(first===`${lessonsText[n]}${sectionsAmount[n]}: 1`,`на главном «${first}»`);lessonsScreen();const button=text($('button')[0]);is($('button').length===1&&$('.tones tr').length===5&&app.innerText.includes(grammarLater[n]),'экран «Уроки»: '+app.innerText);
  $('button')[0].click();await till(()=>app.querySelector('.find'),'разговорник');const all=allPhrases(),themes=phraseBook.flatMap(g=>g.themes);
  is(button.includes(`${themesAmount[n]}: ${themes.length} · ${phraseAmount[n]}: ${all.length}`),`на кнопке «${button}», а в разговорнике ${themes.length} и ${all.length}`);
- is($('.phrases .named').length===themes.length+1&&$('.phrases h2').length===10&&phraseBook[1].id==='china','темы и группы');is(all.length>1600&&new Set(all.map(x=>x.id)).size===all.length,'фраз '+all.length);
+ is($('.phrases section .named:not(.fold)').length===themes.length&&$('.fold').length===10&&$('.phrases section>div').every(e=>e.hidden)&&phraseBook[1].id==='china','темы и группы');is(all.length>1600&&new Set(all.map(x=>x.id)).size===all.length,'фраз '+all.length);
  // каждая строка: иероглифы, пиньинь, звучание, перевод
  const list=phraseRows(all),rows=$('li',list);is(rows.length===all.length,'строк '+rows.length);
  rows.forEach((li,i)=>{const x=all[i],d=li.firstChild,k=[...d.childNodes].map(e=>e.textContent),lang=[...d.children].map(e=>e.lang).join();
@@ -66,7 +73,7 @@ const offline=async()=>{const p=await open(360,740,'test/',{native:'ru',target:'
 // 3. вид: все фразы на всех парах языков, слова не рвутся посередине, значки у фразы рядом, заголовки тем не под значками звука и темы
 const fit=async([w,h,z])=>{const p=await open(w,h),r=await p.evaluate(async z=>{settings.scale=z;applyTheme();await loadChinese();await document.fonts.load('1em Pinyin');const D=document.documentElement,T=['sound','theme'].map(i=>document.getElementById(i)),wide=k=>is(D.scrollWidth<=D.clientWidth,'шире экрана '+k);
  const css=document.createElement('style');css.textContent='.whole div,.whole small{overflow-wrap:normal!important}';document.head.append(css);
- for(const n in langs)for(const t in studied)if(n!==t){native=n;target=t;await phrasesScreen();wide('темы '+n+t);lessonsScreen();wide('уроки '+n+t);phraseList('x',allPhrases);wide(n+t);
+ for(const n in langs)for(const t in studied)if(n!==t){native=n;target=t;phraseOpen.clear();await phrasesScreen();wide('группы '+n+t);for(const g of phraseBook)phraseOpen.add(g.id);await phrasesScreen();wide('темы '+n+t);for(const b of app.querySelectorAll('.phrases .named>span'))if(b.scrollWidth>b.clientWidth+1)is(0,'не помещается '+b.textContent);lessonsScreen();wide('уроки '+n+t);phraseList('x',allPhrases);wide(n+t);
   const list=app.querySelector('.rows'),L=[...list.children];list.classList.add('whole');for(const li of L){const [d,s]=li.children;if(d.scrollWidth>d.clientWidth+1&&s.offsetTop<d.offsetTop+d.offsetHeight-1)is(0,`слово разорвано, хотя значки можно перенести ${n}${t}: ${d.textContent.slice(0,60)}`)}list.classList.remove('whole');
   for(const li of L){const [d,s]=li.children,a=d.getBoundingClientRect(),q=s.getBoundingClientRect(),c=li.getBoundingClientRect();if(q.right>c.right+1||s.scrollHeight>50*z/100||q.left<a.right-1&&q.top<a.bottom-1)is(0,`значки у фразы ${n}${t}: ${d.textContent.slice(0,40)}`)}
   if(t==='en'||t==='zh'||n==='en'&&t==='ru')for(const th of phraseBook.flatMap(g=>g.themes)){phraseList(th.name[n],()=>[]);wide('заголовок '+th.name[n]);const g=document.createRange();g.selectNodeContents(document.querySelector('#back span'));

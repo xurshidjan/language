@@ -40,7 +40,7 @@ const choice=async u=>{const p=await open(u,360,740,{},false),r=[],asked=()=>p.a
   await p.route('**/zh.json',r=>new Promise(d=>go=()=>{d();r.continue()}));await list(p,2);await pick(p,'中文');await p.waitForTimeout(50);await p.evaluate(leave);const was=(await s())[1];go();await p.waitForFunction(()=>Object.keys(chinese).length);await p.waitForTimeout(50);
   x=await s();if(x[1]!==was)r.push('ушли во время загрузки, а язык сменился '+x[1]);await p.unroute('**/zh.json');await p.evaluate(()=>{chinese={};menu()})}
  await p.evaluate(()=>{target='en';menu()});await list(p,2);await pick(p,'中文');await ready();x=await s();const [n0,file]=await p.evaluate(()=>[countWords(),Object.keys(chinese).length]);
- if(!x[2].includes('Слов: '+n0)||n0>file||n0<file*.98||/Тем: \d+ · Фраз: \d+/.test(x[2])!==!!u)r.push(`после выбора ${x}, слов ${n0} из ${file}`);
+ if(!x[2].includes('Слов: '+n0)||n0>file||n0<file*.98||/Разделов:\s1(?!\d)/.test(x[2])!==!!u)r.push(`после выбора ${x}, слов ${n0} из ${file}`);
  const n=await list(p,1);if(n.length!==4||n.some(t=>/中文/.test(t)))r.push('китайский в «Мой язык» '+n);await pick(p,'English');x=await s();if(x[0]!=='en'||x[1]!=='zh')r.push('сменили родной '+x);
  await list(p,2);await pick(p,'English');x=await s();if(x[0]!=='ru'||x[1]!=='en')r.push('учим родной '+x);
  await list(p,2);await pick(p,'中文');await ready();await p.reload();await p.waitForSelector('footer');x=await s();if(x[0]!=='ru'||x[1]!=='zh')r.push('после перезапуска '+x);
