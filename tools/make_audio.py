@@ -1,4 +1,6 @@
 # Запуск: python tools/make_audio.py
+# Отключён 31.12.2026: озвучка записана заново другими голосами и проверена, а он пишет в audio/ прежними голосами. Порядок теперь в docs/audio.md
+raise SystemExit("Этот скрипт отключён: проверенную озвучку менять нельзя. Вместо него python tools/voices.py, порядок в docs/audio.md")
 import json, os, re, time, urllib.request, urllib.error
 from getpass import getpass
 from xml.sax.saxutils import escape

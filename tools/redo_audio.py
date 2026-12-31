@@ -1,5 +1,7 @@
 # Заново озвучивает слишком тихие слова. Запуск:  python tools/redo_audio.py
 # Новые файлы попадают в папку tools/audio_new, старые в audio не меняются.
+# Отключён 31.12.2026: озвучка записана заново другими голосами и проверена, а он записывает прежними голосами. Порядок теперь в docs/audio.md
+raise SystemExit("Этот скрипт отключён: проверенную озвучку менять нельзя. Вместо него python tools/voices.py, порядок в docs/audio.md")
 import array, math, os, sys, time, urllib.request, urllib.error
 from getpass import getpass
 from xml.sax.saxutils import escape

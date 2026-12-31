@@ -1,4 +1,6 @@
 # Удаляет аудиофайлы, которых нет в файлах разделов. Запуск:  python tools/clean_audio.py
+# Отключён 31.12.2026: озвучка записана заново другими голосами и проверена, а он удалил бы из audio/ нужные файлы: имена у них теперь другие. Порядок теперь в docs/audio.md
+raise SystemExit("Этот скрипт отключён: проверенную озвучку менять нельзя. Вместо него python tools/voices.py, порядок в docs/audio.md")
 import json, os, re
 
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # работаем из папки проекта

@@ -192,4 +192,7 @@ for i,run in runs:
             z,p=''.join(w[0] for w in run[a:b]),' '.join(w[1] for w in run[a:b])
             if z not in APART and spelled.get(z,p)!=p:bad.append(f'китайский {i}: {z} записано {p}, а в другом месте {spelled[z]}; если это не то же слово, добавить его в APART')
 print('китайских слов',len(zh),'фраз',len(phrases_zh))
-print('\n'.join('ОШИБКА '+x for x in bad) or 'данные уроков и китайские слова в порядке');raise SystemExit(bool(bad))
+# озвучка: проверенные записи не тронуты и сделаны с этих же текстов
+sys.path.insert(0,'tools');import voices
+closed,info=voices.state();bad+=closed;print(*info,sep='\n')
+print('\n'.join('ОШИБКА '+x for x in bad) or 'данные уроков, китайские слова и озвучка в порядке');raise SystemExit(bool(bad))
