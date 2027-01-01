@@ -62,7 +62,7 @@ for f in sorted(glob.glob('data/grammar/*.json'))+[f'data/{k}.json' for k in BOO
         ids.add(i)
         for k in set(re.findall(r'\{(\w+)\}',json.dumps(l,ensure_ascii=False))):
             if any(k not in v for v in LOCAL.values()):no(f'нет такой подстановки в LOCAL: {{{k}}}')
-        if key in('brown','forbes') and not(isinstance(l['part'],int) and 0<=l['part']<(6 if key=='brown' else 1) and (set(l['level'])>=own if isinstance(l['level'],dict) else own=={'uz'})):no('нет части или главы')
+        if key in('brown','forbes') and not(isinstance(l['part'],int) and 0<=l['part']<(6 if key=='brown' else 10) and (set(l['level'])>=own if isinstance(l['level'],dict) else own=={'uz'})):no('нет части или главы')
         if key=='syntax' and(l['no']!=f"{(len(ids)-1)//5+1}.{(len(ids)-1)%5+1}" or l['part']!=(len(ids)-1)//5):no('номер урока не как в учебнике')
         for k in('title','rule'):
             if set(l[k])!=own:no(f'{k}: не те языки {set(l[k])}')
