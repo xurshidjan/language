@@ -18,7 +18,7 @@ EX
 по-английски | uz | ru | tr
 TASKS
 q Предложение с ___ | верный; второй; третий | перевод uz | ru | tr | почему uz | ru | tr
-  (если в вариантах имя города, их тоже можно написать трижды, для каждого языка свои)
+  (если в вариантах имя города, их тоже можно написать трижды, для каждого языка свои; точка с запятой в самом варианте пишется \\;)
 u вопрос uz | ru | tr | фраза | варианты uz | варианты ru | варианты tr | перевод uz | ru | tr | почему uz | ru | tr
   (если варианты одинаковы для всех языков, например NP; VP; PP, они пишутся один раз)
 b слова / по / порядку | . | перевод uz | ru | tr | почему uz | ru | tr | другой верный порядок | ещё один
@@ -42,6 +42,7 @@ def label(s,n):
     parts=re.split(r'(_[^_]*_|\*(?!\*)[^*]+\*(?!\*))',s)
     return ''.join(x if i%2 else re.sub(r'(?<![\w’‘])(%s)%s'%(lab,after),r'_\1_',x) for i,x in enumerate(parts))
 def plain(s):return re.sub(r'[_*]([^_*]+)[_*]',r'«\1»',s)   # в переводах разметки нет, английское слово берём в кавычки
+def cut(s):return [x.replace('\\;',';') for x in re.split(r'(?<!\\);',s)]   # варианты ответа; сама точка с запятой в варианте пишется \;
 def load(path):return json.load(open(path,encoding='utf-8'))
 def save(path,x):open(path,'w',encoding='utf-8').write(json.dumps(x,ensure_ascii=False,separators=(',',':')))
 def key(t):return t.get('q') or ' '.join(t['build'])
@@ -88,7 +89,7 @@ def parse(text,books):
                     if len(f) not in(11,13):no(f'{len(f)} полей в вопросе: {s}')
                     q=names(f[3]);o=was_task.get(q);oa=(o or {}).get('ask')
                     t['ask']={n:mark(keep(v,oa and oa.get(n),s),n) for n,v in zip(LANGS,f)};t['q']=q;n_opts=len(f)-10
-                    opts=[[plain(names(y.strip()) if n_opts==1 else y.strip()) for y in x.split(';')] for x in f[4:4+n_opts]]
+                    opts=[[plain(names(y.strip()) if n_opts==1 else y.strip()) for y in cut(x)] for x in f[4:4+n_opts]]
                     if n_opts==1:t['o']=opts[0]
                     else:
                         if len({len(x) for x in opts})>1:no(f'разное число вариантов: {s}')
@@ -97,7 +98,7 @@ def parse(text,books):
                 elif k=='q':
                     if len(f) not in(8,10):no(f'{len(f)} полей в задании: {s}')
                     t['q']=names(f[0]);n_opts=len(f)-7
-                    t['o']=[names(y.strip()) for y in f[1].split(';')] if n_opts==1 else {n:[y.strip() for y in x.split(';')] for n,x in zip(LANGS,f[1:4])}
+                    t['o']=[names(y.strip()) for y in cut(f[1])] if n_opts==1 else {n:[y.strip() for y in cut(x)] for n,x in zip(LANGS,f[1:4])}
                     rest=f[1+n_opts:]
                 else:
                     if len(f)<8:no(f'{len(f)} полей в сборке: {s}')
@@ -152,7 +153,7 @@ def show(l):
         end=[t['tr'][n] for n in langs]+[t['why'][n] for n in langs]
         if 'build' in t:r.append('b '+' | '.join([back(' / '.join(t['build'])),t['end']]+end+[back(a) for a in t.get('alt',[])]))
         else:
-            o=t['o'];opts=[back('; '.join(o))] if isinstance(o,list) else ['; '.join(o[n]) for n in langs]
+            o=t['o'];join=lambda o:'; '.join(x.replace(';','\\;') for x in o);opts=[back(join(o))] if isinstance(o,list) else [join(o[n]) for n in langs]
             r.append(('u ' if 'ask' in t else 'q ')+' | '.join([t['ask'][n] for n in langs if 'ask' in t]+[back(t['q'])]+opts+end))
     return '\n'.join(r)
 def size(parts):return sum(len(p) if isinstance(p,str) else len(p.get('head','')) or sum(len(c) for r in p.get('table',p.get('mistakes',[])) for c in r) for p in parts)
