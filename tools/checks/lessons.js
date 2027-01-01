@@ -1,5 +1,5 @@
 // Каждый урок каждого изучаемого языка на каждом родном: сначала все ответы неверные, потом все верные. Итог 0 из всех, потом повтор без ошибок.
-// В конце каждый другой верный порядок слов (alt). Третьим словом можно назвать пары через запятую, так её зовут answers1 и answers2 для учебников
+// В конце каждый другой верный порядок слов (alt). Третьим словом можно назвать пары через запятую, так её зовёт bookanswers для учебников
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();
 await Promise.all((process.argv[3]||'en ru,en uz,en tr,tr ru,tr uz,tr en,ru uz,ru en,ru tr,uz ru,uz en,uz tr').split(',').map(async pair=>{const [g,n]=pair.split(' ');const p=await b.newPage({viewport:{width:360,height:740}});p.on('pageerror',e=>console.log('ERR',n,e.message));
 await p.addInitScript(()=>{const s=setTimeout;window.setTimeout=(f,t,...a)=>s(f,t===1100?0:t,...a)}); // не ждать секунду после верного ответа

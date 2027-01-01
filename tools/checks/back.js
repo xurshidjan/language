@@ -29,7 +29,9 @@ const tree=test=>[
     {name:'Мини-игры',tap:btn('Мини-игры'),kids:['Найди пару','Собери слово','Верно или нет','Вставь слово','Память'].map(game)},
     ...test?[{name:'Слова с ошибками',tap:btn('Слова с ошибками')}]:[]]},
   ...test?[{name:'Уроки',tap:U,kids:[
-    {name:'Грамматика',tap:btn('Грамматика'),wait:'.lesson',kids:[{name:'Урок 40',tap:nth('.lesson',39),wait:'.start',kids:[{name:'Урок 40',tap:'.start',wait:'.task'}]}]},
+    {name:'Грамматика',tap:btn('Грамматика'),kids:[
+      {name:'Грамматика Debira',tap:btn('Debira'),wait:'.lesson',kids:[{name:'Урок 40',tap:nth('.lesson',39),wait:'.start',kids:[{name:'Урок 40',tap:'.start',wait:'.task'}]}]},
+      ...[['Alhamami',5,'Урок 6.1'],['Goold Brown',1,'Урок 12']].map(([book,part,name])=>({name:'Грамматика '+book,tap:btn(book),wait:'.fold',first:async p=>{await nth('.fold',part)(p);await p.waitForTimeout(500)},kids:[{name,tap:nth('.lesson:visible',0),wait:'.start',kids:[{name,tap:'.start',wait:'.task'}]}]}))]},
     {name:'Разговорник',tap:btn('Разговорник'),wait:'.fold',first:async p=>{for(const i of [6,2]){await nth('.fold',i)(p);await p.waitForTimeout(500)}},kids:[{name:'Аптека',tap:btn('Аптека'),wait:'.rows'},{name:'Избранное',tap:btn('Избранное'),wait:'.hint'}]}]},
   {name:'Проверка озвучки',tap:btn('Проверка озвучки'),wait:'.pick',kids:[{name:'Китайский',tap:btn('Китайский'),wait:'.rows'}]}]:[]];
 for(const [u,w,h,z] of [['test/',360,740,100],['test/',320,568,140],['',360,740,100]]){
@@ -80,10 +82,10 @@ T['маленький экран: пауза после ответа и длин
         if(g.height<innerHeight-top&&(g.top<top-1||g.bottom>innerHeight+1))bad.push('верный ответ закрыт '+x[1]);for(const q of all){text.selectNodeContents(q);if([...text.getClientRects()].some(q=>q.right>c.left+1&&q.bottom>c.top+1&&q.top<c.bottom-1))bad.push('ответ под круглой кнопкой '+q.textContent)}
         await 0;await 0;await new Promise(r=>setTimeout(r,0));app.querySelector('.info').click();if(wide())bad.push('подробности шире экрана '+x[0]);stopAll()}}
     return bad});if(r.length)err(r.length+': '+r.slice(0,3).join('; '))};
-O['медленная сеть']={routes:[['**/data/{grammar/*,phrases*,audio-fixed,zh}.json',slow(1200)]]};
-T['медленная сеть']=async(p,err)=>{for(const [path,name] of [[[U,btn('Грамматика')],'Грамматика'],[[U,btn('Разговорник')],'Разговорник'],[[btn('Проверка озвучки')],'Проверка озвучки']]){
+O['медленная сеть']={routes:[['**/data/{grammar/*,syntax,brown,phrases*,audio-fixed,zh}.json',slow(1200)]]};
+T['медленная сеть']=async(p,err)=>{for(const [path,name] of [[[U,btn('Грамматика'),btn('Debira')],'Грамматика Debira'],[[U,btn('Грамматика'),btn('Alhamami')],'Грамматика Alhamami'],[[U,btn('Разговорник')],'Разговорник'],[[btn('Проверка озвучки')],'Проверка озвучки']]){
   await p.go(...path);if(await p.title_()!==name)err(name+': при загрузке нет названия');await p.go(W);const html=await p.html();await p.waitForTimeout(1400);if(await p.html()!==html)err(name+': загрузилась поверх «Слов»')}
-  await p.evaluate(()=>{for(const k in grammarRaw)delete grammarRaw[k]});await p.go(U,btn('Грамматика'),'#gear');await p.waitForTimeout(1400);if(!await p.locator('#panel').isVisible())err('настройки закрылись, когда загрузилась грамматика');await p.back();if(!await p.locator('.lesson').first().isVisible())err('после настроек нет уроков');
+  await p.evaluate(()=>{for(const k in grammarRaw)delete grammarRaw[k]});await p.go(U,btn('Грамматика'),btn('Debira'),'#gear');await p.waitForTimeout(1400);if(!await p.locator('#panel').isVisible())err('настройки закрылись, когда загрузилась грамматика');await p.back();if(!await p.locator('.lesson').first().isVisible())err('после настроек нет уроков');
   const pick=async()=>{await p.home();await p.locator('.languages .pick').nth(1).tap();await p.tap('dialog .pick:has-text("中文")')};
   await p.evaluate(()=>{chinese={}});await pick();await p.go(W);await p.waitForTimeout(1400);if(await p.title_()!=='Слова'||await p.evaluate(()=>target)!=='en')err('китайский загрузился и увёл со «Слов»');
   await p.evaluate(()=>{chinese={}});await pick();await p.tap('#gear');await p.waitForTimeout(1400);if(await p.title_()!=='Настройки')err('настройки закрылись, когда загрузился китайский');await p.back();if(await p.evaluate(()=>target)!=='zh'||await p.title_())err('китайский не выбран')};
