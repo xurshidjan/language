@@ -8,9 +8,9 @@
 // Общие тексты на изучаемом языке (sample, examples, tasks) содержат подстановки: {city}, {boy}. Ученик видит города и имена своей страны,
 // переводы и объяснения на его языке пишутся сразу с ними. LOCAL[изучаемый][родной], имена пишутся так, как в изучаемом языке.
 const LOCAL={en:{
-  ru:{city:'Moscow',city2:'Kazan',country:'Russia',boy:'Anton',girl:'Anna',girl2:'Maria',man:'Ivan',dog:'Sharik'},
-  uz:{city:'Tashkent',city2:'Samarkand',country:'Uzbekistan',boy:'Aziz',girl:'Laylo',girl2:'Nodira',man:'Ali',dog:'Olapar'},
-  tr:{city:'Istanbul',city2:'Ankara',country:'Turkey',boy:'Emre',girl:'Ayşe',girl2:'Zeynep',man:'Ali',dog:'Karabaş'}
+  ru:{city:'Moscow',city2:'Kazan',country:'Russia',boy:'Anton',girl:'Anna',girl2:'Maria',man:'Ivan',dog:'Sharik',nation:'Russian'},
+  uz:{city:'Tashkent',city2:'Samarkand',country:'Uzbekistan',boy:'Aziz',girl:'Laylo',girl2:'Nodira',man:'Ali',dog:'Olapar',nation:'Uzbek'},
+  tr:{city:'Istanbul',city2:'Ankara',country:'Turkey',boy:'Emre',girl:'Ayşe',girl2:'Zeynep',man:'Ali',dog:'Karabaş',nation:'Turkish'}
 },tr:{
   ru:{city:'Moskova',cityda:'Moskova’da',cityya:'Moskova’ya',citydan:'Moskova’dan',girlin:'Anna’nın',boyin:'Anton’un',city2:'Kazan',country:'Rusya',boy:'Anton',girl:'Anna',girl2:'Mariya',man:'İvan',dog:'Şarik'},
   uz:{city:'Taşkent',cityda:'Taşkent’te',cityya:'Taşkent’e',citydan:'Taşkent’ten',girlin:'Laylo’nun',boyin:'Aziz’in',city2:'Semerkant',country:'Özbekistan',boy:'Aziz',girl:'Laylo',girl2:'Nodira',man:'Ali',dog:'Olapar'},

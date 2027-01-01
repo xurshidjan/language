@@ -24,13 +24,13 @@ u вопрос uz | ru | tr | фраза | варианты uz | вариант�
 b слова / по / порядку | . | перевод uz | ru | tr | почему uz | ru | tr | другой верный порядок | ещё один
 
 «=» вместо текста оставляет прежний на этом языке: пример, задание и ошибка находятся по английской фразе.
-Имена и города в английском тексте пишутся узбекские (Ali, Aziz, Laylo, Nodira, Tashkent, Samarkand, Uzbekistan, Olapar):
+Имена и города в английском тексте пишутся узбекские (Ali, Aziz, Laylo, Nodira, Tashkent, Samarkand, Uzbekistan, Uzbek, Olapar):
 они станут подстановками {man}, {boy}… и ученик увидит имена своей страны. В тексте на родном языке имена сразу местные.
 """
 import json,re,sys
 LANGS=('uz','ru','tr')
 FILES={'syn-':'data/syntax.json','gb-':'data/brown.json'}
-NAMES={'Ali':'man','Aziz':'boy','Laylo':'girl','Nodira':'girl2','Tashkent':'city','Samarkand':'city2','Uzbekistan':'country','Olapar':'dog'}
+NAMES={'Ali':'man','Aziz':'boy','Laylo':'girl','Nodira':'girl2','Tashkent':'city','Samarkand':'city2','Uzbekistan':'country','Olapar':'dog','Uzbek':'nation'}
 BACK={'{%s}'%v:k for k,v in NAMES.items()}
 # подписи частей предложения в объяснении выделяются сами; турецкое O это ещё и «он», его размечать вручную
 LABEL=r'OBJ|S|NP|VP|PP|AdjP|AdvP|Adj|Adv|Det|Aux|Conj|Neg|Pro|TP|CP|N′|V′|T′|S[VO][VOAC]*|V[SO][SO]|V|N|P|T|C|O|A'
