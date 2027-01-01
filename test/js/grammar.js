@@ -78,10 +78,10 @@ function rich(parent,text){
   }
   return parent;
 }
-// Грамматика по учебникам, только английский. Ключ книги это имя файла data/<ключ>.json, id её уроков начинаются с id. langs: родные языки, на которых готовы все уроки.
+// Грамматика по учебникам. target: изучаемый язык, без него английский. Ключ книги это имя файла data/<ключ>.json, id её уроков начинаются с id. langs: родные языки, на которых готовы все уроки.
 // parts: части книги, на экране они сворачиваются; у урока part это номер части, level это глава внутри части ({родной:название}), no это номер урока в книге, если он не по порядку.
 // count: сколько уроков, менять вместе с файлом. Уроки пишет и меняет tools/books.py. Подпись об источнике не убирать: у Alhamami лицензия CC BY 4.0 требует автора, ссылки и слова об изменениях,
-// книга Goold Brown 1851 года в общественном достоянии
+// книги Goold Brown 1851 года и Forbes 1916 года (умер в 1929) в общественном достоянии
 const BOOKS={
   syntax:{id:'syn-',langs:'uz ru tr',icon:'graduation-cap',count:75,
     name:{uz:'Alhamami grammatikasi',ru:'Грамматика Alhamami',tr:'Alhamami Dil Bilgisi'},
@@ -105,11 +105,20 @@ const BOOKS={
     source:{
       uz:link=>['Manba. Goold Brown, ',link('The Grammar of English Grammars','https://archive.org/details/grammarofenglish00browrich'),', 1851. Kitobning mualliflik huquqi muddati tugagan, undan hamma foydalanishi mumkin. Matn o‘zbekcha qayta hikoya qilindi, qisqartirildi, soddalashtirildi va bugungi ingliz tiliga moslandi. Misol va mashqlar Debira’niki.'],
       ru:link=>['Источник. Goold Brown, ',link('The Grammar of English Grammars','https://archive.org/details/grammarofenglish00browrich'),', 1851. Срок авторских прав на книгу истёк, ею может пользоваться каждый. Текст пересказан по-русски, сокращён, упрощён и приведён к современному английскому. Примеры и упражнения составила Debira.'],
-      tr:link=>['Kaynak. Goold Brown, ',link('The Grammar of English Grammars','https://archive.org/details/grammarofenglish00browrich'),', 1851. Kitabın telif süresi dolmuştur, onu herkes kullanabilir. Metin Türkçe olarak yeniden anlatıldı, kısaltıldı, sadeleştirildi ve bugünkü İngilizceye uyarlandı. Örnekler ve alıştırmalar Debira’nındır.']}}
+      tr:link=>['Kaynak. Goold Brown, ',link('The Grammar of English Grammars','https://archive.org/details/grammarofenglish00browrich'),', 1851. Kitabın telif süresi dolmuştur, onu herkes kullanabilir. Metin Türkçe olarak yeniden anlatıldı, kısaltıldı, sadeleştirildi ve bugünkü İngilizceye uyarlandı. Örnekler ve alıştırmalar Debira’nındır.']}},
+  forbes:{id:'fb-',langs:'uz en tr',target:'ru',icon:'library',count:18,
+    name:{uz:'Forbes grammatikasi',en:'Forbes Grammar',tr:'Forbes Dil Bilgisi'},
+    icons:['spell-check'],
+    parts:{uz:['1-qism. Harf va tovushlar'],en:['Part 1. Letters and sounds'],tr:['1. Kısım. Harfler ve sesler']},
+    source:{
+      uz:link=>['Manba. Nevill Forbes, ',link('Russian Grammar','https://archive.org/details/russiangrammar00forbgoog'),', 1916. Kitobning mualliflik huquqi muddati tugagan, undan hamma foydalanishi mumkin. Mavzular tartibi kitobdagidek. Matn o‘zbekcha yangidan yozildi va bugungi rus tiliga moslandi. Misol va mashqlar Debira’niki.'],
+      en:link=>['Source. Nevill Forbes, ',link('Russian Grammar','https://archive.org/details/russiangrammar00forbgoog'),', 1916. The copyright has expired and anyone may use the book. The order of topics follows the book. The text is newly written in simple English and matches modern Russian. The examples and exercises are by Debira.'],
+      tr:link=>['Kaynak. Nevill Forbes, ',link('Russian Grammar','https://archive.org/details/russiangrammar00forbgoog'),', 1916. Kitabın telif süresi dolmuştur, onu herkes kullanabilir. Konuların sırası kitaptaki gibidir. Metin Türkçe olarak yeniden yazıldı ve bugünkü Rusçaya uyarlandı. Örnekler ve alıştırmalar Debira’nındır.']}}
 };
 const chaptersAmount={ru:'Глав',en:'Chapters',uz:'Boblar',tr:'Bölüm'},lessonsAmount={ru:'Уроков',en:'Lessons',uz:'Darslar',tr:'Ders'};
 const partLine=(chapters,lessons)=>(chapters?amount(chaptersAmount,chapters)+' · ':'')+amount(lessonsAmount,lessons);
-const bookKeys=()=>target==='en'?Object.keys(BOOKS).filter(k=>BOOKS[k].langs.split(' ').includes(native)):[];
+const bookTarget=k=>BOOKS[k].target||'en';
+const bookKeys=()=>Object.keys(BOOKS).filter(k=>bookTarget(k)===target&&BOOKS[k].langs.split(' ').includes(native));
 function bookButton(key){
   const {name,icon,count}=BOOKS[key],b=lineButton(name[native],icon,amount(themesAmount,count));
   b.onclick=()=>sourceScreen(key);return b;
