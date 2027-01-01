@@ -36,21 +36,25 @@ def unmarked(s,n,lang):
             if re.fullmatch(r'[a-zçğıöşü’]+',w.lower().replace('i̇','i')) and (n=='ru' or w.lower() in TURKISH or n=='en' and w.lower() in('bu','kim','sen','biz','siz','o') or re.search('[çğışöü]',w.lower())):return w
         elif lang=='uz':
             if n=='ru' and re.search('[a-z]',w.lower()) or n!='ru' and '‘' in w or n=='en' and w.lower() in UZBEK or n=='tr' and w.lower() in UZBEK-{'ona','sen','biz','kim','bu','men','kel'}:return w
-        elif w not in('i','s') and not(n=='uz' and w in('his','it') or n=='tr' and w=='at' and s.endswith(' at.')) and re.fullmatch(r'[a-z]+(?:[’‘][a-z]+)*',w.lower()) and (n=='ru' or w.lower() in ENGLISH):return w
+        elif w not in('i','s') and not(n=='uz' and w in('his','it','His','It') or n=='tr' and w=='at' and s.endswith(' at.')) and re.fullmatch(r'[a-z]+(?:[’‘][a-z]+)*',w.lower()) and (n=='ru' or w.lower() in ENGLISH):return w
 def plain_parts(l,n):
     yield l['title'][n]
     for p in l['rule'][n]:
         if isinstance(p,str):yield p
+        elif 'tree' in p:continue
         elif 'head' in p:yield p['head']
         else:
             for r in p.get('table') or p['mistakes']:yield r[-1]
-    for t in l['tasks']:yield t['why'][n]
-for f in sorted(glob.glob('data/grammar/*.json')):
-    lang=f.split('/')[-1][:-5];LOCAL=LOCALS[lang];own=set(LOCAL);ids=set()
+    for t in l['tasks']:
+        yield t['why'][n]
+        if 'ask' in t:yield t['ask'][n]
+for f in sorted(glob.glob('data/grammar/*.json'))+['data/syntax.json']:
+    syntax=f=='data/syntax.json'   # учебник Alhamami: один родной язык, имена стоят сразу
+    lang='en' if syntax else f.split('/')[-1][:-5];LOCAL={'uz':LOCALS['en']['uz']} if syntax else LOCALS[lang];own=set(LOCAL);ids=set()
     for l in json.load(open(f,encoding='utf-8')):
         i=l['id']
         def no(x):bad.append(f'{i}: {x}')
-        if i in ids:no('id повторяется')
+        if i in ids or i.startswith('syn-')!=syntax:no('id повторяется или не от той книги')
         ids.add(i)
         for k in set(re.findall(r'\{(\w+)\}',json.dumps(l,ensure_ascii=False))):
             if any(k not in v for v in LOCAL.values()):no(f'нет такой подстановки в LOCAL: {{{k}}}')
@@ -59,7 +63,7 @@ for f in sorted(glob.glob('data/grammar/*.json')):
         if len({tuple(isinstance(p,str) for p in r) for r in l['rule'].values()})>1:print(i,'разное число абзацев или таблиц у родных языков (это не всегда ошибка)')
         for n,parts in l['rule'].items():
             for p in parts:
-                texts=[p] if isinstance(p,str) else [p['head']] if set(p)=={'head'} else [c for r in p['table'] for c in r] if set(p)=={'table'} else [y for _,y,_ in p['mistakes']] if set(p)=={'mistakes'} else no(f'непонятная часть правила: {p}') or []
+                texts=[p] if isinstance(p,str) else [p['head']] if set(p)=={'head'} else [] if set(p)=={'tree'} and p['tree'].count('[')==p['tree'].count(']')>1 else [c for r in p['table'] for c in r] if set(p)=={'table'} else [y for _,y,_ in p['mistakes']] if set(p)=={'mistakes'} else no(f'непонятная часть правила: {p}') or []
                 for x in texts:
                     if any(len(re.findall(k,x))%2 for k in(r'\*\*',r'(?<!\*)\*(?!\*)','_')):no(f'непарные знаки ({n}): {x}')
                 for a,_ in p.get('table',[]) if isinstance(p,dict) else []:
@@ -76,7 +80,8 @@ for f in sorted(glob.glob('data/grammar/*.json')):
                 if re.search(r'(?<!\d):|:(?!\d)',x):no(f'двоеточие, маленький ученик его не поймёт ({n}): {x}')
                 if w:no(f'слово изучаемого языка без разметки ({n}): «{w}» в «{x}»')
             for w in foreign([l['title'][n],l['rule'][n],[e[n] for e in l['examples']],[[t['tr'][n],t['why'][n]] for t in l['tasks']]],n):no(f'не из местности ученика ({n}): {w}')
-        for s in[l['sample']]+[e[lang] for e in l['examples']]+[t.get('q') or ' '.join(t['build']) for t in l['tasks']]+[o for t in l['tasks'] for o in t.get('o',[])]:local(s,no)
+        if not syntax:
+         for s in[l['sample']]+[e[lang] for e in l['examples']]+[t.get('q') or ' '.join(t['build']) for t in l['tasks']]+[o for t in l['tasks'] for o in t.get('o',[])]:local(s,no)
         seen=set()
         for t in l['tasks']:
             n=t.get('q') or ' '.join(t['build'])
@@ -84,13 +89,14 @@ for f in sorted(glob.glob('data/grammar/*.json')):
             seen.add(n)
             if set(t['tr'])!=own or set(t['why'])!=own:no(f'нет перевода или объяснения: {n}')
             if 'q' in t:
-                if t['q'].count('___')!=1:no(f'пропуск: {n}')
+                if t['q'].count('___')!=1 and not('ask' in t and '___' not in t['q']):no(f'пропуск: {n}')
                 if len(set(t['o']))!=len(t['o']) or len(t['o'])<2:no(f'варианты: {n}')
             elif t['end'] not in list('.?!') or len(t['build'])<3:no(f'сборка: {n}')
             for a in t.get('alt',[]):   # другой верный порядок тех же слов
                 if sorted(a.split())!=sorted(n.split()) or a in(n,' '.join(n.split()[::-1])) or t['alt'].count(a)>1:no(f'другой порядок слов: {a}')
         print(i,'заданий',len(l['tasks']),'примеров',len(l['examples']))
 lessons=','.join(f'{g}:{len(json.load(open(f"data/grammar/{g}.json",encoding="utf-8")))}' for g in('en','ru','tr','uz'))
+if f"SYNTAX_COUNT={len(json.load(open('data/syntax.json',encoding='utf-8')))}," not in js:bad.append('SYNTAX_COUNT в js/grammar.js')
 if f'const LESSON_COUNT={{{lessons}}};' not in js:bad.append(f'LESSON_COUNT в js/grammar.js, должно быть {lessons}')
 groups=json.load(open('data/phrases.json',encoding='utf-8'));th=[t for g in groups for t in g['themes']];phrases_zh=json.load(open('data/phrases-zh.json',encoding='utf-8'))
 code,icons=[open(f'js/{x}.js',encoding='utf-8').read() for x in('phrases','icons')]

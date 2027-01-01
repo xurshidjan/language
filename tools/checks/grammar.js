@@ -17,7 +17,7 @@ console.log('уроков для пар:',await p.evaluate(async()=>{const r=[];
 const fit=async([w,h,z,g])=>{const p=await mk(w,h);console.log(w,z,g,await p.evaluate(async([z,g])=>{settings.scale=z;applyTheme();const bad=new Set(),d=document.documentElement;
 const range=document.createRange(),rows=(y,m)=>{range.setStart(y,m.index);range.setEnd(y,m.index+m[0].length);return new Set([...range.getClientRects()].map(r=>r.top)).size}; // один Range на всё: тысячи новых замедляют страницу
 const torn=(e,where)=>{const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);let y;while(y=w.nextNode())for(const m of y.data.matchAll(/[\p{L}’‘]+/gu))if(rows(y,m)>1)bad.add('слово разорвано '+m[0]+' '+where)};
-target=g;for(const n in LOCAL[g]){native=n;await grammarScreen();if(d.scrollWidth>d.clientWidth)bad.add('список '+g+n);for(const x of grammarBook[g]){lessonScreen(x);if(d.scrollWidth>d.clientWidth)bad.add(x.id+n);
+const syn=g==='syntax';target=syn?'en':g;for(const n in syn?{uz:1}:LOCAL[g]){native=n;await(syn?syntaxScreen:grammarScreen)();for(const a of document.querySelectorAll('.source a'))if(!/doi.org|creativecommons/.test(a.href))bad.add('ссылка '+a.href);if(syn&&document.querySelectorAll('.source a').length!==2)bad.add('нет подписи автора');if(d.scrollWidth>d.clientWidth)bad.add('список '+g+n);for(const x of grammarBook[g]){lessonScreen(x);for(const t of document.querySelectorAll('.tree'))if(t.scrollWidth>t.clientWidth)bad.add('дерево шире '+x.id);if(d.scrollWidth>d.clientWidth)bad.add(x.id+n);
 torn(app,x.id+n); // слова в правиле и примерах целые
 
 for(const t of x.tasks){practice({...x,tasks:[t]});if(d.scrollWidth>d.clientWidth)bad.add('шире '+(t.q||t.build)+n);const btn=[...document.querySelectorAll('.bricks button,.choices button')].map(b=>b.getBoundingClientRect().bottom),nv=innerHeight;if(Math.max(...btn)>nv)bad.add('ниже экрана '+n+(t.q||t.build.join(' ')));
@@ -26,5 +26,14 @@ if(t.q)[...document.querySelectorAll('.choices button')].find(b=>b.textContent!=
 torn(document.querySelector('.claim'),x.id+n);if(d.scrollHeight>d.clientHeight+1)bad.add('прокрутка после ошибки '+n)}}}
 return bad.size?'\nERR '+[...bad].slice(0,8).join('; '):'всё помещается'},[z,g]));await p.close()};
 const plain=async()=>{const p=await mk(360,740,'');console.log('обычная, есть «Уроки»:',await p.locator('button:has-text("Уроки")').count())};
-const jobs=[[360,740,100],[320,568,100],[390,844,140]].flatMap(s=>['en','ru','uz','tr'].map(g=>[...s,g])),worker=async()=>{while(jobs.length)await fit(jobs.shift())};
-await Promise.all([flow(),plain(),worker(),worker(),worker()]);await b.close()})()
+// учебник Alhamami виден только узбеку, который учит английский; у него свои номера уроков, свой список по «Назад» и свой следующий урок
+const syntax=async()=>{const p=await mk(360,740),is=(ok,t)=>{if(!ok)console.log('ERR Alhamami:',t)};
+const seen=await p.evaluate(()=>{const r=[];for(const g in langs)for(const n in langs)if(g!==n&&n!=='zh'){target=g;native=n;if(hasSyntax())r.push(n+g)}native='uz';target='en';menu();return r.join()});is(seen==='uzen','виден для '+seen);
+await p.click('button:has-text("Darslar")');is(await p.locator('main button').count()===3,'не три кнопки');await p.screenshot({path:o+'/S0.png'});
+await p.click('button:has-text("Alhamami")');await p.waitForSelector('.source');await p.screenshot({path:o+'/S1.png',fullPage:true});
+await p.locator('.lesson').nth(10).click();is((await p.textContent('#back')).includes('11-dars'),'номер урока');await p.screenshot({path:o+'/S2.png',fullPage:true});
+await p.evaluate(()=>{grammarDone['syn-tree']=[8,8]});await p.click('.after');is((await p.textContent('#back')).includes('12-dars'),'следующий урок');await p.screenshot({path:o+'/S3.png',fullPage:true});
+await p.evaluate(()=>{const x=grammarBook.syntax[11];practice({...x,tasks:[x.tasks[3]]})});await p.screenshot({path:o+'/S4.png'});await p.locator('.choices button',{hasText:/^menda$/}).click();await p.waitForSelector('.why');await p.screenshot({path:o+'/S5.png'});
+await p.waitForTimeout(500);await p.click('#back');await p.waitForTimeout(500);await p.click('#back');is(await p.locator('.source').count()===1,'«Назад» ведёт не в список');await p.evaluate(()=>{native='ru';lessonsScreen()});is(await p.locator('button:has-text("Alhamami")').count()===0,'виден русскому');console.log('Alhamami пройден')};
+const jobs=[[360,740,100],[320,568,100],[390,844,140]].flatMap(s=>['en','ru','uz','tr','syntax'].map(g=>[...s,g])),worker=async()=>{while(jobs.length)await fit(jobs.shift())};
+await Promise.all([flow(),plain(),syntax(),worker(),worker(),worker()]);await b.close()})()

@@ -39,3 +39,8 @@
 - **A2:** -di, vardı; elma suyu; üşüdüm, beğendim, ağrıyor; -ecek; -ir, -er; her zaman, bazen, sadece; Türkçe, bence, bana göre, böyle; istemek; yardım etmek, hasta olmak; -ebilmek; lazım; -meli, zorunda; ile, için, gibi, kadar, hakkında; şekerli, şekersiz; üstünde, altında, yanında, etrafında; benimki; daha, en, beşten fazla, aynı; gidelim; время; birinci, даты; ve, ama, çünkü; hiç kimse, biri, herkes, başka, bazı, birkaç.
 - **B1:** -miş; -iyordu, -irdi; -se; gelen adam; gelip, koşarak, koşa koşa, yemeden; -ince, -diğinde; gelene kadar, gelse de, o kadar… ki; iki saattir; -mek, -me; kendim, birbirimiz; yıkandım; belki, herhâlde, sanırım; hem… hem, ya… ya, ne… ne; ikişer, ikimiz, on kadar; dostluk, güzellik; kedicik, anneciğim; bembeyaz, yavaş yavaş.
 - **B2:** okuduğum kitap, -diği için; пассив; -dir, -tir; temizlemek, hastalanmak; -diğini söyledi; diye; gitmişti; uyuyormuş; gidecektim, gitmeliydim; bilseydim, keşke; benziyor, sanki; bile, zaten, acaba; kim gelirse gelsin; okudukça; yüzünden, sayesinde, rağmen.
+
+## Alhamami grammatikasi (узбекский → английский, только тест)
+Учебник: Alhamami, M. (2026). Foundations of Syntax: For EFL University Students (1st ed., Version 1). Zenodo. https://doi.org/10.5281/zenodo.22863856. CC BY 4.0, коммерческое использование разрешено с указанием автора, лицензии и изменений.
+30 уроков, по 2 на каждую из 15 глав, в каждом правило, 3 частые ошибки, 6 примеров и 8 заданий. Объяснения пересказаны простым узбекским, примеры и задания свои. Имена стоят сразу, без подстановок.
+Если добавлять другой родной язык: его тексты в `title`, `rule`, `examples`, `tasks`, условие `hasSyntax`, подпись об источнике на этом языке, имена через `LOCAL`, проверка в `tools/checks/data.py`.
