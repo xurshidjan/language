@@ -2,6 +2,7 @@
 import glob,json,re
 bad=[]
 js=open('js/grammar.js',encoding='utf-8').read();block=js[js.index('const LOCAL={'):js.index('const localize')]
+BOOKS={k:(i,n) for k,i,n in re.findall(r"^  (\w+):\{id:'([\w-]+)',.*?count:(\d+)",js,re.M)}  # учебники других авторов
 LOCALS={g:{n:dict(re.findall(r"(\w+):'([^']+)'",v)) for n,v in re.findall(r'^  (\w\w):\{(.*?)\}',b,re.M)} for g,b in re.findall(r'(\w\w):\{\n(.*?)\n\}',block,re.S)}
 LOCAL={}  # имена и места изучаемого языка, файл которого проверяется
 MONTHS='Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık'.split()   # в дате по-турецки с большой буквы
@@ -48,13 +49,13 @@ def plain_parts(l,n):
     for t in l['tasks']:
         yield t['why'][n]
         if 'ask' in t:yield t['ask'][n]
-for f in sorted(glob.glob('data/grammar/*.json'))+['data/syntax.json']:
-    syntax=f=='data/syntax.json'   # учебник Alhamami: один родной язык, имена стоят сразу
+for f in sorted(glob.glob('data/grammar/*.json'))+[f'data/{k}.json' for k in BOOKS]:
+    key=f.split('/')[-1][:-5];syntax=key in BOOKS   # учебник другого автора: один родной язык, имена стоят сразу
     lang='en' if syntax else f.split('/')[-1][:-5];LOCAL={'uz':LOCALS['en']['uz']} if syntax else LOCALS[lang];own=set(LOCAL);ids=set()
     for l in json.load(open(f,encoding='utf-8')):
         i=l['id']
         def no(x):bad.append(f'{i}: {x}')
-        if i in ids or i.startswith('syn-')!=syntax:no('id повторяется или не от той книги')
+        if i in ids or [k for k,(start,_) in BOOKS.items() if i.startswith(start)]!=[key]*syntax:no('id повторяется или не от той книги')
         ids.add(i)
         for k in set(re.findall(r'\{(\w+)\}',json.dumps(l,ensure_ascii=False))):
             if any(k not in v for v in LOCAL.values()):no(f'нет такой подстановки в LOCAL: {{{k}}}')
@@ -96,7 +97,8 @@ for f in sorted(glob.glob('data/grammar/*.json'))+['data/syntax.json']:
                 if sorted(a.split())!=sorted(n.split()) or a in(n,' '.join(n.split()[::-1])) or t['alt'].count(a)>1:no(f'другой порядок слов: {a}')
         print(i,'заданий',len(l['tasks']),'примеров',len(l['examples']))
 lessons=','.join(f'{g}:{len(json.load(open(f"data/grammar/{g}.json",encoding="utf-8")))}' for g in('en','ru','tr','uz'))
-if f"SYNTAX_COUNT={len(json.load(open('data/syntax.json',encoding='utf-8')))}," not in js:bad.append('SYNTAX_COUNT в js/grammar.js')
+for k,(_,n) in BOOKS.items():
+    if len(json.load(open(f'data/{k}.json',encoding='utf-8')))!=int(n):bad.append(f'count книги {k} в js/grammar.js')
 if f'const LESSON_COUNT={{{lessons}}};' not in js:bad.append(f'LESSON_COUNT в js/grammar.js, должно быть {lessons}')
 groups=json.load(open('data/phrases.json',encoding='utf-8'));th=[t for g in groups for t in g['themes']];phrases_zh=json.load(open('data/phrases-zh.json',encoding='utf-8'))
 code,icons=[open(f'js/{x}.js',encoding='utf-8').read() for x in('phrases','icons')]

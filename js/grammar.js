@@ -3,7 +3,7 @@
 // rule[родной]: строки, {head:подзаголовок}, {table:[[изучаемый,родной]]} и {mistakes:[[неверно,верно,почему]]}. Разметка текста описана у rich().
 // tasks: {q:'… ___ …',o:[верный,неверный,…],tr,why} выбрать слово, {build:[слова по порядку],end,tr,why,alt?:['другой верный порядок']} собрать предложение.
 // {tree:'[S [NP Ali] [VP sleeps]]'} рисует дерево предложения. У задания с ask:{родной} вместо «Выберите нужное слово» свой вопрос о фразе q, пропуска в ней может не быть.
-// Вторая книга: data/syntax.json по учебнику Alhamami, пока только английский для узбекского, id уроков начинаются с syn-
+// Уроки по учебникам других авторов: BOOKS ниже
 // id урока не менять: по нему хранится результат
 // Общие тексты на изучаемом языке (sample, examples, tasks) содержат подстановки: {city}, {boy}. Ученик видит города и имена своей страны,
 // переводы и объяснения на его языке пишутся сразу с ними. LOCAL[изучаемый][родной], имена пишутся так, как в изучаемом языке.
@@ -67,20 +67,26 @@ function rich(parent,text){
   }
   return parent;
 }
-// Учебник Alhamami: лицензия CC BY 4.0 требует назвать автора, дать ссылки и сказать, что текст изменён. Подпись не убирать
-const syntaxText='Alhamami grammatikasi',SYNTAX_COUNT=30,hasSyntax=()=>native==='uz'&&target==='en';
-function syntaxButton(){
-  const b=lineButton(syntaxText,'graduation-cap',amount(themesAmount,SYNTAX_COUNT));
-  b.onclick=syntaxScreen;return b;
+// Грамматика по учебникам, пока только английский для узбекского. Ключ книги это имя файла data/<ключ>.json, id её уроков начинаются с id.
+// count: сколько уроков, менять вместе с файлом. Подпись об источнике не убирать: у Alhamami лицензия CC BY 4.0 требует автора, ссылки и слова об изменениях,
+// книга Goold Brown 1851 года в общественном достоянии
+const BOOKS={
+  syntax:{id:'syn-',name:'Alhamami grammatikasi',icon:'graduation-cap',count:30,source:link=>['Manba. Munassir Alhamami, ',link('Foundations of Syntax','https://doi.org/10.5281/zenodo.22863856'),', 2026. Litsenziya ',link('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'),'. Matn o‘zbekchaga o‘girildi, qisqartirildi va soddalashtirildi. Misol va mashqlar Debira’niki. Muallif bu darslarni tekshirmagan.']},
+  brown:{id:'gb-',name:'Goold Brown grammatikasi',icon:'library',count:40,source:link=>['Manba. Goold Brown, ',link('The Grammar of English Grammars','https://archive.org/details/grammarofenglish00browrich'),', 1851. Kitobning mualliflik huquqi muddati tugagan, undan hamma foydalanishi mumkin. Matn o‘zbekchaga o‘girildi, qisqartirildi, soddalashtirildi va bugungi ingliz tiliga moslandi. Misol va mashqlar Debira’niki.']}
+};
+const bookKeys=()=>native==='uz'&&target==='en'?Object.keys(BOOKS):[];
+function bookButton(key){
+  const {name,icon,count}=BOOKS[key],b=lineButton(name,icon,amount(themesAmount,count));
+  b.onclick=()=>sourceScreen(key);return b;
 }
-const inSyntax=x=>x.id.startsWith('syn-');
-const listOf=x=>grammarBook[inSyntax(x)?'syntax':target];
-const listScreen=x=>inSyntax(x)?syntaxScreen:grammarScreen;
+const bookOf=x=>Object.keys(BOOKS).find(k=>x.id.startsWith(BOOKS[k].id));
+const listOf=x=>grammarBook[bookOf(x)||target];
+const listScreen=x=>{const key=bookOf(x);return key?()=>sourceScreen(key):grammarScreen};
 const grammarScreen=()=>bookScreen(target,`grammar/${target}.json`,grammarText[native],grammarScreen);
-async function syntaxScreen(){
-  if(!await bookScreen('syntax','syntax.json',syntaxText,syntaxScreen))return;
-  const p=el('p','','source'),link=(text,url)=>{const a=document.createElement('a');a.textContent=text;a.href=url;a.target='_blank';a.rel='noopener';return a};
-  p.append('Manba. Munassir Alhamami, ',link('Foundations of Syntax','https://doi.org/10.5281/zenodo.22863856'),', 2026. Litsenziya ',link('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'),'. Matn o‘zbekchaga o‘girildi, qisqartirildi va soddalashtirildi. Misol va mashqlar Debira’niki. Muallif bu darslarni tekshirmagan.');
+async function sourceScreen(key){
+  const {name,source}=BOOKS[key];
+  if(!await bookScreen(key,key+'.json',name,()=>sourceScreen(key)))return;
+  el('p','','source').append(...source((text,url)=>{const a=document.createElement('a');a.textContent=text;a.href=url;a.target='_blank';a.rel='noopener';return a}));
 }
 // список уроков книги; true, если он показан
 async function bookScreen(book,file,name,self){
