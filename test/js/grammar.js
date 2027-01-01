@@ -8,9 +8,9 @@
 // Общие тексты на изучаемом языке (sample, examples, tasks) содержат подстановки: {city}, {boy}. Ученик видит города и имена своей страны,
 // переводы и объяснения на его языке пишутся сразу с ними. LOCAL[изучаемый][родной], имена пишутся так, как в изучаемом языке.
 const LOCAL={en:{
-  ru:{city:'Moscow',city2:'Kazan',country:'Russia',boy:'Anton',girl:'Anna',girl2:'Maria',man:'Ivan',dog:'Sharik'},
-  uz:{city:'Tashkent',city2:'Samarkand',country:'Uzbekistan',boy:'Aziz',girl:'Laylo',girl2:'Nodira',man:'Ali',dog:'Olapar'},
-  tr:{city:'Istanbul',city2:'Ankara',country:'Turkey',boy:'Emre',girl:'Ayşe',girl2:'Zeynep',man:'Ali',dog:'Karabaş'}
+  ru:{city:'Moscow',city2:'Kazan',country:'Russia',boy:'Anton',girl:'Anna',girl2:'Maria',man:'Ivan',dog:'Sharik',nation:'Russian'},
+  uz:{city:'Tashkent',city2:'Samarkand',country:'Uzbekistan',boy:'Aziz',girl:'Laylo',girl2:'Nodira',man:'Ali',dog:'Olapar',nation:'Uzbek'},
+  tr:{city:'Istanbul',city2:'Ankara',country:'Turkey',boy:'Emre',girl:'Ayşe',girl2:'Zeynep',man:'Ali',dog:'Karabaş',nation:'Turkish'}
 },tr:{
   ru:{city:'Moskova',cityda:'Moskova’da',cityya:'Moskova’ya',citydan:'Moskova’dan',girlin:'Anna’nın',boyin:'Anton’un',city2:'Kazan',country:'Rusya',boy:'Anton',girl:'Anna',girl2:'Mariya',man:'İvan',dog:'Şarik'},
   uz:{city:'Taşkent',cityda:'Taşkent’te',cityya:'Taşkent’e',citydan:'Taşkent’ten',girlin:'Laylo’nun',boyin:'Aziz’in',city2:'Semerkant',country:'Özbekistan',boy:'Aziz',girl:'Laylo',girl2:'Nodira',man:'Ali',dog:'Olapar'},
@@ -78,32 +78,52 @@ function rich(parent,text){
   }
   return parent;
 }
-// Грамматика по учебникам, пока только английский для узбекского. Ключ книги это имя файла data/<ключ>.json, id её уроков начинаются с id.
-// parts: части книги, на экране они сворачиваются; у урока part это номер части, level это глава внутри части, no это номер урока в книге, если он не по порядку. count: сколько уроков, менять вместе с файлом. Подпись об источнике не убирать: у Alhamami лицензия CC BY 4.0 требует автора, ссылки и слова об изменениях,
+// Грамматика по учебникам, только английский. Ключ книги это имя файла data/<ключ>.json, id её уроков начинаются с id. langs: родные языки, на которых готовы все уроки.
+// parts: части книги, на экране они сворачиваются; у урока part это номер части, level это глава внутри части ({родной:название}), no это номер урока в книге, если он не по порядку.
+// count: сколько уроков, менять вместе с файлом. Уроки пишет и меняет tools/books.py. Подпись об источнике не убирать: у Alhamami лицензия CC BY 4.0 требует автора, ссылки и слова об изменениях,
 // книга Goold Brown 1851 года в общественном достоянии
 const BOOKS={
-  syntax:{id:'syn-',name:'Alhamami grammatikasi',icon:'graduation-cap',count:75,
-    parts:[['1-bob. Sintaksis nima','puzzle'],['2-bob. So‘z turkumlari','shapes'],['3-bob. Yordamchi so‘zlar','key-round'],['4-bob. Birikmalar','package'],['5-bob. Bir butun bo‘laklar','scissors'],['6-bob. Gap daraxti','sprout'],['7-bob. Shakl va vazifa','briefcase'],['8-bob. Fe’l va ishtirokchilar','users'],['9-bob. Otli birikma','book'],['10-bob. Gap turlari','circle-question-mark'],['11-bob. Gap ichida gap','handshake'],['12-bob. Zamonsiz va aniqlovchi gaplar','timer'],['13-bob. Xabarni joylash','megaphone'],['14-bob. Chuqurroq daraxt','brain'],['15-bob. Dunyo tillari va dalil','globe']],
-    line:(_,lessons)=>`Darslar: ${lessons}`,
-    source:link=>['Manba. Munassir Alhamami, ',link('Foundations of Syntax','https://doi.org/10.5281/zenodo.22863856'),', 2026. Litsenziya ',link('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'),'. Matn o‘zbekchaga o‘girildi, qisqartirildi va soddalashtirildi. Misol va mashqlar Debira’niki. Muallif bu darslarni tekshirmagan.']},
-  brown:{id:'gb-',name:'Goold Brown grammatikasi',icon:'library',count:114,
-    parts:[['Kirish','info'],['1-qism. Harf va imlo','spell-check'],['2-qism. So‘z turkumlari','shapes'],['3-qism. Gap tuzish','puzzle'],['4-qism. Belgi, ohang, she’r','quote'],['Ilovalar','layers']],
-    line:(chapters,lessons)=>`Boblar: ${chapters} · Darslar: ${lessons}`,
-    source:link=>['Manba. Goold Brown, ',link('The Grammar of English Grammars','https://archive.org/details/grammarofenglish00browrich'),', 1851. Kitobning mualliflik huquqi muddati tugagan, undan hamma foydalanishi mumkin. Matn o‘zbekchaga o‘girildi, qisqartirildi, soddalashtirildi va bugungi ingliz tiliga moslandi. Misol va mashqlar Debira’niki.']}
+  syntax:{id:'syn-',langs:'uz ru tr',icon:'graduation-cap',count:75,
+    name:{uz:'Alhamami grammatikasi',ru:'Грамматика Alhamami',tr:'Alhamami Dil Bilgisi'},
+    chapter:{uz:n=>`${n}-bob. `,ru:n=>`Глава ${n}. `,tr:n=>`${n}. Bölüm. `},
+    icons:['puzzle','shapes','key-round','package','scissors','sprout','briefcase','users','book','circle-question-mark','handshake','timer','megaphone','brain','globe'],
+    parts:{
+      uz:['Sintaksis nima','So‘z turkumlari','Yordamchi so‘zlar','Birikmalar','Bir butun bo‘laklar','Gap daraxti','Shakl va vazifa','Fe’l va ishtirokchilar','Otli birikma','Gap turlari','Gap ichida gap','Zamonsiz va aniqlovchi gaplar','Xabarni joylash','Chuqurroq daraxt','Dunyo tillari va dalil'],
+      ru:['Что такое синтаксис','Части речи','Слова-помощники','Группы слов','Цельные куски','Дерево предложения','Форма и работа','Глагол и участники','Группа с существительным','Виды предложений','Предложение в предложении','Без времени и с «который»','Как подать новость','Дерево глубже','Языки мира и доказательства'],
+      tr:['Sözdizimi nedir','Sözcük türleri','Yardımcı kelimeler','Kelime öbekleri','Bütün parçalar','Cümle ağacı','Biçim ve görev','Fiil ve katılımcılar','İsim öbeği','Cümle türleri','Cümle içinde cümle','Zamansız ve tanımlayan cümleler','Haberi sunmak','Daha derin ağaç','Dünya dilleri ve kanıt']},
+    source:{
+      uz:link=>['Manba. Munassir Alhamami, ',link('Foundations of Syntax','https://doi.org/10.5281/zenodo.22863856'),', 2026. Litsenziya ',link('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'),'. Matn o‘zbekcha qayta hikoya qilindi, qisqartirildi va soddalashtirildi. Misol va mashqlar Debira’niki. Muallif bu darslarni tekshirmagan.'],
+      ru:link=>['Источник. Munassir Alhamami, ',link('Foundations of Syntax','https://doi.org/10.5281/zenodo.22863856'),', 2026. Лицензия ',link('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'),'. Текст пересказан по-русски, сокращён и упрощён. Примеры и упражнения составила Debira. Автор эти уроки не проверял.'],
+      tr:link=>['Kaynak. Munassir Alhamami, ',link('Foundations of Syntax','https://doi.org/10.5281/zenodo.22863856'),', 2026. Lisans ',link('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'),'. Metin Türkçe olarak yeniden anlatıldı, kısaltıldı ve sadeleştirildi. Örnekler ve alıştırmalar Debira’nındır. Yazar bu dersleri incelememiştir.']}},
+  brown:{id:'gb-',langs:'uz ru tr',icon:'library',count:114,
+    name:{uz:'Goold Brown grammatikasi',ru:'Грамматика Goold Brown',tr:'Goold Brown Dil Bilgisi'},
+    icons:['info','spell-check','shapes','puzzle','quote','layers'],
+    parts:{
+      uz:['Kirish','1-qism. Harf va imlo','2-qism. So‘z turkumlari','3-qism. Gap tuzish','4-qism. Belgi, ohang, she’r','Ilovalar'],
+      ru:['Введение','Часть 1. Буквы и правописание','Часть 2. Части речи','Часть 3. Как строят предложение','Часть 4. Знаки, интонация, стихи','Приложения'],
+      tr:['Giriş','1. Kısım. Harfler ve yazım','2. Kısım. Sözcük türleri','3. Kısım. Cümle kurmak','4. Kısım. Noktalama, ton, şiir','Ekler']},
+    source:{
+      uz:link=>['Manba. Goold Brown, ',link('The Grammar of English Grammars','https://archive.org/details/grammarofenglish00browrich'),', 1851. Kitobning mualliflik huquqi muddati tugagan, undan hamma foydalanishi mumkin. Matn o‘zbekcha qayta hikoya qilindi, qisqartirildi, soddalashtirildi va bugungi ingliz tiliga moslandi. Misol va mashqlar Debira’niki.'],
+      ru:link=>['Источник. Goold Brown, ',link('The Grammar of English Grammars','https://archive.org/details/grammarofenglish00browrich'),', 1851. Срок авторских прав на книгу истёк, ею может пользоваться каждый. Текст пересказан по-русски, сокращён, упрощён и приведён к современному английскому. Примеры и упражнения составила Debira.'],
+      tr:link=>['Kaynak. Goold Brown, ',link('The Grammar of English Grammars','https://archive.org/details/grammarofenglish00browrich'),', 1851. Kitabın telif süresi dolmuştur, onu herkes kullanabilir. Metin Türkçe olarak yeniden anlatıldı, kısaltıldı, sadeleştirildi ve bugünkü İngilizceye uyarlandı. Örnekler ve alıştırmalar Debira’nındır.']}}
 };
-const bookKeys=()=>native==='uz'&&target==='en'?Object.keys(BOOKS):[];
+const chaptersAmount={ru:'Глав',en:'Chapters',uz:'Boblar',tr:'Bölüm'},lessonsAmount={ru:'Уроков',en:'Lessons',uz:'Darslar',tr:'Ders'};
+const partLine=(chapters,lessons)=>(chapters?amount(chaptersAmount,chapters)+' · ':'')+amount(lessonsAmount,lessons);
+const bookKeys=()=>target==='en'?Object.keys(BOOKS).filter(k=>BOOKS[k].langs.split(' ').includes(native)):[];
 function bookButton(key){
-  const {name,icon,count}=BOOKS[key],b=lineButton(name,icon,amount(themesAmount,count));
+  const {name,icon,count}=BOOKS[key],b=lineButton(name[native],icon,amount(themesAmount,count));
   b.onclick=()=>sourceScreen(key);return b;
 }
+// у уроков из книг название главы и варианты ответов бывают свои для каждого родного языка: оставляем нужный
+const ownWords=list=>list.map(x=>({...x,level:x.level?.[native]||x.level,tasks:x.tasks.map(t=>t.o?.[native]?{...t,o:t.o[native]}:t)}));
 const bookOf=x=>Object.keys(BOOKS).find(k=>x.id.startsWith(BOOKS[k].id));
 const listOf=x=>grammarBook[bookOf(x)||target];
 const listScreen=x=>{const key=bookOf(x);return key?()=>sourceScreen(key):grammarScreen};
 const grammarScreen=()=>bookScreen(target,`grammar/${target}.json`,(bookKeys().length?ownGrammar:grammarText)[native],grammarScreen);
 async function sourceScreen(key){
   const {name,source}=BOOKS[key];
-  if(!await bookScreen(key,key+'.json',name,()=>sourceScreen(key)))return;
-  el('p','','source').append(...source((text,url)=>{const a=document.createElement('a');a.textContent=text;a.href=url;a.target='_blank';a.rel='noopener';return a}));
+  if(!await bookScreen(key,key+'.json',name[native],()=>sourceScreen(key)))return;
+  el('p','','source').append(...source[native]((text,url)=>{const a=document.createElement('a');a.textContent=text;a.href=url;a.target='_blank';a.rel='noopener';return a}));
 }
 // список уроков книги; true, если он показан
 async function bookScreen(book,file,name,self){
@@ -119,19 +139,19 @@ async function bookScreen(book,file,name,self){
     }
     grammarRaw[book]=list;
   }
-  if(grammarOf[book]!==native){grammarBook[book]=localize(grammarRaw[book]);grammarOf[book]=native}
-  const {parts,line}=BOOKS[book]||{},groups=parts?.map(()=>[]);let level;
+  if(grammarOf[book]!==native){grammarBook[book]=ownWords(localize(grammarRaw[book]));grammarOf[book]=native}
+  const {parts:names,icons,chapter}=BOOKS[book]||{},parts=names?.[native],groups=parts?.map(()=>[]);let level;
   grammarBook[book].forEach((x,i)=>{
     if(x.level!==level){  // глава внутри части; если часть и есть глава, level у урока нет
       const h=document.createElement(parts?'h3':'h2');h.textContent=level=x.level;h.className='level';if(parts)groups[x.part].push(h);else app.append(h)}
     const b=document.createElement('button'),text=document.createElement('span'),sample=document.createElement('small'),n=document.createElement('b'),done=grammarDone[x.id];
-    n.textContent=x.no||i+1;rich(text,x.title[native]);sample.textContent=x.sample;sample.lang=target;text.append(sample);b.append(n,text);
+    n.textContent=x.no||i+1;rich(text,x.title[native]);wholeWord(text,bare(x.title[native]),done?207:128);sample.textContent=x.sample;sample.lang=target;text.append(sample);b.append(n,text);
     if(done){const m=document.createElement('i');m.textContent=`${done[0]}/${done[1]}`;b.append(m,icon('check'))}
     b.className='named lesson';b.onclick=()=>lessonScreen(x);
     if(parts)groups[x.part].push(b);else app.append(b);
   });
   const box=parts&&el('div','','phrases');  // вид как у групп тем в разговорнике
-  parts?.forEach(([name,iconName],i)=>box.append(foldGroup(bookOpen,i,name,iconName,line(groups[i].filter(e=>e.matches('.level')).length,groups[i].filter(e=>e.matches('.lesson')).length),groups[i])));
+  parts?.forEach((name,i)=>box.append(foldGroup(bookOpen,i,(chapter?.[native](i+1)||'')+name,icons[i],partLine(groups[i].filter(e=>e.matches('.level')).length,groups[i].filter(e=>e.matches('.lesson')).length),groups[i])));
   return true;
 }
 // дерево предложения из скобок: [S [NP Ali] [VP sleeps]]
@@ -151,7 +171,7 @@ const lessonName=x=>lessonText[native](x.no||listOf(x).findIndex(y=>y.id===x.id)
 function lessonScreen(x){
   if(x.part!==undefined)bookOpen.add(x.part);  // «Назад» ведёт к открытой части, в которой этот урок
   stopAll();app.textContent='';scrollTo(0,0);
-  rich(el('h1','','title'),x.title[native]);
+  wholeWord(rich(el('h1','','title'),x.title[native]),bare(x.title[native]),TEST?81:35,700,'min(30px,calc(var(--W)*.082))');
   if(TEST){const b=reportButton([x.sample,bare(x.title[native]),x.id],'урок');app.append(b)}
   for(const part of x.rule[native]){
     if(typeof part==='string'){rich(el('p','','rule'),part);continue}
