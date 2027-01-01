@@ -60,6 +60,7 @@ for f in sorted(glob.glob('data/grammar/*.json'))+[f'data/{k}.json' for k in BOO
         for k in set(re.findall(r'\{(\w+)\}',json.dumps(l,ensure_ascii=False))):
             if any(k not in v for v in LOCAL.values()):no(f'нет такой подстановки в LOCAL: {{{k}}}')
         if key=='brown' and not(isinstance(l['part'],int) and 0<=l['part']<6 and l['level']):no('нет части или главы')
+        if key=='syntax' and(l['no']!=f"{(len(ids)-1)//5+1}.{(len(ids)-1)%5+1}" or l['part']!=(len(ids)-1)//5):no('номер урока не как в учебнике')
         for k in('title','rule'):
             if set(l[k])!=own:no(f'{k}: не те языки {set(l[k])}')
         if len({tuple(isinstance(p,str) for p in r) for r in l['rule'].values()})>1:print(i,'разное число абзацев или таблиц у родных языков (это не всегда ошибка)')
@@ -75,6 +76,7 @@ for f in sorted(glob.glob('data/grammar/*.json'))+[f'data/{k}.json' for k in BOO
                         if a==y.replace('*',''):no(f'ошибка не отличается от верного ({n}): {a}')
         for e in l['examples']:
             if set(e)!=own|{lang}:no(f'пример без перевода: {e}')
+            if any(re.search('[*_]',e[n]) for n in own):no(f'разметка в переводе примера: {e}')
             if e.get(lang,'').count('*')%2 or '*' not in e.get(lang,''):no(f'выделение в примере: {e}')
         for n in own:
             for x in plain_parts(l,n):
@@ -90,6 +92,7 @@ for f in sorted(glob.glob('data/grammar/*.json'))+[f'data/{k}.json' for k in BOO
             if n in seen:no(f'задание повторяется: {n}')
             seen.add(n)
             if set(t['tr'])!=own or set(t['why'])!=own:no(f'нет перевода или объяснения: {n}')
+            if re.search('[*_]',''.join(t['tr'].values())+''.join(t.get('o',[]))+t.get('q','').replace('___','')):no(f'разметка в задании: {n}')
             if 'q' in t:
                 if t['q'].count('___')!=1 and not('ask' in t and '___' not in t['q']):no(f'пропуск: {n}')
                 if len(set(t['o']))!=len(t['o']) or len(t['o'])<2:no(f'варианты: {n}')

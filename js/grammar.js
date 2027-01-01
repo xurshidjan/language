@@ -26,6 +26,7 @@ const LOCAL={en:{
 }};
 const localize=list=>JSON.parse(JSON.stringify(list).replace(/\{(\w+)\}/g,(m,k)=>LOCAL[target][native]?.[k]||m));
 const grammarText={ru:'Грамматика',en:'Grammar',uz:'Grammatika',tr:'Dil Bilgisi'};
+const ownGrammar={ru:'Грамматика Debira',en:'Debira Grammar',uz:'Debira grammatikasi',tr:'Debira Dil Bilgisi'};
 const grammarOffline={ru:'Не удалось загрузить уроки. Проверьте интернет.',en:'Could not load the lessons. Check your connection.',uz:'Darslarni yuklab bo‘lmadi. Internetni tekshiring.',tr:'Dersler yüklenemedi. İnternetinizi kontrol edin.'};
 const examplesText={ru:'Примеры',en:'Examples',uz:'Misollar',tr:'Örnekler'};
 const practiceText={ru:'К упражнениям',en:'Practise',uz:'Mashqlarga o‘tish',tr:'Alıştırmalara geç'};
@@ -48,10 +49,19 @@ let grammarDone=load('grammar');  // {id урока:[верно с первог�
 let grammarPaused=load('grammarPaused');  // {id урока:{q:[номера оставшихся заданий],m:[номера, где была ошибка]}}, прерванные упражнения
 // сколько тем в грамматике каждого языка: чтобы экран «Уроки» не загружал сам файл. Менять вместе с ним
 const LESSON_COUNT={en:95,ru:80,tr:75,uz:74};
+// Раздел «Грамматика»: если есть учебники других авторов, за кнопкой список (наша грамматика первая), иначе сразу уроки
 function grammarButton(){
-  const b=lineButton(grammarText[native],'book-open',amount(themesAmount,LESSON_COUNT[target]));
-  b.onclick=grammarScreen;return b;
+  const keys=bookKeys(),all=keys.reduce((n,k)=>n+BOOKS[k].count,LESSON_COUNT[target]),themes=amount(themesAmount,all);
+  const b=lineButton(grammarText[native],'book-open',keys.length?`${amount(sectionsAmount,keys.length+1)} · ${themes}`:themes);
+  b.onclick=keys.length?grammarsScreen:grammarScreen;return b;
 }
+function grammarsScreen(){
+  stopAll();app.textContent='';scrollTo(0,0);bookOpen.clear();
+  const own=lineButton(ownGrammar[native],'book-open',amount(themesAmount,LESSON_COUNT[target]));
+  own.onclick=grammarScreen;app.append(own,...bookKeys().map(bookButton));
+  backTo(lessonsScreen,grammarText[native],grammarsScreen);
+}
+const grammarsBack=()=>bookKeys().length?grammarsScreen:lessonsScreen;
 // текст с выделением: _изучаемый язык_, *ключевое слово на изучаемом*, **важное**. Знаки можно вкладывать: _I *live* here_
 const bare=s=>s.replace(/[*_]/g,'');
 function rich(parent,text){
@@ -69,10 +79,13 @@ function rich(parent,text){
   return parent;
 }
 // Грамматика по учебникам, пока только английский для узбекского. Ключ книги это имя файла data/<ключ>.json, id её уроков начинаются с id.
-// parts: части книги, на экране они сворачиваются; у урока part это номер части, level это глава. count: сколько уроков, менять вместе с файлом. Подпись об источнике не убирать: у Alhamami лицензия CC BY 4.0 требует автора, ссылки и слова об изменениях,
+// parts: части книги, на экране они сворачиваются; у урока part это номер части, level это глава внутри части, no это номер урока в книге, если он не по порядку. count: сколько уроков, менять вместе с файлом. Подпись об источнике не убирать: у Alhamami лицензия CC BY 4.0 требует автора, ссылки и слова об изменениях,
 // книга Goold Brown 1851 года в общественном достоянии
 const BOOKS={
-  syntax:{id:'syn-',name:'Alhamami grammatikasi',icon:'graduation-cap',count:30,source:link=>['Manba. Munassir Alhamami, ',link('Foundations of Syntax','https://doi.org/10.5281/zenodo.22863856'),', 2026. Litsenziya ',link('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'),'. Matn o‘zbekchaga o‘girildi, qisqartirildi va soddalashtirildi. Misol va mashqlar Debira’niki. Muallif bu darslarni tekshirmagan.']},
+  syntax:{id:'syn-',name:'Alhamami grammatikasi',icon:'graduation-cap',count:75,
+    parts:[['1-bob. Sintaksis nima','puzzle'],['2-bob. So‘z turkumlari','shapes'],['3-bob. Yordamchi so‘zlar','key-round'],['4-bob. Birikmalar','package'],['5-bob. Bir butun bo‘laklar','scissors'],['6-bob. Gap daraxti','sprout'],['7-bob. Shakl va vazifa','briefcase'],['8-bob. Fe’l va ishtirokchilar','users'],['9-bob. Otli birikma','book'],['10-bob. Gap turlari','circle-question-mark'],['11-bob. Gap ichida gap','handshake'],['12-bob. Zamonsiz va aniqlovchi gaplar','timer'],['13-bob. Xabarni joylash','megaphone'],['14-bob. Chuqurroq daraxt','brain'],['15-bob. Dunyo tillari va dalil','globe']],
+    line:(_,lessons)=>`Darslar: ${lessons}`,
+    source:link=>['Manba. Munassir Alhamami, ',link('Foundations of Syntax','https://doi.org/10.5281/zenodo.22863856'),', 2026. Litsenziya ',link('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'),'. Matn o‘zbekchaga o‘girildi, qisqartirildi va soddalashtirildi. Misol va mashqlar Debira’niki. Muallif bu darslarni tekshirmagan.']},
   brown:{id:'gb-',name:'Goold Brown grammatikasi',icon:'library',count:114,
     parts:[['Kirish','info'],['1-qism. Harf va imlo','spell-check'],['2-qism. So‘z turkumlari','shapes'],['3-qism. Gap tuzish','puzzle'],['4-qism. Belgi, ohang, she’r','quote'],['Ilovalar','layers']],
     line:(chapters,lessons)=>`Boblar: ${chapters} · Darslar: ${lessons}`,
@@ -86,7 +99,7 @@ function bookButton(key){
 const bookOf=x=>Object.keys(BOOKS).find(k=>x.id.startsWith(BOOKS[k].id));
 const listOf=x=>grammarBook[bookOf(x)||target];
 const listScreen=x=>{const key=bookOf(x);return key?()=>sourceScreen(key):grammarScreen};
-const grammarScreen=()=>bookScreen(target,`grammar/${target}.json`,grammarText[native],grammarScreen);
+const grammarScreen=()=>bookScreen(target,`grammar/${target}.json`,(bookKeys().length?ownGrammar:grammarText)[native],grammarScreen);
 async function sourceScreen(key){
   const {name,source}=BOOKS[key];
   if(!await bookScreen(key,key+'.json',name,()=>sourceScreen(key)))return;
@@ -95,7 +108,7 @@ async function sourceScreen(key){
 // список уроков книги; true, если он показан
 async function bookScreen(book,file,name,self){
   stopAll();app.textContent='';scrollTo(0,0);
-  backTo(lessonsScreen,name,self);const mine=here;
+  backTo(grammarsBack(),name,self);const mine=here;
   if(!grammarRaw[book]){
     let list;try{list=await get(file)}catch(e){}
     if(mine!==here)return;  // пока грузилось, ушли на другой экран
@@ -109,14 +122,16 @@ async function bookScreen(book,file,name,self){
   if(grammarOf[book]!==native){grammarBook[book]=localize(grammarRaw[book]);grammarOf[book]=native}
   const {parts,line}=BOOKS[book]||{},groups=parts?.map(()=>[]);let level;
   grammarBook[book].forEach((x,i)=>{
-    if(x.level!==level){const h=document.createElement(parts?'h3':'h2');h.textContent=level=x.level;h.className='level';if(parts)groups[x.part].push(h);else app.append(h)}
+    if(x.level!==level){  // глава внутри части; если часть и есть глава, level у урока нет
+      const h=document.createElement(parts?'h3':'h2');h.textContent=level=x.level;h.className='level';if(parts)groups[x.part].push(h);else app.append(h)}
     const b=document.createElement('button'),text=document.createElement('span'),sample=document.createElement('small'),n=document.createElement('b'),done=grammarDone[x.id];
-    n.textContent=i+1;rich(text,x.title[native]);sample.textContent=x.sample;sample.lang=target;text.append(sample);b.append(n,text);
+    n.textContent=x.no||i+1;rich(text,x.title[native]);sample.textContent=x.sample;sample.lang=target;text.append(sample);b.append(n,text);
     if(done){const m=document.createElement('i');m.textContent=`${done[0]}/${done[1]}`;b.append(m,icon('check'))}
     b.className='named lesson';b.onclick=()=>lessonScreen(x);
     if(parts)groups[x.part].push(b);else app.append(b);
   });
-  parts?.forEach(([name,iconName],i)=>app.append(foldGroup(bookOpen,i,name,iconName,line(groups[i].filter(e=>e.matches('.level')).length,groups[i].filter(e=>e.matches('.lesson')).length),groups[i])));
+  const box=parts&&el('div','','phrases');  // вид как у групп тем в разговорнике
+  parts?.forEach(([name,iconName],i)=>box.append(foldGroup(bookOpen,i,name,iconName,line(groups[i].filter(e=>e.matches('.level')).length,groups[i].filter(e=>e.matches('.lesson')).length),groups[i])));
   return true;
 }
 // дерево предложения из скобок: [S [NP Ali] [VP sleeps]]
@@ -132,7 +147,7 @@ function treeOf(text){
   return node();
 }
 const lessonText={ru:n=>`Урок ${n}`,en:n=>`Lesson ${n}`,uz:n=>`${n}-dars`,tr:n=>`Ders ${n}`};
-const lessonName=x=>lessonText[native](listOf(x).findIndex(y=>y.id===x.id)+1);
+const lessonName=x=>lessonText[native](x.no||listOf(x).findIndex(y=>y.id===x.id)+1);
 function lessonScreen(x){
   if(x.part!==undefined)bookOpen.add(x.part);  // «Назад» ведёт к открытой части, в которой этот урок
   stopAll();app.textContent='';scrollTo(0,0);
