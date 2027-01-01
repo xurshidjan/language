@@ -1,0 +1,171 @@
+"""Уроки по учебникам других авторов: data/syntax.json (Alhamami) и data/brown.json (Goold Brown), сразу на узбекском, русском и турецком.
+
+python3 tools/books.py show syn-order gb-cases …   показать уроки в том же виде, в каком их пишут
+python3 tools/books.py put уроки.txt …             записать уроки в файл книги: урок с тем же id заменяется целиком, номер и место остаются
+python3 tools/books.py left                        каким урокам не хватает языка и у каких короткое объяснение
+
+Как писать урок (поля через « | », порядок языков всегда uz | ru | tr):
+=== id | предложение под названием
+L глава на трёх языках (только у книги Goold Brown, можно не писать, тогда останется прежняя)
+T название
+- абзац объяснения
+# подзаголовок
+| по-английски | uz | ru | tr          строка таблицы, строки подряд это одна таблица
+t [S [NP Ali] [VP sleeps]]             дерево
+x с ошибкой | верно | почему uz | ru | tr
+ru:- абзац только для русского, так же uz: и tr:, перед любой строкой объяснения
+EX
+по-английски | uz | ru | tr
+TASKS
+q Предложение с ___ | верный; второй; третий | перевод uz | ru | tr | почему uz | ru | tr
+u вопрос uz | ru | tr | фраза | варианты uz | варианты ru | варианты tr | перевод uz | ru | tr | почему uz | ru | tr
+  (если варианты одинаковы для всех языков, например NP; VP; PP, они пишутся один раз)
+b слова / по / порядку | . | перевод uz | ru | tr | почему uz | ru | tr | другой верный порядок | ещё один
+
+«=» вместо текста оставляет прежний на этом языке: пример, задание и ошибка находятся по английской фразе.
+Имена и города в английском тексте пишутся узбекские (Ali, Aziz, Laylo, Nodira, Tashkent, Samarkand, Uzbekistan, Olapar):
+они станут подстановками {man}, {boy}… и ученик увидит имена своей страны. В тексте на родном языке имена сразу местные.
+"""
+import json,re,sys
+LANGS=('uz','ru','tr')
+FILES={'syn-':'data/syntax.json','gb-':'data/brown.json'}
+NAMES={'Ali':'man','Aziz':'boy','Laylo':'girl','Nodira':'girl2','Tashkent':'city','Samarkand':'city2','Uzbekistan':'country','Olapar':'dog'}
+BACK={'{%s}'%v:k for k,v in NAMES.items()}
+# подписи частей предложения в объяснении выделяются сами; турецкое O это ещё и «он», его размечать вручную
+LABEL=r'S|NP|VP|PP|AdjP|AdvP|Adj|Adv|Det|Aux|Conj|Neg|Pro|TP|CP|N′|V′|T′|S[VO][VOAC]*|V[SO][SO]|V|N|P|T|C|O|A'
+def names(s):return re.sub(r'\b(%s)\b'%'|'.join(NAMES),lambda m:'{%s}'%NAMES[m[1]],s)
+def back(s):return re.sub(r'\{\w+\}',lambda m:BACK.get(m[0],m[0]),s)
+def label(s,n):
+    lab=LABEL.replace('|O|','|') if n=='tr' else LABEL
+    after=r'(?![\w‘′])' if n=='tr' else r'(?![\w’‘′])'
+    parts=re.split(r'(_[^_]*_|\*(?!\*)[^*]+\*(?!\*))',s)
+    return ''.join(x if i%2 else re.sub(r'(?<![\w’‘])(%s)%s'%(lab,after),r'_\1_',x) for i,x in enumerate(parts))
+def plain(s):return re.sub(r'[_*]([^_*]+)[_*]',r'«\1»',s)   # в переводах разметки нет, английское слово берём в кавычки
+def load(path):return json.load(open(path,encoding='utf-8'))
+def save(path,x):open(path,'w',encoding='utf-8').write(json.dumps(x,ensure_ascii=False,separators=(',',':')))
+def key(t):return t.get('q') or ' '.join(t['build'])
+def parse(text,books):
+    out=[]
+    for block in re.split(r'^=== ',text,flags=re.M)[1:]:
+        head,*lines=block.split('\n');i,*sample=[x.strip() for x in head.split(' | ')]
+        path=next(p for s,p in FILES.items() if i.startswith(s));mark=label if path.endswith('syntax.json') else lambda s,n:s
+        old=next((x for x in books[path] if x['id']==i),None)
+        def no(x):sys.exit(f'{i}: {x}')
+        if not old:no('нет такого урока в книге, сначала добавьте его место')
+        l={k:v for k,v in old.items() if k in('id','part','no','level')}
+        l|={'sample':names(sample[0]) if sample else old['sample'],'title':{},'rule':{n:[] for n in LANGS},'examples':[],'tasks':[]}
+        was_ex={names(e['en']):e for e in old['examples']};was_task={names(key(t)):t for t in old['tasks']}
+        was_bad={(n,names(a)):w for n in old['rule'] for p in old['rule'][n] if isinstance(p,dict) and 'mistakes' in p for a,_,w in p['mistakes']}
+        bad={n:[] for n in LANGS};mode='rule'
+        def put(n,kind,*c):
+            R=l['rule'][n]
+            if kind=='-':R.append(mark(c[0],n))
+            elif kind=='#':R.append({'head':mark(c[0],n)})
+            elif kind=='t':R.append({'tree':names(c[0])})
+            elif kind=='|':
+                row=[names(c[0]),mark(c[1],n)]
+                if R and isinstance(R[-1],dict) and 'table' in R[-1]:R[-1]['table'].append(row)
+                else:R.append({'table':[row]})
+        def keep(s,value,what):
+            if s!='=':return s
+            if value is None:no(f'нет прежнего текста: {what}')
+            return value
+        for raw in lines:
+            s=raw.strip()
+            if not s:continue
+            if s in('EX','TASKS'):mode=s;continue
+            f=[x.strip() for x in re.split(r'\s\|\s',s)]
+            if mode=='EX':
+                if len(f)!=4:no(f'{len(f)} полей в примере: {s}')
+                e=names(f[0]);o=was_ex.get(e)
+                l['examples'].append({'en':e}|{n:plain(keep(v,o and o.get(n),s)) for n,v in zip(LANGS,f[1:])});continue
+            if mode=='TASKS':
+                k=s[0];f[0]=f[0][1:].strip()
+                if s[1]!=' ' or k not in 'qub':no(f'непонятное задание: {s}')
+                t={}
+                if k=='u':
+                    if len(f) not in(11,13):no(f'{len(f)} полей в вопросе: {s}')
+                    q=names(f[3]);o=was_task.get(q);oa=(o or {}).get('ask')
+                    t['ask']={n:mark(keep(v,oa and oa.get(n),s),n) for n,v in zip(LANGS,f)};t['q']=q;n_opts=len(f)-10
+                    opts=[[plain(names(y.strip()) if n_opts==1 else y.strip()) for y in x.split(';')] for x in f[4:4+n_opts]]
+                    if n_opts==1:t['o']=opts[0]
+                    else:
+                        if len({len(x) for x in opts})>1:no(f'разное число вариантов: {s}')
+                        t['o']=opts[0] if opts[0]==opts[1]==opts[2] else dict(zip(LANGS,opts))
+                    rest=f[4+n_opts:]
+                elif k=='q':
+                    if len(f)!=8:no(f'{len(f)} полей в задании: {s}')
+                    t['q']=names(f[0]);t['o']=[names(y.strip()) for y in f[1].split(';')];rest=f[2:]
+                else:
+                    if len(f)<8:no(f'{len(f)} полей в сборке: {s}')
+                    t['build']=names(f[0]).split(' / ');t['end']=f[1];rest=f[2:8]
+                o=was_task.get(key(t))
+                t['tr']={n:plain(keep(v,o and o['tr'].get(n),s)) for n,v in zip(LANGS,rest)}
+                t['why']={n:mark(keep(v,o and o['why'].get(n),s),n) for n,v in zip(LANGS,rest[3:])}
+                if k=='b' and len(f)>8:t['alt']=[names(x) for x in f[8:]]
+                l['tasks'].append(t);continue
+            only=re.match(r'(uz|ru|tr):(.*)',s)
+            langs=(only[1],) if only else LANGS
+            if only:s=only[2].strip();f=[x.strip() for x in re.split(r'\s\|\s',s)]
+            k=s[0]
+            if k in 'LT-#' and s[1]==' ':
+                f[0]=f[0][1:].strip()
+                if len(f)!=len(langs):no(f'{len(f)} полей вместо {len(langs)}: {s}')
+                for n,v in zip(langs,f):
+                    if k=='T':l['title'][n]=keep(v,old['title'].get(n),s)
+                    elif k=='L':l['level']=(l['level'] if isinstance(l.get('level'),dict) else {})|{n:v}
+                    else:put(n,k,v)
+            elif k=='t' and s[1]==' ':
+                for n in langs:put(n,'t',s[2:].strip())
+            elif k=='|':
+                f=[x.strip() for x in re.split(r'\s\|\s',s[1:].strip()+' ')];f[-1]=f[-1].strip()
+                if len(f)!=len(langs)+1:no(f'{len(f)} полей в строке таблицы: {s}')
+                for n,v in zip(langs,f[1:]):put(n,'|',f[0],v)
+            elif k=='x' and s[1]==' ':
+                f[0]=f[0][1:].strip()
+                if len(f)!=len(langs)+2:no(f'{len(f)} полей в ошибке: {s}')
+                for n,v in zip(langs,f[2:]):bad[n].append([names(f[0]),names(f[1]),mark(keep(v,was_bad.get((n,names(f[0]))),s),n)])
+            else:no(f'непонятная строка: {s}')
+        for n in LANGS:
+            if bad[n]:l['rule'][n].append({'mistakes':bad[n]})
+            if not l['rule'][n] or n not in l['title']:no(f'нет объяснения или названия, язык {n}')
+        out.append((path,l))
+    return out
+def show(l):
+    langs=[n for n in LANGS if n in l['title']];r=[f"=== {l['id']} | {back(l['sample'])}"]
+    lev=l.get('level')
+    if lev:r.append('L '+(' | '.join(lev[n] for n in langs if n in lev) if isinstance(lev,dict) else lev))
+    r.append('T '+' | '.join(l['title'][n] for n in langs))
+    for n in langs:
+        pre='' if len(langs)==1 else n+':'
+        for p in l['rule'][n]:
+            if isinstance(p,str):r.append(f'{pre}- {p}')
+            elif 'head' in p:r.append(f"{pre}# {p['head']}")
+            elif 'tree' in p:r.append(f"{pre}t {back(p['tree'])}")
+            elif 'table' in p:r+=[f'{pre}| {back(a)} | {b}' for a,b in p['table']]
+            else:r+=[f'{pre}x {back(a)} | {back(b)} | {c}' for a,b,c in p['mistakes']]
+    r.append('EX');r+=[' | '.join([back(e['en'])]+[e[n] for n in langs]) for e in l['examples']];r.append('TASKS')
+    for t in l['tasks']:
+        end=[t['tr'][n] for n in langs]+[t['why'][n] for n in langs]
+        if 'build' in t:r.append('b '+' | '.join([back(' / '.join(t['build'])),t['end']]+end+[back(a) for a in t.get('alt',[])]))
+        else:
+            o=t['o'];opts=[back('; '.join(o))] if isinstance(o,list) else ['; '.join(o[n]) for n in langs]
+            r.append(('u ' if 'ask' in t else 'q ')+' | '.join([t['ask'][n] for n in langs if 'ask' in t]+[back(t['q'])]+opts+end))
+    return '\n'.join(r)
+def size(parts):return sum(len(p) if isinstance(p,str) else len(p.get('head','')) or sum(len(c) for r in p.get('table',p.get('mistakes',[])) for c in r) for p in parts)
+if __name__=='__main__':
+    what,*args=sys.argv[1:] or ['']
+    books={p:load(p) for p in FILES.values()}
+    if what=='show':
+        for i in args:print(show(next(l for b in books.values() for l in b if l['id']==i)),end='\n\n')
+    elif what=='put':
+        for f in args:
+            for path,l in parse(open(f,encoding='utf-8').read(),books):
+                b=books[path];b[next(k for k,x in enumerate(b) if x['id']==l['id'])]=l
+                print(l['id'],'| объяснение',*(f"{n} {size(l['rule'][n])}" for n in LANGS),'| примеров',len(l['examples']),'заданий',len(l['tasks']))
+        for p,b in books.items():save(p,b)
+    elif what=='left':
+        for p,b in books.items():
+            miss=[l['id'] for l in b if set(l['title'])!=set(LANGS)];print(p,'всего',len(b),'не на трёх языках',len(miss),' '.join(miss))
+            print('   короткое объяснение:',' '.join(f"{l['id']}({min(size(l['rule'][n]) for n in l['rule'])})" for l in b if set(l['title'])==set(LANGS) and min(size(l['rule'][n]) for n in LANGS)<1200))
+    else:print(__doc__)
