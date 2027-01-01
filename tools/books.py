@@ -18,6 +18,7 @@ EX
 по-английски | uz | ru | tr
 TASKS
 q Предложение с ___ | верный; второй; третий | перевод uz | ru | tr | почему uz | ru | tr
+  (если в вариантах имя города, их тоже можно написать трижды, для каждого языка свои)
 u вопрос uz | ru | tr | фраза | варианты uz | варианты ru | варианты tr | перевод uz | ru | tr | почему uz | ru | tr
   (если варианты одинаковы для всех языков, например NP; VP; PP, они пишутся один раз)
 b слова / по / порядку | . | перевод uz | ru | tr | почему uz | ru | tr | другой верный порядок | ещё один
@@ -94,8 +95,10 @@ def parse(text,books):
                         t['o']=opts[0] if opts[0]==opts[1]==opts[2] else dict(zip(LANGS,opts))
                     rest=f[4+n_opts:]
                 elif k=='q':
-                    if len(f)!=8:no(f'{len(f)} полей в задании: {s}')
-                    t['q']=names(f[0]);t['o']=[names(y.strip()) for y in f[1].split(';')];rest=f[2:]
+                    if len(f) not in(8,10):no(f'{len(f)} полей в задании: {s}')
+                    t['q']=names(f[0]);n_opts=len(f)-7
+                    t['o']=[names(y.strip()) for y in f[1].split(';')] if n_opts==1 else {n:[y.strip() for y in x.split(';')] for n,x in zip(LANGS,f[1:4])}
+                    rest=f[1+n_opts:]
                 else:
                     if len(f)<8:no(f'{len(f)} полей в сборке: {s}')
                     t['build']=names(f[0]).split(' / ');t['end']=f[1];rest=f[2:8]
