@@ -59,6 +59,7 @@ for f in sorted(glob.glob('data/grammar/*.json'))+[f'data/{k}.json' for k in BOO
         ids.add(i)
         for k in set(re.findall(r'\{(\w+)\}',json.dumps(l,ensure_ascii=False))):
             if any(k not in v for v in LOCAL.values()):no(f'нет такой подстановки в LOCAL: {{{k}}}')
+        if key=='brown' and not(isinstance(l['part'],int) and 0<=l['part']<6 and l['level']):no('нет части или главы')
         for k in('title','rule'):
             if set(l[k])!=own:no(f'{k}: не те языки {set(l[k])}')
         if len({tuple(isinstance(p,str) for p in r) for r in l['rule'].values()})>1:print(i,'разное число абзацев или таблиц у родных языков (это не всегда ошибка)')

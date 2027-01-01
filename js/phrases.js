@@ -39,7 +39,7 @@ function phrasesButton(){
   b.onclick=phrasesScreen;return b;
 }
 function lessonsScreen(){
-  stopAll();app.textContent='';scrollTo(0,0);phraseFind='';phraseOpen.clear();
+  stopAll();app.textContent='';scrollTo(0,0);phraseFind='';phraseOpen.clear();bookOpen.clear();
   app.append(...lessonSections().map(button=>button()));
   if(target==='zh'){el('p',grammarLater[native],'hint');if(settings.ipa)tonesTable()}
   backTo(menu,lessonsText[native],lessonsScreen);
@@ -85,20 +85,21 @@ async function phrasesScreen(){
   };
   input.oninput=show;show();
 }
-// группа тем: по нажатию на название разворачивается и сворачивается
-function themeGroup(g,buttons){
+const themeGroup=(g,buttons)=>foldGroup(phraseOpen,g.id,g.name[native],g.icon,phraseLine(g.themes.length,g.themes.flatMap(t=>t.items).length),buttons);
+// группа тем или уроков: по нажатию на название разворачивается и сворачивается. В opened ключи развёрнутых групп
+function foldGroup(opened,key,name,iconName,line,buttons){
   const group=document.createElement('section'),head=document.createElement('h2'),themes=document.createElement('div');
-  const b=lineButton(g.name[native],g.icon,phraseLine(g.themes.length,g.themes.flatMap(t=>t.items).length));
+  const b=lineButton(name,iconName,line);
   const show=open=>{b.setAttribute('aria-expanded',open);themes.hidden=!open};
-  wholeWord(b.lastChild,g.name[native],134,600);
+  wholeWord(b.lastChild,name,134,600);
   b.classList.add('fold');b.append(icon('chevron-down'));
   b.onclick=()=>{
-    const open=!phraseOpen.delete(g.id);
-    if(open)phraseOpen.add(g.id);
+    const open=!opened.delete(key);
+    if(open)opened.add(key);
     show(open);
     if(open)group.scrollIntoView({block:'nearest',behavior:'smooth'});  // темы нижней группы иначе открылись бы за краем экрана
   };
-  themes.append(...buttons);show(phraseOpen.has(g.id));
+  themes.append(...buttons);show(opened.has(key));
   head.append(b);group.append(head,themes);return group;
 }
 // разговорник для выбранной пары языков: города и имена из местности ученика, для китайского ещё иероглифы и пиньинь
