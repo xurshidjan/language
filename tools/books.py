@@ -1,4 +1,4 @@
-"""Уроки по учебникам других авторов: data/syntax.json (Alhamami) и data/brown.json (Goold Brown), сразу на узбекском, русском и турецком.
+"""Уроки по учебникам других авторов: data/syntax.json (Alhamami) и data/brown.json (Goold Brown), сразу на узбекском, русском и турецком; data/forbes.json (Forbes, книга о русском языке) на узбекском, английском и турецком.
 
 python3 tools/books.py show syn-order gb-cases …   показать уроки в том же виде, в каком их пишут
 python3 tools/books.py put уроки.txt …             записать уроки в файл книги: урок с тем же id заменяется целиком, номер и место остаются
@@ -6,6 +6,7 @@ python3 tools/books.py left                        каким урокам не 
 
 Как писать урок (поля через « | », порядок языков всегда uz | ru | tr):
 === id | предложение под названием
+P номер части                          только у нового урока: он встанет в конец этой части
 L глава на трёх языках (только у книги Goold Brown, можно не писать, тогда останется прежняя)
 T название
 - абзац объяснения
@@ -23,15 +24,25 @@ u вопрос uz | ru | tr | фраза | варианты uz | вариант�
   (если варианты одинаковы для всех языков, например NP; VP; PP, они пишутся один раз)
 b слова / по / порядку | . | перевод uz | ru | tr | почему uz | ru | tr | другой верный порядок | ещё один
 
+У Forbes порядок языков uz | en | tr, в первом столбце русский, имена в русском тексте узбекские (Али, Азиз, Лайло, Нодира, Ташкент, Самарканд) в формах из RU_NAMES.
+
 «=» вместо текста оставляет прежний на этом языке: пример, задание и ошибка находятся по английской фразе.
 Имена и города в английском тексте пишутся узбекские (Ali, Aziz, Laylo, Nodira, Tashkent, Samarkand, Uzbekistan, Uzbek, Olapar):
 они станут подстановками {man}, {boy}… и ученик увидит имена своей страны. В тексте на родном языке имена сразу местные.
 """
 import json,re,sys
 LANGS=('uz','ru','tr')
-FILES={'syn-':'data/syntax.json','gb-':'data/brown.json'}
+BOOK_LANGS={'data/forbes.json':('uz','en','tr')};STUDIED={'data/forbes.json':'ru'}   # остальные книги об английском
+FILES={'syn-':'data/syntax.json','gb-':'data/brown.json','fb-':'data/forbes.json'}
 NAMES={'Ali':'man','Aziz':'boy','Laylo':'girl','Nodira':'girl2','Tashkent':'city','Samarkand':'city2','Uzbekistan':'country','Olapar':'dog','Uzbek':'nation'}
-BACK={'{%s}'%v:k for k,v in NAMES.items()}
+RU_NAMES={'Али':'man','Азиз':'boy','Азиза':'boyof','Азизу':'boyto','Азизом':'boywith','Лайло':'girl','Нодира':'girl2','Ташкент':'city','Ташкенте':'cityin','Ташкента':'cityof','Самарканд':'city2','Самарканде':'city2in','Узбекистан':'country','Узбекистане':'countryin','Олапар':'dog'}
+NAMES|=RU_NAMES
+BACK={'{%s}'%v:k for k,v in NAMES.items() if k not in RU_NAMES};RU_BACK={'{%s}'%v:k for k,v in RU_NAMES.items()}
+def use(path):   # языки и подстановки книги
+    global LANGS,S,back
+    LANGS=BOOK_LANGS.get(path,('uz','ru','tr'));S=STUDIED.get(path,'en');b=RU_BACK if S=='ru' else BACK
+    back=lambda s:re.sub(r'\{\w+\}',lambda m:b.get(m[0],m[0]),s)
+S='en'
 # подписи частей предложения в объяснении выделяются сами; турецкое O это ещё и «он», его размечать вручную
 LABEL=r'OBJ|S|NP|VP|PP|AdjP|AdvP|Adj|Adv|Det|Aux|Conj|Neg|Pro|TP|CP|N′|V′|T′|S[VO][VOAC]*|V[SO][SO]|V|N|P|T|C|O|A'
 def names(s):return re.sub(r'\b(%s)\b'%'|'.join(NAMES),lambda m:'{%s}'%NAMES[m[1]],s)
@@ -50,13 +61,15 @@ def parse(text,books):
     out=[]
     for block in re.split(r'^=== ',text,flags=re.M)[1:]:
         head,*lines=block.split('\n');i,*sample=[x.strip() for x in head.split(' | ')]
-        path=next(p for s,p in FILES.items() if i.startswith(s));mark=label if path.endswith('syntax.json') else lambda s,n:s
+        path=next(p for s,p in FILES.items() if i.startswith(s));use(path);mark=label if path.endswith('syntax.json') else lambda s,n:s
         old=next((x for x in books[path] if x['id']==i),None)
         def no(x):sys.exit(f'{i}: {x}')
+        new=re.search(r'^P (\d+)$',block,re.M)
+        if not old and new:old={'id':i,'part':int(new[1]),'sample':'','title':{},'rule':{},'examples':[],'tasks':[]}
         if not old:no('нет такого урока в книге, сначала добавьте его место')
         l={k:v for k,v in old.items() if k in('id','part','no','level')}
         l|={'sample':names(sample[0]) if sample else old['sample'],'title':{},'rule':{n:[] for n in LANGS},'examples':[],'tasks':[]}
-        was_ex={names(e['en']):e for e in old['examples']};was_task={names(key(t)):t for t in old['tasks']}
+        was_ex={names(e[S]):e for e in old['examples']};was_task={names(key(t)):t for t in old['tasks']}
         was_bad={(n,names(a)):w for n in old['rule'] for p in old['rule'][n] if isinstance(p,dict) and 'mistakes' in p for a,_,w in p['mistakes']}
         bad={n:[] for n in LANGS};mode='rule'
         def put(n,kind,*c):
@@ -74,13 +87,13 @@ def parse(text,books):
             return value
         for raw in lines:
             s=raw.strip()
-            if not s:continue
+            if not s or re.fullmatch(r'P \d+',s):continue
             if s in('EX','TASKS'):mode=s;continue
             f=[x.strip() for x in re.split(r'\s\|\s',s)]
             if mode=='EX':
                 if len(f)!=4:no(f'{len(f)} полей в примере: {s}')
                 e=names(f[0]);o=was_ex.get(e)
-                l['examples'].append({'en':e}|{n:plain(keep(v,o and o.get(n),s)) for n,v in zip(LANGS,f[1:])});continue
+                l['examples'].append({S:e}|{n:plain(keep(v,o and o.get(n),s)) for n,v in zip(LANGS,f[1:])});continue
             if mode=='TASKS':
                 k=s[0];f[0]=f[0][1:].strip()
                 if s[1]!=' ' or k not in 'qub':no(f'непонятное задание: {s}')
@@ -108,7 +121,7 @@ def parse(text,books):
                 t['why']={n:mark(keep(v,o and o['why'].get(n),s),n) for n,v in zip(LANGS,rest[3:])}
                 if k=='b' and len(f)>8:t['alt']=[names(x) for x in f[8:]]
                 l['tasks'].append(t);continue
-            only=re.match(r'(uz|ru|tr):(.*)',s)
+            only=re.match(r'(uz|ru|en|tr):(.*)',s)
             langs=(only[1],) if only else LANGS
             if only:s=only[2].strip();f=[x.strip() for x in re.split(r'\s\|\s',s)]
             k=s[0]
@@ -148,7 +161,7 @@ def show(l):
             elif 'tree' in p:r.append(f"{pre}t {back(p['tree'])}")
             elif 'table' in p:r+=[f'{pre}| {back(a)} | {b}' for a,b in p['table']]
             else:r+=[f'{pre}x {back(a)} | {back(b)} | {c}' for a,b,c in p['mistakes']]
-    r.append('EX');r+=[' | '.join([back(e['en'])]+[e[n] for n in langs]) for e in l['examples']];r.append('TASKS')
+    r.append('EX');r+=[' | '.join([back(e[S])]+[e[n] for n in langs]) for e in l['examples']];r.append('TASKS')
     for t in l['tasks']:
         end=[t['tr'][n] for n in langs]+[t['why'][n] for n in langs]
         if 'build' in t:r.append('b '+' | '.join([back(' / '.join(t['build'])),t['end']]+end+[back(a) for a in t.get('alt',[])]))
@@ -161,15 +174,18 @@ if __name__=='__main__':
     what,*args=sys.argv[1:] or ['']
     books={p:load(p) for p in FILES.values()}
     if what=='show':
-        for i in args:print(show(next(l for b in books.values() for l in b if l['id']==i)),end='\n\n')
+        for i in args:
+            use(next(p for s,p in FILES.items() if i.startswith(s)));print(show(next(l for b in books.values() for l in b if l['id']==i)),end='\n\n')
     elif what=='put':
         for f in args:
             for path,l in parse(open(f,encoding='utf-8').read(),books):
-                b=books[path];b[next(k for k,x in enumerate(b) if x['id']==l['id'])]=l
+                b=books[path];use(path);at=next((k for k,x in enumerate(b) if x['id']==l['id']),None)
+                if at is None:b.append(l);b.sort(key=lambda x:x['part'])
+                else:b[at]=l
                 print(l['id'],'| объяснение',*(f"{n} {size(l['rule'][n])}" for n in LANGS),'| примеров',len(l['examples']),'заданий',len(l['tasks']))
         for p,b in books.items():save(p,b)
     elif what=='left':
         for p,b in books.items():
-            miss=[l['id'] for l in b if set(l['title'])!=set(LANGS)];print(p,'всего',len(b),'не на трёх языках',len(miss),' '.join(miss))
+            use(p);miss=[l['id'] for l in b if set(l['title'])!=set(LANGS)];print(p,'всего',len(b),'не на трёх языках',len(miss),' '.join(miss))
             print('   короткое объяснение:',' '.join(f"{l['id']}({min(size(l['rule'][n]) for n in l['rule'])})" for l in b if set(l['title'])==set(LANGS) and min(size(l['rule'][n]) for n in LANGS)<1200))
     else:print(__doc__)

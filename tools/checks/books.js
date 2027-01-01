@@ -1,9 +1,9 @@
-// Учебники других авторов (BOOKS в js/grammar.js): видны только тем, кто учит английский; свои номера уроков, «Назад» ведёт к открытой части, в конце части следующая.
+// Учебники других авторов (BOOKS в js/grammar.js): видны только с нужным изучаемым языком; свои номера уроков, «Назад» ведёт к открытой части, в конце части следующая.
 // Потом помещается ли каждый урок и упражнение на каждом родном языке на трёх экранах. Ответы в упражнениях проверяет bookanswers
 const {chromium}=require('playwright');const o=process.argv[2];(async()=>{const b=await chromium.launch();
 const {mk,fit}=require('./fit.js')(b);
 const flow=async()=>{const p=await mk(360,740),is=(ok,t)=>{if(!ok)console.log('ERR',t)};
-const seen=await p.evaluate(()=>{const r=[];for(const g in langs)for(const n in langs)if(g!==n&&n!=='zh'){target=g;native=n;if(bookKeys().length)r.push(n+g)}native='uz';target='en';menu();return r.join()});is(seen.split(',').sort().join()==='ruen,tren,uzen','учебники видны для '+seen);
+const seen=await p.evaluate(()=>{const r=[];for(const g in langs)for(const n in langs)if(g!==n&&n!=='zh'){target=g;native=n;if(bookKeys().length)r.push(n+g)}native='uz';target='en';menu();return r.join()});is(seen.split(',').sort().join()==='enru,ruen,tren,trru,uzen,uzru','учебники видны для '+seen);
 await p.click('button:has-text("Darslar")');is(await p.locator('main button').count()===2,'в «Уроках» не две кнопки');await p.screenshot({path:o+'/L0.png'});
 const total=await p.evaluate(()=>LESSON_COUNT.en+BOOKS.syntax.count+BOOKS.brown.count);is((await p.locator('main button').first().innerText()).replace(/\s+/g,' ').trim()===`Grammatika Bo‘limlar: 3 · Mavzular: ${total}`,'числа на кнопке «Грамматика»');
 await p.click('button:has-text("Grammatika")');is(await p.locator('main button').count()===3&&(await p.textContent('#back')).includes('Grammatika'),'в «Грамматике» не три кнопки');await p.screenshot({path:o+'/S0.png'});
@@ -26,6 +26,11 @@ await p.locator('.lesson:visible').nth(4).click();await p.click('.after');is(awa
 await p.evaluate(()=>{const L=grammarBook.brown,x=L.findLast(x=>x.part===1);grammarDone[x.id]=[6,6];lessonScreen(x)});await p.click('.after');await p.waitForTimeout(500);await p.click('#back');is(await open()===44,'следующая часть не открылась');
 await p.waitForTimeout(500);await p.click('#back');await p.click('button:has-text("Goold Brown")');is(await open()===0,'после выхода части не свёрнуты');
 await p.evaluate(()=>lessonScreen(grammarBook.brown.at(-1)));is(await p.locator('.after').count()===0,'лишняя кнопка в конце Brown');await p.screenshot({path:o+'/B3.png',fullPage:true});
-await p.evaluate(()=>lessonScreen(grammarBook.brown.find(x=>x.id==='gb-same-case')));await p.screenshot({path:o+'/B4.png',fullPage:true});console.log('учебники пройдены')};
-const jobs=[[360,740,100],[320,568,100],[390,844,140]].flatMap(s=>['syntax','brown'].flatMap(g=>['uz','ru','tr'].map(n=>[...s,g,n]))),worker=async()=>{while(jobs.length)await fit(jobs.shift())};
+await p.evaluate(()=>lessonScreen(grammarBook.brown.find(x=>x.id==='gb-same-case')));await p.screenshot({path:o+'/B4.png',fullPage:true});
+for(const [n,name,debira] of [['uz','Grammatika','Debira grammatikasi'],['en','Grammar','Debira Grammar'],['tr','Dil Bilgisi','Debira Dil Bilgisi']]){ // Forbes, книга о русском языке
+ await p.evaluate(n=>{native=n;target='ru';lessonsScreen()},n);await p.waitForTimeout(450);await p.click(`button:has-text("${name}")`);is(await p.locator('main button').count()===2&&await p.locator(`button:has-text("${debira}")`).count()===1,n+': в русской «Грамматике» не две кнопки');await p.screenshot({path:`${o}/F0${n}.png`});
+ await p.waitForTimeout(450);await p.click('button:has-text("Forbes")');await p.waitForSelector('.source');is(await p.locator('.lesson').count()===await p.evaluate(()=>BOOKS.forbes.count),n+': не те уроки Forbes');await p.locator('.fold').first().click();await p.screenshot({path:`${o}/F1${n}.png`,fullPage:true});
+ await p.evaluate(()=>lessonScreen(grammarBook.forbes[3]));await p.screenshot({path:`${o}/F2${n}.png`,fullPage:true});await p.evaluate(()=>lessonScreen(grammarBook.forbes.at(-1)));await p.screenshot({path:`${o}/F3${n}.png`,fullPage:true})}
+console.log('учебники пройдены')};
+const jobs=[[360,740,100],[320,568,100],[390,844,140]].flatMap(s=>['syntax','brown','forbes'].flatMap(g=>(g==='forbes'?['uz','en','tr']:['uz','ru','tr']).map(n=>[...s,g,n]))),worker=async()=>{while(jobs.length)await fit(jobs.shift())};
 await Promise.all([flow(),worker(),worker(),worker()]);await b.close()})()
