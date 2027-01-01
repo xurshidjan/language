@@ -32,7 +32,7 @@ FILES={'syn-':'data/syntax.json','gb-':'data/brown.json'}
 NAMES={'Ali':'man','Aziz':'boy','Laylo':'girl','Nodira':'girl2','Tashkent':'city','Samarkand':'city2','Uzbekistan':'country','Olapar':'dog'}
 BACK={'{%s}'%v:k for k,v in NAMES.items()}
 # подписи частей предложения в объяснении выделяются сами; турецкое O это ещё и «он», его размечать вручную
-LABEL=r'S|NP|VP|PP|AdjP|AdvP|Adj|Adv|Det|Aux|Conj|Neg|Pro|TP|CP|N′|V′|T′|S[VO][VOAC]*|V[SO][SO]|V|N|P|T|C|O|A'
+LABEL=r'OBJ|S|NP|VP|PP|AdjP|AdvP|Adj|Adv|Det|Aux|Conj|Neg|Pro|TP|CP|N′|V′|T′|S[VO][VOAC]*|V[SO][SO]|V|N|P|T|C|O|A'
 def names(s):return re.sub(r'\b(%s)\b'%'|'.join(NAMES),lambda m:'{%s}'%NAMES[m[1]],s)
 def back(s):return re.sub(r'\{\w+\}',lambda m:BACK.get(m[0],m[0]),s)
 def label(s,n):
