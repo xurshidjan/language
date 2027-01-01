@@ -2,6 +2,8 @@
 // data/grammar/<изучаемый>.json: [{id,level,sample,title,rule,examples,tasks}], объяснения на каждом родном языке свои.
 // rule[родной]: строки, {head:подзаголовок}, {table:[[изучаемый,родной]]} и {mistakes:[[неверно,верно,почему]]}. Разметка текста описана у rich().
 // tasks: {q:'… ___ …',o:[верный,неверный,…],tr,why} выбрать слово, {build:[слова по порядку],end,tr,why,alt?:['другой верный порядок']} собрать предложение.
+// {tree:'[S [NP Ali] [VP sleeps]]'} рисует дерево предложения. У задания с ask:{родной} вместо «Выберите нужное слово» свой вопрос о фразе q, пропуска в ней может не быть.
+// Вторая книга: data/syntax.json по учебнику Alhamami, пока только английский для узбекского, id уроков начинаются с syn-
 // id урока не менять: по нему хранится результат
 // Общие тексты на изучаемом языке (sample, examples, tasks) содержат подстановки: {city}, {boy}. Ученик видит города и имена своей страны,
 // переводы и объяснения на его языке пишутся сразу с ними. LOCAL[изучаемый][родной], имена пишутся так, как в изучаемом языке.
@@ -65,15 +67,31 @@ function rich(parent,text){
   }
   return parent;
 }
-async function grammarScreen(){
-  stopAll();const book=target;app.textContent='';scrollTo(0,0);
-  backTo(lessonsScreen,grammarText[native],grammarScreen);const mine=here;
+// Учебник Alhamami: лицензия CC BY 4.0 требует назвать автора, дать ссылки и сказать, что текст изменён. Подпись не убирать
+const syntaxText='Alhamami grammatikasi',SYNTAX_COUNT=30,hasSyntax=()=>native==='uz'&&target==='en';
+function syntaxButton(){
+  const b=lineButton(syntaxText,'graduation-cap',amount(themesAmount,SYNTAX_COUNT));
+  b.onclick=syntaxScreen;return b;
+}
+const inSyntax=x=>x.id.startsWith('syn-');
+const listOf=x=>grammarBook[inSyntax(x)?'syntax':target];
+const listScreen=x=>inSyntax(x)?syntaxScreen:grammarScreen;
+const grammarScreen=()=>bookScreen(target,`grammar/${target}.json`,grammarText[native],grammarScreen);
+async function syntaxScreen(){
+  if(!await bookScreen('syntax','syntax.json',syntaxText,syntaxScreen))return;
+  const p=el('p','','source'),link=(text,url)=>{const a=document.createElement('a');a.textContent=text;a.href=url;a.target='_blank';a.rel='noopener';return a};
+  p.append('Manba. Munassir Alhamami, ',link('Foundations of Syntax','https://doi.org/10.5281/zenodo.22863856'),', 2026. Litsenziya ',link('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'),'. Matn o‘zbekchaga o‘girildi, qisqartirildi va soddalashtirildi. Misol va mashqlar Debira’niki. Muallif bu darslarni tekshirmagan.');
+}
+// список уроков книги; true, если он показан
+async function bookScreen(book,file,name,self){
+  stopAll();app.textContent='';scrollTo(0,0);
+  backTo(lessonsScreen,name,self);const mine=here;
   if(!grammarRaw[book]){
-    let list;try{list=await get(`grammar/${book}.json`)}catch(e){}
+    let list;try{list=await get(file)}catch(e){}
     if(mine!==here)return;  // пока грузилось, ушли на другой экран
     if(!list){
       withIcon(el('p',grammarOffline[native]),'triangle-alert');
-      withIcon(el('button',retryText[native],'start'),'rotate-ccw').onclick=grammarScreen;
+      withIcon(el('button',retryText[native],'start'),'rotate-ccw').onclick=self;
       return;
     }
     grammarRaw[book]=list;
@@ -87,9 +105,22 @@ async function grammarScreen(){
     if(done){const m=document.createElement('i');m.textContent=`${done[0]}/${done[1]}`;b.append(m,icon('check'))}
     b.onclick=()=>lessonScreen(x);
   });
+  return true;
+}
+// дерево предложения из скобок: [S [NP Ali] [VP sleeps]]
+function treeOf(text){
+  const parts=text.match(/[[\]]|[^[\]]+/g);let i=0;
+  const node=()=>{
+    i++;const [name,...words]=parts[i++].trim().split(' '),box=document.createElement('div'),label=document.createElement('b'),kids=document.createElement('div');
+    label.textContent=name;box.append(label);kids.className='kids';
+    if(words.length){const leaf=document.createElement('span');leaf.lang=target;leaf.textContent=words.join(' ');box.append(leaf)}
+    while(parts[i]!==']')if(parts[i]==='[')kids.append(node());else i++;
+    i++;if(kids.firstChild)box.append(kids);return box;
+  };
+  return node();
 }
 const lessonText={ru:n=>`Урок ${n}`,en:n=>`Lesson ${n}`,uz:n=>`${n}-dars`,tr:n=>`Ders ${n}`};
-const lessonName=x=>lessonText[native](grammarBook[target].findIndex(y=>y.id===x.id)+1);
+const lessonName=x=>lessonText[native](listOf(x).findIndex(y=>y.id===x.id)+1);
 function lessonScreen(x){
   stopAll();app.textContent='';scrollTo(0,0);
   rich(el('h1','','title'),x.title[native]);
@@ -103,6 +134,11 @@ function lessonScreen(x){
         const li=document.createElement('li'),d=document.createElement('div'),s=document.createElement('s'),good=document.createElement('p'),own=document.createElement('small');
         s.textContent=no;s.lang=good.lang=target;rich(good,yes);rich(own,why);d.append(s,good,own);li.append(d);list.append(li);
       }
+      continue;
+    }
+    if(part.tree){
+      const box=el('div','','tree');box.append(treeOf(part.tree));
+      for(let s=.95;box.scrollWidth>box.clientWidth&&s>.5;s-=.05)box.style.fontSize=s+'em';
       continue;
     }
     const t=el('table','','forms');
@@ -121,11 +157,11 @@ function lessonScreen(x){
   }
   withIcon(el('button',(grammarPaused[x.id]?goOnText:practiceText)[native],'start'),'play').onclick=()=>practice(x);
   nextLesson(x);
-  backTo(grammarScreen,lessonName(x),()=>lessonScreen(x));
+  backTo(listScreen(x),lessonName(x),()=>lessonScreen(x));
 }
 // Кнопка с названием следующего урока. Упражнения обязательны: пока их не сделали, вместо перехода предупреждение
 function nextLesson(x){
-  const list=grammarBook[target],after=list[list.indexOf(x)+1];
+  const list=listOf(x),after=list[list.indexOf(x)+1];
   if(!after)return;
   const b=el('button','','named after'),text=document.createElement('span'),small=document.createElement('small');
   small.textContent=nextLessonText[native];text.append(small);rich(text,after.title[native]);b.append(text,icon('arrow-right'));
@@ -154,7 +190,7 @@ function practice(x){
     if(!queue.length){lessonResult(x,total-missed.size,total);return}
     const t=queue[0],bar=el('progress','');bar.max=total;bar.value=total-left;bar.ariaLabel=`${total-left}/${total}`;
     const board=el('div','','spell task'),head=document.createElement('p'),card=document.createElement('div'),own=document.createElement('p'),line=document.createElement('p'),keys=document.createElement('div');
-    head.className='hint';head.textContent=(t.q?pickText:buildText)[native];
+    head.className='hint';rich(head,(t.ask||(t.q?pickText:buildText))[native]);
     card.className='claim';own.textContent=t.tr[native];own.lang=native;line.className='line';line.lang=target;card.append(line,own);
     board.append(head,card,keys);
     if(TEST)board.append(reportButton([t.q||sentence(t),t.tr[native],`${x.id}-${number(t)+1}`],'упражнение'));
@@ -173,11 +209,11 @@ function practice(x){
   next();
 }
 function pickTask(t,line,keys,finish){
-  const [a,b]=t.q.split('___'),gap=document.createElement('span');gap.className='gap';
-  const tail=b.match(/^\S*/)[0],hold=document.createElement('span');hold.style.whiteSpace='nowrap';hold.append(gap,tail);line.append(a,hold,b.slice(tail.length));  // точка не уходит на новую строку
+  const [a,b='']=t.q.split('___'),gap=document.createElement('span');gap.className='gap';
+  const tail=b.match(/^\S*/)[0],hold=document.createElement('span');hold.style.whiteSpace='nowrap';hold.append(gap,tail);line.append(a);if(t.q.includes('___'))line.append(hold,b.slice(tail.length));  // точка не уходит на новую строку
   keys.className='choices task-choices';
   for(const w of mix([...t.o])){
-    const k=document.createElement('button');k.textContent=w;k.lang=target;keys.append(k);
+    const k=document.createElement('button');k.textContent=w;if(!t.ask)k.lang=target;keys.append(k);
     k.onclick=()=>{
       for(const e of keys.children)e.disabled=true;
       const ok=w===t.o[0];k.className=ok?'ok':'no';
@@ -217,5 +253,5 @@ function lessonResult(x,good,total){
   nextLesson(x);
   withIcon(el('button',practiceAgain[native]),'rotate-ccw').onclick=()=>practice(x);
   withIcon(el('button',ruleText[native]),'book-open').onclick=()=>lessonScreen(x);
-  backTo(grammarScreen,lessonName(x));
+  backTo(listScreen(x),lessonName(x));
 }
