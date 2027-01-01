@@ -29,7 +29,7 @@ function lineButton(name,iconName,line){
   text.append(small);b.append(icon(iconName),text);return b;
 }
 // что есть в «Уроках»; новый вид уроков добавляйте кнопкой сюда
-const lessonSections=()=>[...target==='zh'?[]:[grammarButton],...bookKeys().map(key=>()=>bookButton(key)),phrasesButton];
+const lessonSections=()=>[...target==='zh'?[]:[grammarButton],phrasesButton];
 function lessonsButton(){  // такая же, как «Слова»
   const b=lineButton(lessonsText[native],'graduation-cap',amount(sectionsAmount,lessonSections().length));
   b.onclick=lessonsScreen;el('h1','').append(b);
