@@ -697,15 +697,15 @@ function cardsResult(score,mistakes){
   backTo(cardsFrom,cardsTitle());
 }
 const cardsTitle=()=>current?cardsName||titleOf(current):reviewText[native];
-// Самое длинное слово должно поместиться в строку целиком: если не помещается, пишем мельче. taken: сколько места занято по бокам
+// Самое длинное слово должно поместиться в строку целиком: если не помещается, пишем мельче. taken: сколько места занято по бокам, size: обычный размер букв
 const ruler=document.createElement('canvas').getContext('2d');
-function wholeWord(e,text,taken,weight=400){
+function wholeWord(e,text,taken,weight=400,size='1em'){
   // ширина слова при буквах в 1px. У шрифта айфона мелкие буквы шире крупных, поэтому меряем и те, и другие
-  const width=Math.max(...[12,100].map(size=>{
-    ruler.font=`${weight} ${size}px system-ui,sans-serif`;
-    return Math.max(...text.split(/[\s-]+/).map(x=>ruler.measureText(x).width))/size;
+  const width=Math.max(...[12,100].map(px=>{
+    ruler.font=`${weight} ${px}px system-ui,sans-serif`;
+    return Math.max(...text.split(/[\s-]+/).map(x=>ruler.measureText(x).width))/px;
   }));
-  e.style.fontSize=`min(1em,calc((min(var(--W),420px) - ${taken}px)/${width.toFixed(2)}))`;
+  e.style.fontSize=`min(${size},calc((min(var(--W),420px) - ${taken}px)/${width.toFixed(2)}))`;
 }
 function play(all,queue,score,mistakes){
   app.textContent='';scrollTo(0,0);onSound=null;

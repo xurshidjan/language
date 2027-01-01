@@ -83,7 +83,7 @@ function rich(parent,text){
 // count: сколько уроков, менять вместе с файлом. Уроки пишет и меняет tools/books.py. Подпись об источнике не убирать: у Alhamami лицензия CC BY 4.0 требует автора, ссылки и слова об изменениях,
 // книга Goold Brown 1851 года в общественном достоянии
 const BOOKS={
-  syntax:{id:'syn-',langs:'uz',icon:'graduation-cap',count:75,
+  syntax:{id:'syn-',langs:'uz ru tr',icon:'graduation-cap',count:75,
     name:{uz:'Alhamami grammatikasi',ru:'Грамматика Alhamami',tr:'Alhamami Dil Bilgisi'},
     chapter:{uz:n=>`${n}-bob. `,ru:n=>`Глава ${n}. `,tr:n=>`${n}. Bölüm. `},
     icons:['puzzle','shapes','key-round','package','scissors','sprout','briefcase','users','book','circle-question-mark','handshake','timer','megaphone','brain','globe'],
@@ -95,7 +95,7 @@ const BOOKS={
       uz:link=>['Manba. Munassir Alhamami, ',link('Foundations of Syntax','https://doi.org/10.5281/zenodo.22863856'),', 2026. Litsenziya ',link('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'),'. Matn o‘zbekcha qayta hikoya qilindi, qisqartirildi va soddalashtirildi. Misol va mashqlar Debira’niki. Muallif bu darslarni tekshirmagan.'],
       ru:link=>['Источник. Munassir Alhamami, ',link('Foundations of Syntax','https://doi.org/10.5281/zenodo.22863856'),', 2026. Лицензия ',link('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'),'. Текст пересказан по-русски, сокращён и упрощён. Примеры и упражнения составила Debira. Автор эти уроки не проверял.'],
       tr:link=>['Kaynak. Munassir Alhamami, ',link('Foundations of Syntax','https://doi.org/10.5281/zenodo.22863856'),', 2026. Lisans ',link('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'),'. Metin Türkçe olarak yeniden anlatıldı, kısaltıldı ve sadeleştirildi. Örnekler ve alıştırmalar Debira’nındır. Yazar bu dersleri incelememiştir.']}},
-  brown:{id:'gb-',langs:'uz',icon:'library',count:114,
+  brown:{id:'gb-',langs:'uz ru tr',icon:'library',count:114,
     name:{uz:'Goold Brown grammatikasi',ru:'Грамматика Goold Brown',tr:'Goold Brown Dil Bilgisi'},
     icons:['info','spell-check','shapes','puzzle','quote','layers'],
     parts:{
@@ -145,7 +145,7 @@ async function bookScreen(book,file,name,self){
     if(x.level!==level){  // глава внутри части; если часть и есть глава, level у урока нет
       const h=document.createElement(parts?'h3':'h2');h.textContent=level=x.level;h.className='level';if(parts)groups[x.part].push(h);else app.append(h)}
     const b=document.createElement('button'),text=document.createElement('span'),sample=document.createElement('small'),n=document.createElement('b'),done=grammarDone[x.id];
-    n.textContent=x.no||i+1;rich(text,x.title[native]);sample.textContent=x.sample;sample.lang=target;text.append(sample);b.append(n,text);
+    n.textContent=x.no||i+1;rich(text,x.title[native]);wholeWord(text,bare(x.title[native]),done?207:128);sample.textContent=x.sample;sample.lang=target;text.append(sample);b.append(n,text);
     if(done){const m=document.createElement('i');m.textContent=`${done[0]}/${done[1]}`;b.append(m,icon('check'))}
     b.className='named lesson';b.onclick=()=>lessonScreen(x);
     if(parts)groups[x.part].push(b);else app.append(b);
@@ -171,7 +171,7 @@ const lessonName=x=>lessonText[native](x.no||listOf(x).findIndex(y=>y.id===x.id)
 function lessonScreen(x){
   if(x.part!==undefined)bookOpen.add(x.part);  // «Назад» ведёт к открытой части, в которой этот урок
   stopAll();app.textContent='';scrollTo(0,0);
-  rich(el('h1','','title'),x.title[native]);
+  wholeWord(rich(el('h1','','title'),x.title[native]),bare(x.title[native]),TEST?81:35,700,'min(30px,calc(var(--W)*.082))');
   if(TEST){const b=reportButton([x.sample,bare(x.title[native]),x.id],'урок');app.append(b)}
   for(const part of x.rule[native]){
     if(typeof part==='string'){rich(el('p','','rule'),part);continue}
