@@ -4,6 +4,8 @@ python3 tools/books.py show syn-order gb-cases …   показать уроки
 python3 tools/books.py put уроки.txt …             записать уроки в файл книги: урок с тем же id заменяется целиком, номер и место остаются
 python3 tools/books.py add дополнения.txt …        вставить в урок раздел «В разговоре» перед «Запомним» (повторный запуск заменяет его):
                                                    строка @id урока, потом «- объяснение на трёх языках» и строки таблицы «| …»
+python3 tools/books.py more разделы.txt …          вставить ещё один раздел перед «В разговоре», прежний текст не трогая: @id урока,
+                                                   «# заголовок», «- абзац», «| строка таблицы»
 python3 tools/books.py left                        каким урокам не хватает языка и у каких короткое объяснение
 
 Как писать урок (поля через « | », порядок языков всегда uz | ru | tr):
@@ -170,6 +172,27 @@ def add(text,books):
             if b is None:sys.exit(f'{i}: нет раздела «{KEEP[n]}»')
             R[b if a is None else a:b]=new[n]
         print(i,*(f"{n} {size(l['rule'][n])}" for n in LANGS))
+def more(text,books):   # ещё один раздел перед «В разговоре»: @id, «# заголовок», абзацы и строки таблицы
+    for block in re.split(r'^@',text,flags=re.M)[1:]:
+        i,*lines=[x.strip() for x in block.strip().split('\n')];path=next(p for s,p in FILES.items() if i.startswith(s));use(path)
+        l=next((x for x in books[path] if x['id']==i),None) or sys.exit(f'{i}: нет такого урока')
+        new={n:[] for n in LANGS}
+        for s in filter(None,lines):
+            f=[x.strip() for x in re.split(r'\s\|\s',s[1:].strip())]
+            if s[0] not in '#-|' or len(f)!=3+(s[0]=='|'):sys.exit(f'{i}: {len(f)} полей: {s}')
+            for n,v in zip(LANGS,f[-3:]):
+                if s[0]=='#':new[n].append({'head':v})
+                elif s[0]=='-':new[n].append(v)
+                elif isinstance(new[n][-1],dict) and 'table' in new[n][-1]:new[n][-1]['table'].append([names(f[0]),v])
+                else:new[n].append({'table':[[names(f[0]),v]]})
+        for n in LANGS:
+            R=l['rule'][n];heads=[p.get('head') if isinstance(p,dict) else None for p in R]
+            if not new[n] or 'head' not in new[n][0]:sys.exit(f'{i}: раздел начинается с заголовка')
+            if new[n][0]['head'] in heads:sys.exit(f"{i}: такой раздел уже есть, «{new[n][0]['head']}»")
+            at=next((heads.index(t) for t in (TALK[n],KEEP[n]) if t in heads),None)
+            if at is None:sys.exit(f'{i}: нет раздела «{KEEP[n]}»')
+            R[at:at]=new[n]
+        print(i,*(f"{n} {size(l['rule'][n])}" for n in LANGS))
 def show(l):
     langs=[n for n in LANGS if n in l['title']];r=[f"=== {l['id']} | {back(l['sample'])}"]
     lev=l.get('level')
@@ -208,6 +231,9 @@ if __name__=='__main__':
         for p,b in books.items():save(p,b)
     elif what=='add':
         for f in args:add(open(f,encoding='utf-8').read(),books)
+        for p,b in books.items():save(p,b)
+    elif what=='more':
+        for f in args:more(open(f,encoding='utf-8').read(),books)
         for p,b in books.items():save(p,b)
     elif what=='left':
         for p,b in books.items():
