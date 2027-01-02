@@ -1,7 +1,9 @@
-"""Уроки по учебникам других авторов: data/syntax.json (Alhamami) и data/brown.json (Goold Brown), сразу на узбекском, русском и турецком; data/forbes.json (Forbes, книга о русском языке) на узбекском, английском и турецком.
+"""Уроки по учебникам других авторов: data/syntax.json (Alhamami) и data/brown.json (Goold Brown), сразу на узбекском, русском и турецком; data/forbes.json (Forbes) и data/magnus.json (Магнус), книги о русском языке, на узбекском, английском и турецком.
 
 python3 tools/books.py show syn-order gb-cases …   показать уроки в том же виде, в каком их пишут
 python3 tools/books.py put уроки.txt …             записать уроки в файл книги: урок с тем же id заменяется целиком, номер и место остаются
+python3 tools/books.py add дополнения.txt …        вставить в урок раздел «В разговоре» перед «Запомним» (повторный запуск заменяет его):
+                                                   строка @id урока, потом «- объяснение на трёх языках» и строки таблицы «| …»
 python3 tools/books.py left                        каким урокам не хватает языка и у каких короткое объяснение
 
 Как писать урок (поля через « | », порядок языков всегда uz | ru | tr):
@@ -32,8 +34,8 @@ b слова / по / порядку | . | перевод uz | ru | tr | поч�
 """
 import json,re,sys
 LANGS=('uz','ru','tr')
-BOOK_LANGS={'data/forbes.json':('uz','en','tr')};STUDIED={'data/forbes.json':'ru'}   # остальные книги об английском
-FILES={'syn-':'data/syntax.json','gb-':'data/brown.json','fb-':'data/forbes.json'}
+BOOK_LANGS={f'data/{k}.json':('uz','en','tr') for k in('forbes','magnus')};STUDIED=dict.fromkeys(BOOK_LANGS,'ru')   # остальные книги об английском
+FILES={'syn-':'data/syntax.json','gb-':'data/brown.json','fb-':'data/forbes.json','mg-':'data/magnus.json'}
 NAMES={'Ali':'man','Aziz':'boy','Laylo':'girl','Nodira':'girl2','Tashkent':'city','Samarkand':'city2','Uzbekistan':'country','Olapar':'dog','Uzbek':'nation'}
 RU_NAMES={'Али':'man','Азиз':'boy','Азиза':'boyof','Азизу':'boyto','Азизом':'boywith','Лайло':'girl','Нодира':'girl2','Ташкент':'city','Ташкенте':'cityin','Ташкента':'cityof','Самарканд':'city2','Самарканде':'city2in','Узбекистан':'country','Узбекистане':'countryin','Олапар':'dog'}
 NAMES|=RU_NAMES
@@ -148,6 +150,26 @@ def parse(text,books):
             if not l['rule'][n] or n not in l['title']:no(f'нет объяснения или названия, язык {n}')
         out.append((path,l))
     return out
+TALK={'uz':'Suhbatda','en':'In a conversation','tr':'Konuşmada','ru':'В разговоре'}
+KEEP={'uz':'Eslab qolamiz','en':'Let us remember','tr':'Aklımızda kalsın','ru':'Запомним'}
+def add(text,books):
+    for block in re.split(r'^@',text,flags=re.M)[1:]:
+        i,*lines=[x.strip() for x in block.strip().split('\n')];path=next(p for s,p in FILES.items() if i.startswith(s));use(path)
+        l=next((x for x in books[path] if x['id']==i),None) or sys.exit(f'{i}: нет такого урока')
+        new={n:[{'head':TALK[n]}] for n in LANGS}
+        for s in filter(None,lines):
+            f=[x.strip() for x in re.split(r'\s\|\s',s[1:].strip())]
+            if s[0] not in '-|' or len(f)!=3+(s[0]=='|'):sys.exit(f'{i}: {len(f)} полей: {s}')
+            for n,v in zip(LANGS,f[-3:]):
+                if s[0]=='-':new[n].append(v)
+                elif isinstance(new[n][-1],dict) and 'table' in new[n][-1]:new[n][-1]['table'].append([names(f[0]),v])
+                else:new[n].append({'table':[[names(f[0]),v]]})
+        for n in LANGS:
+            R=l['rule'][n];head=lambda t:next((k for k,p in enumerate(R) if isinstance(p,dict) and p.get('head')==t),None)
+            a,b=head(TALK[n]),head(KEEP[n])
+            if b is None:sys.exit(f'{i}: нет раздела «{KEEP[n]}»')
+            R[b if a is None else a:b]=new[n]
+        print(i,*(f"{n} {size(l['rule'][n])}" for n in LANGS))
 def show(l):
     langs=[n for n in LANGS if n in l['title']];r=[f"=== {l['id']} | {back(l['sample'])}"]
     lev=l.get('level')
@@ -183,6 +205,9 @@ if __name__=='__main__':
                 if at is None:b.append(l);b.sort(key=lambda x:x['part'])
                 else:b[at]=l
                 print(l['id'],'| объяснение',*(f"{n} {size(l['rule'][n])}" for n in LANGS),'| примеров',len(l['examples']),'заданий',len(l['tasks']))
+        for p,b in books.items():save(p,b)
+    elif what=='add':
+        for f in args:add(open(f,encoding='utf-8').read(),books)
         for p,b in books.items():save(p,b)
     elif what=='left':
         for p,b in books.items():

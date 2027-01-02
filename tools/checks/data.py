@@ -54,7 +54,7 @@ def plain_parts(l,n):
         if 'ask' in t:yield t['ask'][n]
 for f in sorted(glob.glob('data/grammar/*.json'))+[f'data/{k}.json' for k in BOOKS]:
     key=f.split('/')[-1][:-5];syntax=key in BOOKS   # учебник другого автора: родных языков может быть больше, чем уже открыто
-    lang='ru' if key=='forbes' else 'en' if syntax else key;LOCAL=LOCALS[lang];ids=set()
+    lang='ru' if key in('forbes','magnus') else 'en' if syntax else key;LOCAL=LOCALS[lang];ids=set()
     for l in json.load(open(f,encoding='utf-8')):
         i=l['id'];own=set(l['title']) if syntax and set(l['title'])>=set(BOOKS[key][2]) else set(BOOKS[key][2]) if syntax else set(LOCAL)
         def no(x):bad.append(f'{i}: {x}')
@@ -62,7 +62,7 @@ for f in sorted(glob.glob('data/grammar/*.json'))+[f'data/{k}.json' for k in BOO
         ids.add(i)
         for k in set(re.findall(r'\{(\w+)\}',json.dumps(l,ensure_ascii=False))):
             if any(k not in v for v in LOCAL.values()):no(f'нет такой подстановки в LOCAL: {{{k}}}')
-        if key in('brown','forbes') and not(isinstance(l['part'],int) and 0<=l['part']<(6 if key=='brown' else 10) and (set(l['level'])>=own if isinstance(l['level'],dict) else own=={'uz'})):no('нет части или главы')
+        if key in('brown','forbes','magnus') and not(isinstance(l['part'],int) and 0<=l['part']<(6 if key=='brown' else 10) and (set(l['level'])>=own if isinstance(l['level'],dict) else own=={'uz'})):no('нет части или главы')
         if key=='syntax' and(l['no']!=f"{(len(ids)-1)//5+1}.{(len(ids)-1)%5+1}" or l['part']!=(len(ids)-1)//5):no('номер урока не как в учебнике')
         for k in('title','rule'):
             if set(l[k])!=own:no(f'{k}: не те языки {set(l[k])}')
