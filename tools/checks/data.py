@@ -103,7 +103,7 @@ for f in sorted(glob.glob('data/grammar/*.json'))+[f'data/{k}.json' for k in BOO
                 if isinstance(t['o'],dict) and not set(t['o'])>=own:no(f'варианты не на всех языках: {n}')
             elif t['end'] not in list('.?!') or len(t['build'])<3:no(f'сборка: {n}')
             for a in t.get('alt',[]):   # другой верный порядок тех же слов
-                if sorted(a.split())!=sorted(n.split()) or a in(n,' '.join(n.split()[::-1])) or t['alt'].count(a)>1:no(f'другой порядок слов: {a}')
+                if sorted(a.split())!=sorted(n.split()) or a==n or t['alt'].count(a)>1:no(f'другой порядок слов: {a}')
         print(i,'заданий',len(l['tasks']),'примеров',len(l['examples']))
 lessons=','.join(f'{g}:{len(json.load(open(f"data/grammar/{g}.json",encoding="utf-8")))}' for g in('en','ru','tr','uz'))
 for k,(_,n,_) in BOOKS.items():

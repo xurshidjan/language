@@ -6,9 +6,12 @@ await p.addInitScript(()=>{const s=setTimeout;window.setTimeout=(f,t,...a)=>s(f,
 await p.route('**telegram.org/**',r=>r.abort());await p.route('**firebasedatabase**',r=>r.abort());await p.goto('http://127.0.0.1:8124/language/test/');await p.waitForSelector('footer');
 const r=await p.evaluate(async([g,n])=>{const syn=g in BOOKS;target=syn?bookTarget(g):g;const bad=[];if(syn){native=n;await sourceScreen(g)}else for(const m of [...Object.keys(LOCAL[g]),n]){native=m;await grammarScreen();if(!JSON.stringify(grammarBook[g].map(x=>x.examples)).includes(LOCAL[g][m].girl)||/\{\w+\}/.test(JSON.stringify(grammarBook[g])))bad.push('примеры не из местности ученика: '+m)} // родной язык меняют без перезапуска
 const tick=()=>new Promise(r=>setTimeout(r,5)),btn=(s,w)=>[...document.querySelectorAll(s)].find(b=>b.textContent===w);let count=0,other=0;
+// неверный порядок слов: обратный, а если он тоже верен (есть в alt), то любой другой неверный
+const perms=a=>a.length<2?[a]:a.flatMap((x,i)=>perms(a.toSpliced(i,1)).map(r=>[x,...r])),wrong=t=>{const good=o=>[t.build.join(' '),...t.alt||[]].includes(o.join(' ')),back=[...t.build].reverse();return good(back)?perms(t.build).find(o=>!good(o)):back};
+
 for(const x of grammarBook[g]){const N=x.tasks.length;
 const answer=async ok=>{const tr=document.querySelector('.line+p').textContent,m=x.tasks.filter(t=>t.tr[n]===tr);if(m.length!==1){bad.push(`${x.id}: одинаковый перевод «${tr}»`);return false}
- const t=m[0];if(t.q)btn('.choices button',ok?t.o[0]:t.o[1+count%(t.o.length-1)]).click();else for(const w of ok?t.build:[...t.build].reverse())btn('.bricks button:not(.used)',w).click();
+ const t=m[0];if(t.q)btn('.choices button',ok?t.o[0]:t.o[1+count%(t.o.length-1)]).click();else for(const w of ok?t.build:wrong(t))btn('.bricks button:not(.used)',w).click();
  const good=!!document.querySelector('.claim.good');if(good!==ok)bad.push(`${x.id}: ответ принят неправильно «${tr}»`);
  const s=document.querySelector('.line').innerText.replace(/\s+/g,' ').trim(),full=t.q?t.q.replace('___',t.o[0]):sentence(t);if(!s.endsWith(full))bad.push(`${x.id}: показано «${s}» вместо «${full}»`);
  if(!ok&&document.querySelector('.why').textContent.replaceAll('\u2060','')!==t.why[n].replace(/[*_]/g,''))bad.push(`${x.id}: нет объяснения`);count++;await tick();return true};

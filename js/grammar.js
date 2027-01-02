@@ -106,13 +106,13 @@ const BOOKS={
       uz:link=>['Manba. Goold Brown, ',link('The Grammar of English Grammars','https://archive.org/details/grammarofenglish00browrich'),', 1851. Kitobning mualliflik huquqi muddati tugagan, undan hamma foydalanishi mumkin. Matn o‘zbekcha qayta hikoya qilindi, qisqartirildi, soddalashtirildi va bugungi ingliz tiliga moslandi. Misol va mashqlar Debira’niki.'],
       ru:link=>['Источник. Goold Brown, ',link('The Grammar of English Grammars','https://archive.org/details/grammarofenglish00browrich'),', 1851. Срок авторских прав на книгу истёк, ею может пользоваться каждый. Текст пересказан по-русски, сокращён, упрощён и приведён к современному английскому. Примеры и упражнения составила Debira.'],
       tr:link=>['Kaynak. Goold Brown, ',link('The Grammar of English Grammars','https://archive.org/details/grammarofenglish00browrich'),', 1851. Kitabın telif süresi dolmuştur, onu herkes kullanabilir. Metin Türkçe olarak yeniden anlatıldı, kısaltıldı, sadeleştirildi ve bugünkü İngilizceye uyarlandı. Örnekler ve alıştırmalar Debira’nındır.']}},
-  forbes:{id:'fb-',langs:'uz en tr',target:'ru',icon:'library',count:45,
+  forbes:{id:'fb-',langs:'uz en tr',target:'ru',icon:'library',count:75,
     name:{uz:'Forbes grammatikasi',en:'Forbes Grammar',tr:'Forbes Dil Bilgisi'},
-    icons:['spell-check','package','users','shapes'],
+    icons:['spell-check','package','users','shapes','timer','puzzle','key-round'],
     parts:{
-      uz:['1-qism. Harf va tovushlar','2-qism. Ot','3-qism. Olmosh','4-qism. Sifat'],
-      en:['Part 1. Letters and sounds','Part 2. Nouns','Part 3. Pronouns','Part 4. Adjectives'],
-      tr:['1. Kısım. Harfler ve sesler','2. Kısım. İsim','3. Kısım. Zamir','4. Kısım. Sıfat']},
+      uz:['1-qism. Harf va tovushlar','2-qism. Ot','3-qism. Olmosh','4-qism. Sifat','5-qism. Son, vaqt, pul','6-qism. Ravish va bog‘lovchi','7-qism. Kelishik va predlog'],
+      en:['Part 1. Letters and sounds','Part 2. Nouns','Part 3. Pronouns','Part 4. Adjectives','Part 5. Numbers, time, money','Part 6. Adverbs and joining words','Part 7. Cases and prepositions'],
+      tr:['1. Kısım. Harfler ve sesler','2. Kısım. İsim','3. Kısım. Zamir','4. Kısım. Sıfat','5. Kısım. Sayı, zaman, para','6. Kısım. Zarf ve bağlaç','7. Kısım. Hal ve edat']},
     source:{
       uz:link=>['Manba. Nevill Forbes, ',link('Russian Grammar','https://archive.org/details/russiangrammar00forbgoog'),', 1916. Kitobning mualliflik huquqi muddati tugagan, undan hamma foydalanishi mumkin. Mavzular tartibi kitobdagidek. Matn o‘zbekcha yangidan yozildi va bugungi rus tiliga moslandi. Misol va mashqlar Debira’niki.'],
       en:link=>['Source. Nevill Forbes, ',link('Russian Grammar','https://archive.org/details/russiangrammar00forbgoog'),', 1916. The copyright has expired and anyone may use the book. The order of topics follows the book. The text is newly written in simple English and matches modern Russian. The examples and exercises are by Debira.'],
