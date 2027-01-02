@@ -103,6 +103,7 @@ for f in sorted(glob.glob('data/grammar/*.json'))+[f'data/{k}.json' for k in BOO
                 if isinstance(t['o'],dict) and not set(t['o'])>=own:no(f'варианты не на всех языках: {n}')
             elif t['end'] not in list('.?!') or len(t['build'])<3:no(f'сборка: {n}')
             if 'build' in t and len(t['build'])<5 and 1+len(t.get('alt',[]))>=len(set(itertools.permutations(t['build']))):no(f'верен любой порядок слов, ошибиться нельзя: {n}')
+            if 'build' in t and lang=='ru' and syntax and f"_{n[0].upper()+n[1:]}{t['end'].strip('.')}_" not in t['why']['en']:no(f'предложение в пояснении не такое, как в сборке (запятая, тире?): {n}')
             for a in t.get('alt',[]):   # другой верный порядок тех же слов
                 if sorted(a.split())!=sorted(n.split()) or a==n or t['alt'].count(a)>1:no(f'другой порядок слов: {a}')
         print(i,'заданий',len(l['tasks']),'примеров',len(l['examples']))

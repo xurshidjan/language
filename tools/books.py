@@ -6,6 +6,13 @@ python3 tools/books.py add дополнения.txt …        вставить 
                                                    строка @id урока, потом «- объяснение на трёх языках» и строки таблицы «| …»
 python3 tools/books.py more разделы.txt …          вставить ещё один раздел перед «В разговоре», прежний текст не трогая: @id урока,
                                                    «# заголовок», «- абзац», «| строка таблицы»
+python3 tools/books.py fix правки.txt …            точечные правки: @id урока, пары строк «< старый кусок» и «> новый кусок» (во всех языках, где он есть),
+                                                   «- русский» убрать строку таблицы, «+ после этой | русский | uz | en | tr» добавить,
+                                                   «b слова / сборки | ещё верный порядок | -лишний порядок»,
+                                                   «c слова / сборки | новые / слова | верный порядок = uz | en | tr» заменить сборку (перевод, только если предложение другое),
+                                                   «o вопрос | неверный вариант | новый неверный вариант»,
+                                                   «x старая ошибка | новая ошибка | как верно | uz | en | tr»
+                                                   если хоть одна строка файла не подошла, не записывается ничего
 python3 tools/books.py left                        каким урокам не хватает языка и у каких короткое объяснение
 
 Как писать урок (поля через « | », порядок языков всегда uz | ru | tr):
@@ -193,6 +200,83 @@ def more(text,books):   # ещё один раздел перед «В разг�
             if at is None:sys.exit(f'{i}: нет раздела «{KEEP[n]}»')
             R[at:at]=new[n]
         print(i,*(f"{n} {size(l['rule'][n])}" for n in LANGS))
+def fix(text,books):   # точечные правки: @id, затем пары «< старый кусок» и «> новый кусок», строки таблиц, сборки и варианты
+    for block in re.split(r'^@',text,flags=re.M)[1:]:
+        i,*lines=block.strip('\n').split('\n');i=i.strip();path=next(p for s,p in FILES.items() if i.startswith(s));use(path)
+        l=next((x for x in books[path] if x['id']==i),None) or sys.exit(f'{i}: нет такого урока')
+        def walk(x,f):
+            if isinstance(x,str):return f(x)
+            if isinstance(x,list):return [walk(v,f) for v in x]
+            if isinstance(x,dict):return {k:v if k in('id','part') else walk(v,f) for k,v in x.items()}
+            return x
+        old=None
+        for s in lines:
+            if not s.strip():continue
+            k,v=s[0],s[2:]
+            if s[1:2]!=' ':sys.exit(f'{i}: непонятная строка: {s}')
+            if k=='<':old=v
+            elif k=='>':
+                n=[0]
+                def f(x):
+                    n[0]+=x.count(old);return x.replace(old,v)
+                new=walk(l,f)
+                if old is None or not n[0]:sys.exit(f'{i}: не нашёл «{old}»')
+                l.clear();l.update(new);print(i,n[0],'×',old[:60],'→',v[:60]);old=None
+            elif k=='-':   # убрать строку таблицы с этим русским текстом
+                n=0
+                for g in LANGS:
+                    for p in l['rule'][g]:
+                        if isinstance(p,dict) and 'table' in p:
+                            m=[r for r in p['table'] if r[0]!=names(v.strip())];n+=len(p['table'])-len(m);p['table']=m
+                    l['rule'][g]=[p for p in l['rule'][g] if p!={'table':[]}]
+                if not n:sys.exit(f'{i}: нет строки «{v}»')
+                print(i,'убрана строка',v)
+            elif k=='+':   # + после этой строки | русский | uz | en | tr
+                at,ru,*tr=[x.strip() for x in re.split(r'\s\|\s',v)];n=0
+                if len(tr)!=3:sys.exit(f'{i}: {len(tr)} переводов: {s}')
+                for g,t in zip(LANGS,tr):
+                    for p in l['rule'][g]:
+                        if isinstance(p,dict) and 'table' in p:
+                            j=next((j for j,r in enumerate(p['table']) if r[0]==names(at)),None)
+                            if j is not None:p['table'].insert(j+1,[names(ru),t]);n+=1;break
+                if n!=3:sys.exit(f'{i}: строка «{at}» нашлась {n} раз')
+                print(i,'добавлена строка',ru)
+            elif k=='x':   # x старая ошибка | новая ошибка | как верно | uz | en | tr
+                b,bad,ok,*tr=[names(x.strip()) for x in re.split(r'\s\|\s',v)];n=0
+                if len(tr)!=3:sys.exit(f'{i}: {len(tr)} пояснений: {s}')
+                for g,t in zip(LANGS,tr):
+                    for p in l['rule'][g]:
+                        for m in p.get('mistakes',[]) if isinstance(p,dict) else []:
+                            if m[0]==b:m[:]=[bad,ok,t];n+=1
+                if n!=3:sys.exit(f'{i}: ошибка «{b}» нашлась {n} раз')
+                print(i,'ошибка',b,'→',bad)
+            elif k=='b':   # b слова / по / порядку | ещё верный порядок | -лишний порядок
+                b,*alts=[x.strip() for x in re.split(r'\s\|\s',v)];t=next((t for t in l['tasks'] if t.get('build')==names(b).split(' / ')),None) or sys.exit(f'{i}: нет сборки «{b}»')
+                for a in alts:
+                    if a.startswith('-'):
+                        if names(a[1:]) not in t.get('alt',[]):sys.exit(f'{i}: нет порядка «{a[1:]}»')
+                        t['alt'].remove(names(a[1:]))
+                    elif names(a) not in t.get('alt',[]):t.setdefault('alt',[]).append(names(a))
+                if t.get('alt')==[]:del t['alt']
+                print(i,'порядки слов',b,len(t.get('alt',[])))
+            elif k=='c':   # c слова / сборки | новые / слова | верный порядок | ещё порядок = uz | en | tr   (перевод и пояснение, если предложение другое)
+                v,_,tr=v.partition(' = ');b,n,*alts=[names(x.strip()) for x in re.split(r'\s\|\s',v)]
+                t=next((t for t in l['tasks'] if t.get('build')==b.split(' / ')),None) or sys.exit(f'{i}: нет сборки «{b}»')
+                t['build']=n.split(' / ');t.pop('alt',None)
+                if alts:t['alt']=alts
+                if tr:
+                    tr=[names(x.strip()) for x in re.split(r'\s\|\s',tr)]
+                    if len(tr)!=3:sys.exit(f'{i}: {len(tr)} переводов: {s}')
+                    t['tr']=dict(zip(LANGS,tr))
+                if tr or t['why']['en'].startswith('The sentence is _'):
+                    r=n.replace(' / ',' ');r=r[0].upper()+r[1:]+('' if t['end']=='.' else t['end'])
+                    r=f'_{r}_'+('.' if t['end']=='.' else '');t['why']=dict(zip(LANGS,(f'To‘g‘ri gap {r}',f'The sentence is {r}',f'Doğru cümle {r}')))
+                print(i,'сборка',n,len(alts))
+            elif k=='o':   # o вопрос | неверный вариант | новый неверный вариант
+                q,a,n=[names(x.strip()) for x in re.split(r'\s\|\s',v)];t=next((t for t in l['tasks'] if t.get('q')==q and a in t['o'][1:]),None) or sys.exit(f'{i}: нет варианта «{a}» у «{q}»')
+                if n in t['o']:sys.exit(f'{i}: вариант «{n}» уже есть')
+                t['o'][t['o'].index(a)]=n;print(i,'вариант',a,'→',n)
+            else:sys.exit(f'{i}: непонятная строка: {s}')
 def show(l):
     langs=[n for n in LANGS if n in l['title']];r=[f"=== {l['id']} | {back(l['sample'])}"]
     lev=l.get('level')
@@ -234,6 +318,9 @@ if __name__=='__main__':
         for p,b in books.items():save(p,b)
     elif what=='more':
         for f in args:more(open(f,encoding='utf-8').read(),books)
+        for p,b in books.items():save(p,b)
+    elif what=='fix':
+        for f in args:fix(open(f,encoding='utf-8').read(),books)
         for p,b in books.items():save(p,b)
     elif what=='left':
         for p,b in books.items():
