@@ -1,5 +1,5 @@
 """Проверка данных: уроки data/grammar/*.json, разговорник data/phrases.json и data/phrases-zh.json, китайские слова data/zh.json и data/explain/zh/."""
-import glob,json,re
+import glob,itertools,json,re
 bad=[]
 js=open('js/grammar.js',encoding='utf-8').read();block=js[js.index('const LOCAL={'):js.index('const localize')]
 BOOKS={k:(i,n,l.split()) for k,i,l,n in re.findall(r"^  (\w+):\{id:'([\w-]+)',langs:'([\w ]+)',.*?count:(\d+)",js,re.M)}  # учебники других авторов и родные языки, на которых они готовы
@@ -102,6 +102,7 @@ for f in sorted(glob.glob('data/grammar/*.json'))+[f'data/{k}.json' for k in BOO
                     if len(set(o))!=len(o) or len(o)<2:no(f'варианты: {n}')
                 if isinstance(t['o'],dict) and not set(t['o'])>=own:no(f'варианты не на всех языках: {n}')
             elif t['end'] not in list('.?!') or len(t['build'])<3:no(f'сборка: {n}')
+            if 'build' in t and len(t['build'])<5 and 1+len(t.get('alt',[]))>=len(set(itertools.permutations(t['build']))):no(f'верен любой порядок слов, ошибиться нельзя: {n}')
             for a in t.get('alt',[]):   # другой верный порядок тех же слов
                 if sorted(a.split())!=sorted(n.split()) or a==n or t['alt'].count(a)>1:no(f'другой порядок слов: {a}')
         print(i,'заданий',len(l['tasks']),'примеров',len(l['examples']))
