@@ -117,7 +117,7 @@ const BOOKS={
       uz:link=>['Manba. Nevill Forbes, ',link('Russian Grammar','https://archive.org/details/russiangrammar00forbgoog'),', 1916. Kitobning mualliflik huquqi muddati tugagan, undan hamma foydalanishi mumkin. Mavzular tartibi kitobdagidek. Matn o‘zbekcha yangidan yozildi va bugungi rus tiliga moslandi. Misol va mashqlar Debira’niki.'],
       en:link=>['Source. Nevill Forbes, ',link('Russian Grammar','https://archive.org/details/russiangrammar00forbgoog'),', 1916. The copyright has expired and anyone may use the book. The order of topics follows the book. The text is newly written in simple English and matches modern Russian. The examples and exercises are by Debira.'],
       tr:link=>['Kaynak. Nevill Forbes, ',link('Russian Grammar','https://archive.org/details/russiangrammar00forbgoog'),', 1916. Kitabın telif süresi dolmuştur, onu herkes kullanabilir. Konuların sırası kitaptaki gibidir. Metin Türkçe olarak yeniden yazıldı ve bugünkü Rusçaya uyarlandı. Örnekler ve alıştırmalar Debira’nındır.']}},
-  magnus:{id:'mg-',langs:'uz en tr',target:'ru',icon:'landmark',count:128,
+  magnus:{id:'mg-',langs:'uz en tr',target:'ru',icon:'landmark',count:156,
     name:{uz:'Magnus grammatikasi',en:'Magnus Grammar',tr:'Magnus Dil Bilgisi'},
     icons:['spell-check','package'],
     parts:{uz:['1-qism. Harf va tovushlar','2-qism. So‘z va uning shakllari'],en:['Part 1. Letters and sounds','Part 2. Words and their forms'],tr:['1. Kısım. Harfler ve sesler','2. Kısım. Kelimeler ve biçimleri']},
